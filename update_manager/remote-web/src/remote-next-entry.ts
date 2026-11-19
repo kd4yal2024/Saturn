@@ -1,3 +1,4 @@
+import { SstvPanel } from './radio/sstv-panel';
 import { PanadapterBandGuide } from './display/band-guide';
 import { PaCalibrationPanel, paCalibrationCommand } from './settings/pa-calibration';
 import { TxPowerDraft } from './settings/tx-power';
@@ -300,6 +301,7 @@ import {
 import { preferredResponsiveLayout } from './ui/responsive-layout';
 
 const api = {
+  SstvPanel,
   SettingsWorkbench,
   DisplayFftProducer,
   planDisplayIqWindow,

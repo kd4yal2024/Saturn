@@ -39,6 +39,9 @@ pub(crate) trait ScheduledNative: CooperativeNative {
     }
     /// Zero-exchange, RX-only override. Unsupported ports must not silently
     /// inherit the microphone profile for an authorized diagnostic action.
+    fn sstv_audio_profile(&mut self) -> Result<(), Fault> {
+        Err(Fault::NativeUnverified)
+    }
     fn measurement_mic_gain(&mut self, _enabled: bool) -> Result<(), Fault> {
         Err(Fault::NativeUnverified)
     }
@@ -373,6 +376,8 @@ pub(crate) struct OwnerLoop<'a, N: ScheduledNative> {
     measurement_ticket: Option<super::ps_measurement::Ticket>,
     two_tone_ticket: Option<(super::ps_ingress::TwoToneTrial, u64)>,
     two_tone_deadline: Option<u64>,
+    sstv_run: Option<(super::ps_ingress::SstvTrial, u64)>,
+    sstv_drained: bool,
     reported_lifecycle: Option<(Phase, u64)>,
     last_signal_report: Instant,
     last_timing_report: Instant,
@@ -452,6 +457,8 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
             measurement_ticket: None,
             two_tone_ticket: None,
             two_tone_deadline: None,
+            sstv_run: None,
+            sstv_drained: false,
             reported_lifecycle: None,
             last_signal_report: Instant::now(),
             last_timing_report: Instant::now(),
@@ -504,6 +511,22 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
                         .or(status.authority_fault)
                         .or(status.cleanup_fault),
                 );
+            }
+        }
+        if self.sstv_run.as_ref().is_some_and(|(_, stop)| {
+            status.stop_id > *stop && status.phase == Phase::ReadyOff
+                && status.cleanup_completed_ns.is_some()
+        }) {
+            if let Some((mut ticket, _)) = self.sstv_run.take() {
+                let fault = status.primary_fault.or(status.authority_fault).or(status.cleanup_fault);
+                if let Some(fault) = fault {
+                    ticket.finish(&format!("fault,{fault:?}"));
+                } else if self.sstv_drained {
+                    ticket.finish("complete");
+                } else {
+                    ticket.finish("stopped");
+                }
+                self.sstv_drained = false;
             }
         }
         // Active requires current-generation native IQ to have reached the
@@ -815,6 +838,21 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
                     } else {
                         None
                     };
+                    if let Some(sstv) = &arm.sstv {
+                        if self.sstv_run.is_some() || self.selected != TxAudioSource::Tci
+                            || (self.timing.tx_duration_ns != 0
+                                && self.timing.tx_duration_ns < super::sstv::MAX_RUN_NS)
+                        {
+                            return Err(Fault::InvalidConfig);
+                        }
+                        let received = sstv.requested_at
+                            .checked_duration_since(self.origin)
+                            .and_then(|d| u64::try_from(d.as_nanos()).ok())
+                            .ok_or(Fault::FutureObservation)?;
+                        if received > now || now - received > self.timing.mic_age_ns {
+                            return Err(Fault::Stale);
+                        }
+                    }
                     let action = self.life.offline_owner().authorize(arm.credential)?;
                     let stimulus = arm
                         .trial
@@ -837,6 +875,9 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
                     self.life
                         .offline_owner()
                         .auto_attenuation_for_arm(auto_att)?;
+                    if arm.sstv.is_some() {
+                        self.life.offline_clean_configure(now, |n| n.sstv_audio_profile())?;
+                    }
                     let retained = self
                         .life
                         .offline_native_snapshot(|native| native.retained_correction());
@@ -853,7 +894,7 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
                         self.life.fresh_tx_action(action, now)
                     };
                     if let Err(fault) = arm_result {
-                        if arm.trial.is_some() && self.life.status().phase == Phase::ReadyOff {
+                        if (arm.trial.is_some() || arm.sstv.is_some()) && self.life.status().phase == Phase::ReadyOff {
                             self.life.offline_clean_configure(now, |n| {
                                 n.diagnostic_stimulus(Default::default())?;
                                 n.measurement_mic_gain(false)
@@ -889,17 +930,25 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
                     self.last_arrival = Some(now);
                     self.next_mic = now;
                     self.next_iq = now;
-                    self.two_tone_deadline = trial_deadline;
+                    self.two_tone_deadline = trial_deadline.or_else(|| arm.sstv.as_ref().map(|_| now.saturating_add(super::sstv::MAX_RUN_NS)));
                     Ok(())
                 })();
                 match result {
                     Ok(()) => {
+                        if let Some(ticket) = arm.sstv.take() {
+                            ticket.reply("accepted");
+                            self.sstv_run = Some((ticket, self.life.status().stop_id));
+                            self.sstv_drained = false;
+                        }
                         if let Some(ticket) = arm.trial.take() {
                             ticket.accepted();
                             self.two_tone_ticket = Some((ticket, self.life.status().stop_id));
                         }
                     }
                     Err(fault) => {
+                        if let Some(mut ticket) = arm.sstv.take() {
+                            ticket.finish(&format!("rejected,{fault:?}"));
+                        }
                         if let Some(mut ticket) = arm.trial.take() {
                             ticket.reject(fault);
                         }
@@ -1128,7 +1177,7 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
         Ok(())
     }
     fn accept_audio(&mut self, audio: Audio, now: u64) -> Result<(), Fault> {
-        if !self.audio_matches(audio.stamp)
+        if self.sstv_run.is_some() || !self.audio_matches(audio.stamp)
             || audio.stamp.output.is_none()
             || !matches!(self.life.status().phase, Phase::AwaitingKey | Phase::Active)
         {
@@ -1649,7 +1698,21 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
                     self.output_error(Fault::TxAuthority, now);
                     return self.finish_turn(worked);
                 };
-                let input = if self.selected == TxAudioSource::Satp {
+                let input = if let Some((ticket, _)) = &mut self.sstv_run {
+                    if ticket.playback.finished() {
+                        // There is no pending IQ here. The silence tail has
+                        // already passed through WDSP and the output queue.
+                        self.sstv_drained = true;
+                        self.cancel_handle().release();
+                        return self.finish_turn(true);
+                    }
+                    let keyed = self.life.status().phase == Phase::Active;
+                    let leveling = self.life.offline_owner().startup_leveling_active();
+                    let block = ticket.playback.block(keyed, leveling);
+                    self.last_arrival = Some(now);
+                    self.life.offline_owner().note_source(output_stamp, now)
+                        .map(|_| (now, block))
+                } else if self.selected == TxAudioSource::Satp {
                     self.satp
                         .as_mut()
                         .ok_or(Fault::NativeUnverified)

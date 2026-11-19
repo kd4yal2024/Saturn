@@ -1174,6 +1174,7 @@ pub(crate) fn cancel_shared_disconnect(
     {
         shared.release();
     }
+    shared.sstv_disconnect(client);
 }
 
 #[cfg(feature = "offline-puresignal-owner-adapters")]
@@ -1198,6 +1199,7 @@ pub(crate) fn handle_incoming_message_shared(
         if shared.fault_ack_message(client, text.as_ref(), capture.as_ref())
             || shared.measurement_message(client, text.as_ref(), capture.as_ref())
             || shared.two_tone_message(client, text.as_ref(), capture.as_ref())
+            || shared.sstv_message(client, text.as_ref(), capture.as_ref())
         {
             return true;
         }

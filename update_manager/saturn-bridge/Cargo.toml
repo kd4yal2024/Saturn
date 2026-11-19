@@ -9,13 +9,16 @@ build = "build.rs"
 offline-puresignal-policy-proposal = []
 offline-puresignal-tx-lifecycle = ["offline-puresignal-policy-proposal"]
 # Stop-boundary review against real UDP/file-backed output methods. No live wiring.
-offline-puresignal-owner-adapters = ["offline-puresignal-tx-lifecycle"]
+offline-puresignal-owner-adapters = ["offline-puresignal-tx-lifecycle", "dep:base64", "dep:slowrx", "dep:sstv"]
 offline-puresignal-owner-native = ["offline-puresignal-owner-adapters"]
 # Explicit host integration; never selected by default. Requires the pinned
 # native observer/archive and an explicit acquisition/admission contract.
 managed-puresignal = ["offline-puresignal-owner-native"]
 
 [dependencies]
+base64 = { version = "0.22", optional = true }
+slowrx = { version = "=0.9.0", optional = true }
+sstv = { version = "=0.3.1", optional = true }
 libc = "0.2"
 hmac = "0.12"
 sha2 = "0.10"

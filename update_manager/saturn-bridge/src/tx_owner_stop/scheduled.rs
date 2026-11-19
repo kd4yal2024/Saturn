@@ -1959,6 +1959,9 @@ impl ScheduledNative for Fake {
         Ok(!t.guard_busy)
     }
 
+    fn sstv_audio_profile(&mut self) -> Result<(), Fault> {
+        Ok(())
+    }
     fn measurement_mic_gain(&mut self, _: bool) -> Result<(), Fault> {
         Ok(())
     }
@@ -4999,4 +5002,150 @@ mod native {
             assert_eq!(stats.borrow().blocking_resets, 1);
         }
     }
+}
+
+#[test]
+fn sstv_upload_cannot_key_and_owner_drains_or_stops() {
+    for action in ["complete", "stop", "disconnect", "cancel-queued"] {
+        sstv_dispatch_case(action, |_| Fake {
+            trace: Rc::new(RefCell::new(Trace::default())),
+        });
+    }
+}
+
+#[cfg(all(feature = "managed-puresignal", not(saturn_bridge_stub_native)))]
+#[test]
+#[ignore = "serial WDSP and ordinary-file Direct XDMA fixture; no RF"]
+fn sstv_real_wdsp_owner_delivers_iq_and_cleans_up() {
+    unsafe extern "C" {
+        fn fftw_set_timelimit(seconds: f64);
+    }
+    unsafe { fftw_set_timelimit(0.01) };
+    sstv_dispatch_case("complete", |model| {
+        crate::wdsp::ps_native::FullNative::matched(model).unwrap()
+    });
+}
+
+fn sstv_dispatch_case<N: ScheduledNative>(action: &str, native: impl FnOnce(&RadioModel) -> N) {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    let d = DirectFixture::with_key_clock();
+    d.fifo_ready();
+    let (mut iq, mut mic) = queues();
+    let mut model = model();
+    model.desired.tx_drive = 5;
+    model.desired.mode = crate::radio_model::DemodMode::DigU;
+    model.desired.tx_mic_gain_db = -12.0;
+    model.desired.tx_filter_low_hz = 200;
+    model.desired.tx_filter_high_hz = 2800;
+    let mut owner = OwnerStopAdapter::direct(d.radio.clone(), &mut iq, &mut mic).unwrap();
+    owner.enable_offline_handoff(&model, 5).unwrap();
+    let life = controller(native(&model), owner, Backend::DirectXdma);
+    let issuer = OperatorIngress::fixture();
+    let (clients, operator) = issuer.fixture_registry();
+    let outbound = clients.lock().unwrap().get(&7).unwrap().outbound.clone();
+    let origin = Instant::now();
+    let (mut r, ingress) = OwnerLoop::with_shared_ingress(
+        life, issuer, Arc::new(Mutex::new(model.clone())), origin,
+        Timing {
+            mic_age_ns: 150_000_000,
+            source_stall_ns: 500_000_000,
+            tx_duration_ns: 0,
+        },
+    ).unwrap();
+    let mut now = 1_000_000;
+    for _ in 0..40 {
+        r.turn(now);
+        now += 1_000_000;
+    }
+    let mut config = cfg(11);
+    config.enabled = false;
+    config.automatic = false;
+    ingress.bootstrap(model, config, TxAudioSource::Tci).unwrap();
+    for _ in 0..40 {
+        r.turn(now);
+        now += 1_000_000;
+    }
+    assert!(ingress.startup_ready());
+    let (legacy, _) = mpsc::channel();
+    let control = Arc::new(Mutex::new(None));
+    let dispatch_message = |id, message| crate::tci::handle_incoming_message_shared(
+        message, &legacy, &clients, &operator, &control, id, Some(&ingress),
+    );
+    let dispatch = |id, text: &str| dispatch_message(id, tungstenite::Message::Text(text.into()));
+    let replies = || {
+        let mut replies = Vec::new();
+        while let Some(item) = outbound.next_message(false) {
+            if let crate::tci::OutboundMessage::TransactionText(text) = item.message {
+                replies.push(text);
+            }
+        }
+        replies
+    };
+    dispatch(7, "saturn_sstv:tx,3,1;");
+    assert!(replies().iter().any(|s| s.starts_with("saturn_sstv:tx,1,rejected,")));
+    let rgb = vec![128; 320 * 240 * 3];
+    for (i, data) in rgb.chunks(16_384).enumerate() {
+        dispatch(7, &format!("saturn_sstv:upload,3,{},{};", i * 16_384, STANDARD.encode(data)));
+    }
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        dispatch(7, "saturn_sstv:prepared,3;");
+        if replies().iter().any(|s| s.starts_with("saturn_sstv:prepared,3,")) {
+            break;
+        }
+        assert!(Instant::now() < deadline, "waveform was never prepared");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    dispatch(8, "saturn_sstv:tx,3,2;");
+    r.turn(now);
+    assert_eq!(r.life.status().phase, Phase::ReadyOff);
+    assert!(!d.radio.snapshot().keyed);
+    assert_eq!(r.counters.mic_blocks, 0);
+    dispatch(7, "saturn_sstv:tx,3,2;");
+    now = now.max(origin.elapsed().as_nanos() as u64);
+    if action == "cancel-queued" {
+        dispatch(7, "trx:0,false;");
+        for _ in 0..40 {
+            now += 1_250_000;
+            r.turn(now);
+        }
+        assert!(!d.radio.snapshot().keyed);
+        assert_eq!(r.counters.iq_packets, 0);
+        assert!(replies().iter().any(|s| s.starts_with("saturn_sstv:tx,2,rejected,")));
+        return;
+    }
+
+    let mut keyed = false;
+    let mut peak = 0.0_f32;
+    let mut stopped = false;
+    let mut result = Vec::new();
+    let deadline = now + 45_000_000_000;
+    while now < deadline {
+        now += 1_250_000;
+        r.turn(now);
+        result.extend(replies());
+        keyed |= r.life.status().phase == Phase::Active;
+        peak = peak.max(r.counters.native_iq_component_peak);
+        if keyed && peak > 0.01 && !stopped {
+            match action {
+                "stop" => { dispatch(7, "trx:0,false;"); stopped = true; }
+                "disconnect" => {
+                    dispatch_message(7, tungstenite::Message::Close(None));
+                    stopped = true;
+                }
+                _ => {}
+            }
+        }
+        if keyed && r.life.status().phase == Phase::ReadyOff {
+            break;
+        }
+    }
+    assert!(keyed && peak > 0.01, "SSTV failed to deliver nonzero IQ: {result:?}");
+    assert!(!d.radio.snapshot().keyed);
+    assert_eq!(r.life.status().phase, Phase::ReadyOff);
+    assert_eq!(r.life.status().primary_fault, None, "{result:?}");
+    assert!(r.counters.iq_packets > 0);
+    assert!(result.iter().any(|s| s == "saturn_sstv:tx,2,accepted;"));
+    let terminal = if action == "complete" { "complete" } else { "stopped" };
+    assert!(result.iter().any(|s| s == &format!("saturn_sstv:tx,2,{terminal};")), "{result:?}");
 }

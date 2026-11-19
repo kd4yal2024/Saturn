@@ -233,6 +233,8 @@ pub(crate) struct SharedIngress {
     two_tone_limits: Arc<OnceLock<TwoToneLimits>>,
     generated_trials_only: Arc<AtomicBool>,
     two_tone_pending: Arc<AtomicBool>,
+    sstv: Arc<super::sstv::Service>,
+    sstv_pending: Arc<AtomicBool>,
     commands: SyncSender<TxCommand>,
     audio: SyncSender<Audio>,
     feedback: SyncSender<Box<PairBlock>>,
@@ -260,6 +262,40 @@ pub(crate) struct SharedIngress {
     pub(crate) leveling_verified: Arc<AtomicU64>,
     #[cfg(feature = "managed-puresignal")]
     pub(crate) rf_monitor: Arc<OnceLock<crate::rf_monitor::Input>>,
+}
+mod sstv_wire;
+
+pub(super) struct SstvTrial {
+    pub(super) playback: super::sstv::Playback,
+    pub(super) requested_at: Instant,
+    client: u64,
+    id: u64,
+    operator: Arc<OperatorIngress>,
+    cancel: Cancel,
+    pending: Arc<AtomicBool>,
+    terminal: bool,
+}
+impl SstvTrial {
+    pub(super) fn reply(&self, status: &str) -> bool {
+        self.operator.settings_reply(
+            self.client,
+            format!("saturn_sstv:tx,{},{};", self.id, status),
+            || self.cancel.release(),
+        )
+    }
+
+    pub(super) fn finish(&mut self, status: &str) {
+        self.terminal = true;
+        self.reply(status);
+    }
+}
+impl Drop for SstvTrial {
+    fn drop(&mut self) {
+        if !self.terminal {
+            self.reply("rejected,CleanupUnverified");
+        }
+        self.pending.store(false, Ordering::Release);
+    }
 }
 #[derive(Clone, Copy)]
 pub(crate) struct TwoToneLimits {
@@ -2010,6 +2046,8 @@ impl SharedIngress {
                 two_tone_limits: Arc::new(OnceLock::new()),
                 generated_trials_only: Arc::new(AtomicBool::new(false)),
                 two_tone_pending: Arc::new(AtomicBool::new(false)),
+                sstv: Arc::default(),
+                sstv_pending: Arc::default(),
                 settings_tail: Arc::new(Mutex::new(None)),
                 media: Arc::new(crate::tci::ps_media::RemoteMedia::default()),
                 owner_status: Arc::new(Mutex::new((0, String::new(), String::new()))),
@@ -2322,7 +2360,8 @@ impl SharedIngress {
         client: u64,
         data: &[u8],
     ) -> Result<(), Fault> {
-        if !self.selected_active(TxAudioSource::Tci) || capture.source != TxAudioSource::Tci {
+        if self.sstv_pending.load(Ordering::Acquire)
+            || !self.selected_active(TxAudioSource::Tci) || capture.source != TxAudioSource::Tci {
             return Err(Fault::GenerationMismatch);
         }
         let (samples, oldest) = self.media.decode(

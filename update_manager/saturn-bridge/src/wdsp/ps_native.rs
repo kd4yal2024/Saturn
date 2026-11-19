@@ -441,6 +441,32 @@ impl ScheduledNative for FullNative {
         self.diagnostic_source = stimulus;
         self.verify_generator()
     }
+    fn sstv_audio_profile(&mut self) -> Result<(), Fault> {
+        #[cfg(any(not(feature = "managed-puresignal"), saturn_bridge_stub_native))]
+        return Err(Fault::NativeUnverified);
+        #[cfg(all(feature = "managed-puresignal", not(saturn_bridge_stub_native)))]
+        {
+            if !self.quiescent || self.cleanup.is_some() {
+                return Err(Fault::CleanupPending);
+            }
+            let mut temporary = self.model.clone();
+            let desired = &mut temporary.desired;
+            desired.tx_mic_gain_db = 0.0;
+            desired.tx_eq_enabled = false;
+            desired.cfc_enabled = false;
+            desired.tx_phase_rotator_enabled = false;
+            desired.tx_noise_gate_enabled = false;
+            desired.tx_dexp_enabled = false;
+            desired.tx_speech_processor_enabled = false;
+            desired.tx_cessb_enabled = false;
+            self.engine.as_mut().ok_or(Fault::NativeFailure)?.sync_model(&temporary);
+            if self.mic_gain_readback() != 1.0 {
+                return Err(Fault::NativeFailure);
+            }
+            self.measurement_gain = true; // warm/cold cleanup restores the committed profile
+            Ok(())
+        }
+    }
     fn measurement_mic_gain(&mut self, enabled: bool) -> Result<(), Fault> {
         #[cfg(any(not(feature = "managed-puresignal"), saturn_bridge_stub_native))]
         return Err(Fault::NativeUnverified);

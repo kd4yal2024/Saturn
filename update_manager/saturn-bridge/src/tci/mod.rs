@@ -54,6 +54,10 @@ pub struct TciFrontend {
     #[cfg(feature = "offline-puresignal-owner-adapters")]
     #[allow(dead_code)] // held for explicit pre-client review installation
     shared_tx: Arc<Mutex<Option<crate::tx_thread::ps_ingress::SharedIngress>>>,
+    #[cfg(feature = "offline-puresignal-owner-adapters")]
+    sstv_ingress: std::sync::OnceLock<crate::tx_thread::ps_ingress::SharedIngress>,
+    #[cfg(feature = "offline-puresignal-owner-adapters")]
+    sstv_rx_context: AtomicU64,
     drop_count: Arc<AtomicU64>,
     command_queue: TciCommandMailboxReceiver,
     hardware_commands: TciCommandMailboxSender,
@@ -396,6 +400,10 @@ impl TciFrontend {
             operator_control_at,
             #[cfg(feature = "offline-puresignal-owner-adapters")]
             shared_tx,
+            #[cfg(feature = "offline-puresignal-owner-adapters")]
+            sstv_ingress: std::sync::OnceLock::new(),
+            #[cfg(feature = "offline-puresignal-owner-adapters")]
+            sstv_rx_context: AtomicU64::new(0),
             drop_count,
             command_queue: command_rx.clone(),
             hardware_commands,
@@ -444,6 +452,8 @@ impl TciFrontend {
         if slot.is_some() {
             return Err(io::Error::other("TX owner already selected"));
         }
+        self.sstv_ingress.set(ingress.clone())
+            .map_err(|_| io::Error::other("SSTV ingress already installed"))?;
         *slot = Some(ingress);
         Ok(())
     }
@@ -471,8 +481,10 @@ impl TciFrontend {
     /// cannot drift out of sync because there is no browser-owned state to
     /// forget to clear.
     pub fn set_tx_media_priority_active(&self, active: bool) {
-        self.tx_media_priority_active
-            .store(active, Ordering::Relaxed);
+        let previous = self.tx_media_priority_active.swap(active, Ordering::Relaxed);
+        if previous != active {
+            self.reset_sstv_audio();
+        }
         set_rx_opus_tx_priority(active);
     }
 
@@ -748,7 +760,27 @@ impl TciFrontend {
         ));
     }
 
+    fn reset_sstv_audio(&self) {
+        #[cfg(feature = "offline-puresignal-owner-adapters")]
+        if let Some(ingress) = self.sstv_ingress.get() {
+            ingress.sstv_reset_audio();
+        }
+    }
+
+    fn update_sstv_rx_context(&self, _model: &RadioModel) {
+        #[cfg(feature = "offline-puresignal-owner-adapters")]
+        {
+            let d = &_model.desired;
+            let hz = if d.active_vfo == 0 { d.vfo_a_hz } else { d.vfo_b_hz };
+            let context = (u64::from(hz) << 8) | d.mode as u64;
+            if self.sstv_rx_context.swap(context, Ordering::Relaxed) != context {
+                self.reset_sstv_audio();
+            }
+        }
+    }
+
     pub fn publish_radio_state(&self, model: &RadioModel) {
+        self.update_sstv_rx_context(model);
         self.publish_observer_capabilities();
         self.send_text(format!("vfo:0,0,{};", model.desired.vfo_a_hz));
         self.send_text(format!("vfo:0,1,{};", model.desired.vfo_b_hz));
@@ -1105,6 +1137,7 @@ impl TciFrontend {
     }
 
     pub fn publish_tuning_state(&self, model: &RadioModel) {
+        self.update_sstv_rx_context(model);
         self.send_text(format!("vfo:0,0,{};", model.desired.vfo_a_hz));
         self.send_text(format!("vfo:0,1,{};", model.desired.vfo_b_hz));
         self.send_text(format!(
@@ -1450,10 +1483,17 @@ impl TciFrontend {
     }
 
     pub fn publish_audio_stopped(&self) {
+        self.reset_sstv_audio();
         self.send_text("audio_stop:0;".to_string());
     }
 
     pub fn publish_audio_frame(&self, sample_rate_hz: u32, audio_samples: &[f32], volume_db: f64) {
+        #[cfg(feature = "offline-puresignal-owner-adapters")]
+        if !self.tx_media_priority_active() {
+            if let Some(ingress) = self.sstv_ingress.get() {
+                ingress.sstv_audio(sample_rate_hz, audio_samples);
+            }
+        }
         if !self.is_audio_stream_enabled() {
             return;
         }

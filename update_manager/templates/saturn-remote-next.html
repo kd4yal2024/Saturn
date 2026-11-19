@@ -4663,6 +4663,30 @@
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
+    .sstv-open { margin-top: 8px; width: 100%; }
+    .sstv-open[hidden], .sstv-panel canvas[hidden] { display: none; }
+    .sstv-panel {
+      position: fixed;
+      inset: auto 12px 12px auto;
+      margin: 0;
+      z-index: 20;
+      color: var(--text-primary);
+      background: var(--bg-panel);
+      border: 1px solid var(--border-active);
+      border-radius: var(--r-panel);
+      width: min(700px, calc(100vw - 24px));
+      max-height: calc(100dvh - 24px);
+      overflow: auto;
+    }
+    .sstv-panel .sstv-columns {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    }
+    .sstv-panel .sstv-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+    .sstv-panel canvas { position: relative; inset: auto; width: auto; max-width: 100%; height: auto; margin: 8px 0; }
+    .sstv-panel input { max-width: 100%; }
+
     .band-group-tabs,
     .mode-group-tabs {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -8106,6 +8130,7 @@
                 <button class="mode-btn" data-mode="CWU" type="button" role="radio" aria-checked="false">CWU</button>
                 <button class="mode-btn" data-mode="CWL" type="button" role="radio" aria-checked="false">CWL</button>
               </div>
+                <button class="btn sstv-open" id="sstv-open" type="button" hidden>SSTV</button>
               </div>
             </div>
             <div class="wbfm-controls" id="wbfm-controls" hidden>
@@ -8175,6 +8200,7 @@
               }
               modeButtons.forEach((button) => { button.hidden = groupForMode(button.dataset.mode) !== group; });
               modeGrid.setAttribute('aria-label', group === 'digital' ? 'Digital and CW modes' : 'Phone modes');
+              byId('sstv-open').hidden = group !== 'digital';
             }
             for (const [index, tab] of modeTabs.entries()) {
               tab.addEventListener('click', () => displayModeGroup(tab.dataset.modeTab));
@@ -9006,6 +9032,36 @@
     </div>
   </div>
 
+
+  <dialog id="sstv-panel" class="sstv-panel" aria-labelledby="sstv-title">
+    <div class="panel-head">
+      <h2 class="panel-title" id="sstv-title">Slow Scan TV</h2>
+      <button class="btn" id="sstv-close" type="button">Close</button>
+    </div>
+    <div class="panel-body sstv-columns">
+      <section aria-labelledby="sstv-rx-title">
+        <h3 id="sstv-rx-title">Receive</h3>
+        <div class="sstv-controls">
+          <button class="btn" id="sstv-listen" type="button" disabled>Start receiving</button>
+          <button class="btn" id="sstv-save" type="button" disabled>Save PNG</button>
+        </div>
+        <p id="sstv-rx-status" class="small" role="status">Connect to a managed Bridge as operator.</p>
+        <canvas id="sstv-image" aria-label="Received SSTV picture" hidden></canvas>
+      </section>
+      <section aria-labelledby="sstv-tx-title">
+        <h3 id="sstv-tx-title">Transmit · Robot 36</h3>
+        <label class="label" for="sstv-file">Choose an image</label>
+        <input id="sstv-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+        <canvas id="sstv-preview" width="320" height="240" aria-label="Robot 36 transmit preview" hidden></canvas>
+        <div class="sstv-controls">
+          <button class="btn" id="sstv-prepare" type="button" disabled>Prepare</button>
+          <button class="btn" id="sstv-transmit" type="button" disabled>Transmit image</button>
+          <button class="btn" id="sstv-stop" type="button" disabled>Stop TX</button>
+        </div>
+        <p id="sstv-tx-status" class="small" role="status"></p>
+      </section>
+    </div>
+  </dialog>
 
   <dialog id="terrain-settings" aria-labelledby="terrain-settings-title">
     <form method="dialog"><button class="btn" style="float:right">Close</button></form>
@@ -18716,7 +18772,7 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
           // The managed owner creates its own microphone graph. Reflect that
           // capture in the existing meters without starting a Legacy graph.
           state.micCapturing = status.phase === "streaming" && status.source === "tci"
-            && !status.measurementActive && !status.twoToneActive;
+            && !status.measurementActive && !status.twoToneActive && !status.sstvActive;
           if (!state.micCapturing) {
             state.txMicLevel = null; state.txMicLevelVisual = 0; state.txMicLevelAt = 0;
           }
@@ -18744,6 +18800,48 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
     });
     function managedPcmSelected() { return managedPcm.status().selected; }
     window.setInterval(() => managedPcm.tick(), 100);
+    let sstvOwnsTx = false;
+    const sstvPanel = new _next.SstvPanel({
+      send: (command) => {
+        if (managedPcmSelected() && state.remoteClientRole === "operator") sendTci(command);
+      },
+      status: () => {
+        const managed = managedPcm.status();
+        return {
+          connection: state.connected && state.bridgeReady && managed.selected && state.remoteClientRole === "operator"
+            ? state.connectionGeneration : null,
+          txAvailable: managed.phase === "ready" && managed.source === "tci"
+            && !managed.generatedTrialsOnly && managed.psCapability !== "measurement-only"
+            && !state.moxRequested && !state.txEnabled && ["USB", "DIGU"].includes(state.mode)
+            && psRxRestoreGeneration !== state.connectionGeneration
+            && state.txReadyExpiresAt > performance.now() && !rfDisabledBlocksTx() && !clientRoleBlocksTx(),
+          txActive: Boolean(managed.sstvActive),
+          txResult: managed.sstvResult || "",
+        };
+      },
+      start: (id) => {
+        if (!managedPcm.startSstv(id)) return false;
+        sstvOwnsTx = true;
+        state.moxRequested = true;
+        state.txLocalRequestActive = true;
+        state.txLocalRequestPermitExpiresAt = performance.now() + 45_000;
+        return true;
+      },
+      stop: () => { if (managedPcm.status().sstvActive) void setPtt(false); },
+    });
+    window.setInterval(() => {
+      if (sstvOwnsTx && !managedPcm.status().sstvActive) {
+        sstvOwnsTx = false;
+        state.moxRequested = false;
+        state.txLocalRequestActive = false;
+        state.txLocalRequestPermitExpiresAt = 0;
+        setTxMediaPriority(false);
+        recoverRxAfterMox();
+        scheduleUiRefresh();
+      }
+      sstvPanel.update();
+    }, 250);
+
 
     function sendTci(text, options = {}) {
       if (!state.connected || !state.ws || state.ws.readyState !== WebSocket.OPEN) {
@@ -20771,6 +20869,7 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
         updateUi();
         return true;
       }
+      if (active && managedPcmSelected() && managedPcm.status().sstvActive) return false;
       if (active === state.moxRequested) { return true; }
       if (active) {
         if (managedPcmSelected() && psRxRestoreGeneration === state.connectionGeneration) {
@@ -21470,6 +21569,11 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
           if (phase) text += `;tx_state:0,${phase === "Active" || levelingKeyed ? "keyed" : phase === "AwaitingKey" ? "armed" : "rx"};`;
         }
       }
+      text = text.split(";").filter(command => {
+        if (!command.startsWith("saturn_sstv:")) return true;
+        sstvPanel.observe(command);
+        return false;
+      }).join(";");
       handleRxAudioCodecEcho(text);
       // Pairing material stays out of application state, diagnostics and logs.
       text = text.split(";").filter(command => {

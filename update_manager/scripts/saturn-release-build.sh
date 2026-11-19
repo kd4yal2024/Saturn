@@ -483,6 +483,7 @@ PY
   saturn_go_copy_required_web_assets "$REPO_ROOT/update_manager/templates" "$REPO_ROOT/update_manager" "$TEMP_STAGE/webroot"
   saturn_go_copy_shared_assets "$REPO_ROOT/update_manager/templates" "$TEMP_STAGE/webroot"
   saturn_go_verify_remote_web_bundle "$TEMP_STAGE/webroot"
+  cp -R "$REPO_ROOT/update_manager/third_party/sstv" "$TEMP_STAGE/share/release/sstv-licenses"
   install -m 0644 "$REPO_ROOT/update_manager/scripts/config.json" "$TEMP_STAGE/webroot/config.json"
   install -m 0644 "$REPO_ROOT/update_manager/scripts/themes.json" "$TEMP_STAGE/webroot/themes.json"
 

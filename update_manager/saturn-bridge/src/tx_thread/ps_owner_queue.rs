@@ -15,6 +15,7 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 pub struct AuthorizedArm {
     pub(super) credential: Credential,
     pub(super) trial: Option<super::ps_ingress::TwoToneTrial>,
+    pub(super) sstv: Option<super::ps_ingress::SstvTrial>,
     pub(super) hardware_ptt: Option<crate::tci::HardwarePttPermit>,
 }
 /// Sealed, explicit diagnostic request. No boolean arm or settings completion
@@ -55,6 +56,7 @@ impl AuthorizedArm {
             credential,
             trial: None,
             hardware_ptt: None,
+            sstv: None,
         }
     }
     pub(super) fn two_tone(credential: Credential, trial: super::ps_ingress::TwoToneTrial) -> Self {
@@ -62,6 +64,7 @@ impl AuthorizedArm {
             credential,
             trial: Some(trial),
             hardware_ptt: None,
+            sstv: None,
         }
     }
 }
@@ -100,7 +103,7 @@ pub(crate) fn service_next<N: CooperativeNative>(
     }
     // This small legacy arm harness cannot service a generated trial's
     // host deadline/replies. Only the actual scheduled owner may consume it.
-    if arm.trial.is_some() {
+    if arm.trial.is_some() || arm.sstv.is_some() {
         return Err(Fault::InvalidConfig);
     }
     let credential = arm.credential;

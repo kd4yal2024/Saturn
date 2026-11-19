@@ -46,6 +46,8 @@ export interface ManagedPcmStatus {
   twoToneFrequencyHz?: number | undefined;
   twoToneActive?: boolean;
   twoToneResult?: string;
+  sstvActive?: boolean;
+  sstvResult?: string;
   driveLimitWatts?: number | undefined;
   committedWatts?: number | undefined;
   audioDroppedFrames?: number;
@@ -174,6 +176,9 @@ export class ManagedPcmSession {
   private twoToneLimits: { maxMs: number; frequencyHz: number; maxWatts: number; operatorControlled: boolean } | null = null;
   private twoTone: { id: string; stopAt: number; stop: bigint; queued: boolean; accepted: boolean; stopping: boolean; complete: boolean; native: boolean } | null = null;
   private nextTwoTone = 0n;
+  private sstv: { id: number; stopping: boolean } | null = null;
+  private sstvResult = '';
+  private nextSstv = 0;
   private twoToneResult = 'No generated calibration trial requested';
   constructor(private readonly options: { now(): number; capture: ManagedCaptureFactory;
     measurementCapture?: ManagedCaptureFactory;
@@ -204,6 +209,7 @@ export class ManagedPcmSession {
       twoToneOperatorControlled: this.twoToneLimits?.operatorControlled ?? false, twoToneMaxWatts: this.twoToneLimits?.maxWatts,
       twoToneLimitMs: this.twoToneLimits?.maxMs, twoToneFrequencyHz: this.twoToneLimits?.frequencyHz,
       twoToneActive: this.twoTone !== null, twoToneResult: this.twoToneResult,
+      sstvActive: this.sstv !== null, sstvResult: this.sstvResult,
       driveLimitWatts: this.driveLimit, committedWatts: this.committedDrive,
       audioDroppedFrames: this.audioDroppedFrames,
       canAcknowledgeFault: this.canAcknowledgeFault(), faultAcknowledgment: this.ackResult,
@@ -282,6 +288,7 @@ export class ManagedPcmSession {
     this.psCapability = 'unavailable'; this.psMode = 'unavailable'; this.psConfig = 0n;
     this.rfPermitted = false; this.diagnostic = null; this.measurement = null; this.timingSupported = false;
     this.twoToneLimits = null; this.twoTone = null;
+    this.sstv = null; this.sstvResult = '';
     this.nativeTwoToneSupported = false;
     this.manualAttenuationSupported = false;
     this.autoAdaptationSupported = false;
@@ -300,7 +307,7 @@ export class ManagedPcmSession {
   private refresh(): void {
     if (!this.selected || !this.control || ['fault', 'unsupported', 'unavailable'].includes(this.phase)) return;
     if (this.requested) return;
-    if (this.measurement || this.twoTone) return; // terminal reply AND completed cleanup precede another arm
+    if (this.measurement || this.twoTone || this.sstv) return; // terminal reply AND completed cleanup precede another arm
     if (!this.bridgeReady || !this.supported || !this.accepted || !this.owner) {
       this.phase = 'negotiating'; this.reason = 'Waiting for managed PCM negotiation';
     } else if (!this.operator) {
@@ -417,6 +424,41 @@ export class ManagedPcmSession {
     }
     try { this.control(text); } catch { this.fail('Control transport unavailable'); }
   }
+  startSstv(uploadId: number): boolean {
+    if (!Number.isSafeInteger(uploadId) || uploadId < 1 || !this.control || !this.operator
+      || this.phase !== 'ready' || this.owner?.source !== 'tci' || !this.rfPermitted
+      || this.generatedOnly || this.psCapability === 'measurement-only'
+      || this.sstv || this.status().pendingSettings) return false;
+    this.invalidate();
+    const id = ++this.nextSstv;
+    this.sstv = { id, stopping: false };
+    this.requested = 'tci';
+    this.deadline = this.options.now() + 50_000;
+    this.phase = 'arming';
+    this.reason = this.sstvResult = 'Waiting for SSTV transmit acceptance';
+    this.publish();
+    try { this.control(`saturn_sstv:tx,${uploadId},${id};`); }
+    catch { this.fail('SSTV transmit request could not be sent'); return false; }
+    return true;
+  }
+
+  private sstvReply(command: string): void {
+    const reply = /^saturn_sstv:tx,([1-9][0-9]*),(queued|accepted|complete|stopped|rejected|fault)(?:,([A-Za-z]+))?$/.exec(command);
+    if (!reply || !this.sstv || Number(reply[1]) !== this.sstv.id) return;
+    const outcome = reply[2];
+    if (outcome === 'queued' || outcome === 'accepted') {
+      if (!this.sstv.stopping) this.sstvResult = outcome === 'accepted'
+        ? 'Robot 36 accepted by TX owner' : 'Robot 36 queued';
+      return;
+    }
+    this.sstvResult = outcome === 'complete' ? 'Robot 36 sent'
+      : outcome === 'stopped' ? 'SSTV stopped'
+        : `SSTV ${outcome}: ${reply[3] || 'unavailable'}`;
+    this.sstv = null;
+    this.requested = null;
+    this.deadline = 0;
+  }
+
   arm(source: Source, hardwarePttToken?: string): boolean {
     if (hardwarePttToken !== undefined && !/^[1-9][0-9]{0,19}$/.test(hardwarePttToken)) return false;
     if (hardwarePttToken !== undefined && BigInt(hardwarePttToken) > 0xffffffffffffffffn) return false;
@@ -508,7 +550,11 @@ export class ManagedPcmSession {
     this.ackPending = null;
     this.settingsQueue = []; this.tuningEchoTargets.clear();
     if (this.measurement) { this.stopMeasurement(); return; }
-    if (this.twoTone?.stopping || this.twoTone?.complete) return;
+    if (this.twoTone?.stopping || this.twoTone?.complete || this.sstv?.stopping) return;
+    if (this.sstv) {
+      this.sstv.stopping = true;
+      this.sstvResult = 'Stopping SSTV';
+    }
     if (this.twoTone) this.twoTone.stopping = true;
     this.invalidate(); this.requested = null; this.deadline = this.options.now() + 5000;
     if (this.cleanupAfterStop === null) this.cleanupAfterStop = this.owner?.stop ?? 0n;
@@ -526,6 +572,7 @@ export class ManagedPcmSession {
     this.settingsQueue = []; this.tuningEchoTargets.clear();
     this.invalidate(); this.requested = null; this.deadline = 0;
     this.phase = 'fault'; if (firstFault) this.reason = reason;
+    if (this.sstv) this.sstvResult = reason;
     // Owner fault status is periodic. One fault must not become an endless
     // release -> cleanup -> status -> release loop. Local output stays closed.
     if (!this.faultReleaseSent) {
@@ -614,7 +661,7 @@ export class ManagedPcmSession {
       }
       if (c.startsWith('tx_enable:0,')) {
         this.rfPermitted = c === 'tx_enable:0,true';
-        if ((this.measurement || this.twoTone) && !this.rfPermitted) this.fail('Measurement RF permission withdrawn');
+        if ((this.measurement || this.twoTone || this.sstv) && !this.rfPermitted) this.fail('Measurement RF permission withdrawn');
       }
       if (c.startsWith('saturn_ps_two_tone_caps:')) {
         const m = /^saturn_ps_two_tone_caps:0,(tagged-two-tone-v1|operator-two-tone-v1),([0-9]+),([0-9]+),([0-9]+)$/.exec(c);
@@ -630,6 +677,7 @@ export class ManagedPcmSession {
         this.twoToneLimits = valid ? {maxMs, frequencyHz, maxWatts, operatorControlled} : null;
       }
       if (c.startsWith('saturn_ps_two_tone:')) this.twoToneReply(c);
+      if (c.startsWith('saturn_sstv:tx,')) this.sstvReply(c);
       if (c.startsWith('saturn_ps_measurement_caps:')) {
         const a = c.slice('saturn_ps_measurement_caps:'.length).split(',');
         const maxMs = Number(a[2]), frequencyHz = Number(a[6]);
@@ -687,7 +735,11 @@ export class ManagedPcmSession {
         if (this.twoTone?.complete && this.owner.clean && this.owner.phase === 'ReadyOff' && this.owner.stop > this.twoTone.stop) {
           this.twoTone = null;
         }
-        if (!this.measurement && !this.twoTone && this.owner.clean && (this.cleanupAfterStop === null || this.owner.stop > this.cleanupAfterStop)) this.deadline = 0;
+        if (!this.measurement && !this.twoTone && !this.sstv && this.owner.clean && (this.cleanupAfterStop === null || this.owner.stop > this.cleanupAfterStop)) this.deadline = 0;
+        if (this.sstv && !this.sstv.stopping && this.requested && this.owner.phase === 'Active') {
+          this.phase = 'streaming';
+          this.reason = this.sstvResult = 'Sending Robot 36';
+        }
         if (this.requested === 'satp' && this.owner.phase === 'Active') {
           this.phase = 'streaming'; this.reason = 'Managed SATP active'; this.deadline = 0;
         }
@@ -827,6 +879,8 @@ export class ManagedPcmSession {
     }
     if (serial === this.offered) return;
     this.offered = serial;
+    // Host-generated PCM has no browser producer or microphone grant.
+    if (this.sstv) return;
     // A publication already in transit may arrive after local release. It
     // carries no fresh operator action: inhibit it without inventing a fault.
     if (!this.requested && this.phase === 'releasing') return;

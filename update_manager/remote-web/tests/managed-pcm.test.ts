@@ -23,6 +23,34 @@ function setup(capture?: ManagedCaptureFactory) {
 }
 const settle = async () => { await Promise.resolve(); await Promise.resolve(); };
 describe('selectable managed PCM controller', () => {
+  it('runs host SSTV without opening the microphone and stops through the owner', async () => {
+    const capture = vi.fn();
+    const h = setup(capture);
+    h.ready();
+    expect(h.session.startSstv(3)).toBe(false);
+    h.session.text('tx_enable:0,true;', h.epoch);
+    expect(h.session.startSstv(3)).toBe(true);
+    expect(h.control.at(-1)).toBe('saturn_sstv:tx,3,1;');
+    h.session.text('saturn_sstv:tx,1,accepted;', h.epoch);
+    h.offer();
+    h.session.text('saturn_tx_owner:shared,2,Active,2,11,tci,false,none;', h.epoch);
+    await settle();
+    expect(capture).not.toHaveBeenCalled();
+    expect(h.media).toHaveLength(0);
+    expect(h.session.status().phase).toBe('streaming');
+    expect(h.session.arm('tci')).toBe(false);
+    h.session.release();
+    expect(h.control.at(-1)).toBe('trx:0,false;');
+    h.offer('off', 2);
+    h.session.text('saturn_sstv:tx,1,stopped;saturn_tx_owner:shared,3,ReadyOff,3,11,tci,true,none;', h.epoch);
+    expect(h.session.status()).toMatchObject({ phase: 'ready', sstvActive: false, sstvResult: 'SSTV stopped' });
+    expect(h.session.startSstv(3)).toBe(true);
+    expect(h.control.at(-1)).toBe('saturn_sstv:tx,3,2;');
+    h.session.text('saturn_sstv:tx,1,complete;', h.epoch);
+    expect(h.session.status().sstvActive).toBe(true);
+    h.session.disconnect();
+    expect(h.session.status().sstvActive).toBe(false);
+  });
   const recall = 'vfo:0,0,7262000;dds:0,7262000;modulation:0,LSB;tx_drive:0,40;';
   it.each(['InvalidConfig', 'CleanupPending'])('permits explicit browser-source return after a rejected Native selection: %s', reason=>{
     const h=setup();h.ready();h.session.sendControl('saturn_satp_control:satp;');
