@@ -250,7 +250,7 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
     }
-    .band-btn[hidden] { display: none !important; }
+    .band-btn[hidden], .mode-btn[hidden] { display: none !important; }
     .mode-grid, .band-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -4646,7 +4646,8 @@
     }
 
     .context-tabs,
-    .band-group-tabs {
+    .band-group-tabs,
+    .mode-group-tabs {
       display: grid;
       gap: 3px;
       padding: 4px;
@@ -4662,7 +4663,8 @@
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
-    .band-group-tabs {
+    .band-group-tabs,
+    .mode-group-tabs {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       margin-bottom: 8px;
     }
@@ -8086,7 +8088,11 @@
           </div>
           <div class="panel-body">
             <div class="field-row">
-              <label class="label">Mode</label>
+              <div class="mode-group-tabs" id="mode-group-tabs" role="tablist" aria-label="Mode group">
+                <button class="context-tab" id="mode-tab-phone" data-mode-tab="phone" type="button" role="tab" aria-selected="true" aria-controls="mode-group-panel">Phone</button>
+                <button class="context-tab" id="mode-tab-digital" data-mode-tab="digital" type="button" role="tab" aria-selected="false" aria-controls="mode-group-panel" tabindex="-1">Digital</button>
+              </div>
+              <div id="mode-group-panel" role="tabpanel" aria-labelledby="mode-tab-phone">
               <div class="mode-grid" id="mode-grid" role="radiogroup" aria-label="Demodulation mode">
                 <button class="mode-btn active" data-mode="USB" type="button" role="radio" aria-checked="true">USB</button>
                 <button class="mode-btn" data-mode="LSB" type="button" role="radio" aria-checked="false">LSB</button>
@@ -8099,6 +8105,7 @@
                 <button class="mode-btn" data-mode="DIGL" type="button" role="radio" aria-checked="false">DIGL</button>
                 <button class="mode-btn" data-mode="CWU" type="button" role="radio" aria-checked="false">CWU</button>
                 <button class="mode-btn" data-mode="CWL" type="button" role="radio" aria-checked="false">CWL</button>
+              </div>
               </div>
             </div>
             <div class="wbfm-controls" id="wbfm-controls" hidden>
@@ -8119,7 +8126,7 @@
         <script>
           (function wireTuneAndMeterPresentation() {
             const byId = (id) => document.getElementById(id);
-            const activeRadio = (buttons) => buttons.find((button) => !button.hidden && button.classList.contains('active')) || buttons.find((button) => !button.hidden);
+            const activeRadio = (buttons) => buttons.find((button) => !button.hidden && button.classList.contains('active'));
             function wireRadioGroup(gridId, selector) {
               const grid = byId(gridId);
               if (!grid) return;
@@ -8127,10 +8134,11 @@
               const sync = () => {
                 const all = buttons();
                 const active = activeRadio(all);
+                const tabStop = active || all.find((button) => !button.hidden && !button.disabled);
                 all.forEach((button) => {
                   const checked = !button.hidden && button === active;
                   button.setAttribute('aria-checked', String(checked));
-                  button.tabIndex = checked ? 0 : -1;
+                  button.tabIndex = button === tabStop ? 0 : -1;
                 });
               };
               grid.addEventListener('keydown', (event) => {
@@ -8151,6 +8159,45 @@
             }
             wireRadioGroup('band-grid', '.band-btn');
             wireRadioGroup('mode-grid', '.mode-btn');
+
+            const modeGrid = byId('mode-grid');
+            const modeButtons = Array.from(modeGrid.querySelectorAll('.mode-btn'));
+            const modeTabs = Array.from(byId('mode-group-tabs').querySelectorAll('[role="tab"]'));
+            const groupForMode = (mode) => ['DIGU', 'DIGL', 'CWU', 'CWL'].includes(mode) ? 'digital' : 'phone';
+            const activeMode = () => modeButtons.find((button) => button.classList.contains('active'))?.dataset.mode;
+            let presentedMode = activeMode();
+            function displayModeGroup(group) {
+              for (const tab of modeTabs) {
+                const selected = tab.dataset.modeTab === group;
+                tab.setAttribute('aria-selected', String(selected));
+                tab.tabIndex = selected ? 0 : -1;
+                if (selected) byId('mode-group-panel').setAttribute('aria-labelledby', tab.id);
+              }
+              modeButtons.forEach((button) => { button.hidden = groupForMode(button.dataset.mode) !== group; });
+              modeGrid.setAttribute('aria-label', group === 'digital' ? 'Digital and CW modes' : 'Phone modes');
+            }
+            for (const [index, tab] of modeTabs.entries()) {
+              tab.addEventListener('click', () => displayModeGroup(tab.dataset.modeTab));
+              tab.addEventListener('keydown', (event) => {
+                const step = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1
+                  : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0;
+                const next = event.key === 'Home' ? 0 : event.key === 'End' ? modeTabs.length - 1
+                  : step ? (index + step + modeTabs.length) % modeTabs.length : -1;
+                if (next < 0) return;
+                event.preventDefault();
+                modeTabs[next].focus();
+                modeTabs[next].click();
+              });
+            }
+            // Follow actual mode changes, including band recall and host reports.
+            // Merely browsing another group must not select a different mode.
+            new MutationObserver(() => {
+              const current = activeMode();
+              if (!current || current === presentedMode) return;
+              presentedMode = current;
+              displayModeGroup(groupForMode(current));
+            }).observe(modeGrid, { subtree: true, attributes: true, attributeFilter: ['class'] });
+            displayModeGroup(groupForMode(presentedMode));
 
             const bandGrid = byId('band-grid');
             const canonicalBands = Array.from(bandGrid.querySelectorAll('.band-btn'));
@@ -8245,7 +8292,10 @@
               current.scrollIntoView({ block: 'nearest', behavior: 'auto' });
               current.focus();
             }
-            byId('vfo-mode-tag')?.addEventListener('click', () => focusPicker('mode-grid', '.mode-btn'));
+            byId('vfo-mode-tag')?.addEventListener('click', () => {
+              displayModeGroup(groupForMode(activeMode()));
+              focusPicker('mode-grid', '.mode-btn');
+            });
             byId('vfo-band-tag')?.addEventListener('click', () => focusPicker('band-grid', '.band-btn'));
             const antenna = byId('rx-antenna');
             const antennaPill = byId('vfo-antenna-pill');
