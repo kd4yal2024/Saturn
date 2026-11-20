@@ -57,7 +57,7 @@ export class TxPathNegotiator {
     // Never queue/replay stale TX intent while discovery is unresolved.
     return text.split(';').map(c => c.trim()).filter(c => c && (
       c === 'trx:0,false' || c === 'saturn_ps_measurement:0,stop' || (
-        !managedSettingsMessage(c) && !/^(?:tx_|drive:|trx:|saturn_ps_|saturn_sstv:|saturn_tx_|saturn_satp_control:)/.test(c)
+        !managedSettingsMessage(c) && !/^(?:tx_|drive:|trx:|saturn_ps_|saturn_sstv:|saturn_freedv:|saturn_tx_|saturn_satp_control:)/.test(c)
       ))).map(c => c + ';').join('');
   }
 }

@@ -441,7 +441,7 @@ impl ScheduledNative for FullNative {
         self.diagnostic_source = stimulus;
         self.verify_generator()
     }
-    fn sstv_audio_profile(&mut self) -> Result<(), Fault> {
+    fn digital_audio_profile(&mut self) -> Result<(), Fault> {
         #[cfg(any(not(feature = "managed-puresignal"), saturn_bridge_stub_native))]
         return Err(Fault::NativeUnverified);
         #[cfg(all(feature = "managed-puresignal", not(saturn_bridge_stub_native)))]

@@ -16,6 +16,7 @@ pub struct AuthorizedArm {
     pub(super) credential: Credential,
     pub(super) trial: Option<super::ps_ingress::TwoToneTrial>,
     pub(super) sstv: Option<super::ps_ingress::SstvTrial>,
+    pub(super) freedv: Option<super::ps_ingress::FreeDvArm>,
     pub(super) hardware_ptt: Option<crate::tci::HardwarePttPermit>,
 }
 /// Sealed, explicit diagnostic request. No boolean arm or settings completion
@@ -57,6 +58,7 @@ impl AuthorizedArm {
             trial: None,
             hardware_ptt: None,
             sstv: None,
+            freedv: None,
         }
     }
     pub(super) fn two_tone(credential: Credential, trial: super::ps_ingress::TwoToneTrial) -> Self {
@@ -65,6 +67,7 @@ impl AuthorizedArm {
             trial: Some(trial),
             hardware_ptt: None,
             sstv: None,
+            freedv: None,
         }
     }
 }

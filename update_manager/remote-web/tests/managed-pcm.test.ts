@@ -23,6 +23,43 @@ function setup(capture?: ManagedCaptureFactory) {
 }
 const settle = async () => { await Promise.resolve(); await Promise.resolve(); };
 describe('selectable managed PCM controller', () => {
+  it('starts FreeDV speech only after owner acceptance and releases the same generation', async () => {
+    const h = setup();
+    h.ready();
+    expect(h.session.armFreeDv()).toBe(false);
+    h.session.text('tx_enable:0,true;', h.epoch);
+    expect(h.session.armFreeDv()).toBe(true);
+    expect(h.control.at(-1)).toBe('saturn_freedv:tx,1;');
+    h.session.text('saturn_freedv:tx,1,rejected,InvalidConfig;', h.epoch);
+    expect(h.session.status()).toMatchObject({ phase: 'ready', freeDvActive: false });
+    expect(h.session.armFreeDv()).toBe(true);
+    h.session.text('saturn_freedv:tx,2,accepted;', h.epoch);
+    h.offer();
+    await settle();
+    h.input();
+    expect(h.media).toHaveLength(1);
+    expect(h.session.status()).toMatchObject({ phase: 'streaming', freeDvActive: true });
+    h.session.release();
+    h.input();
+    expect(h.media).toHaveLength(1);
+    expect(h.control.at(-1)).toBe('trx:0,false;');
+    expect(h.closed).toHaveBeenCalledOnce();
+  });
+
+  it('refuses an unaccepted FreeDV generation without capturing speech', async () => {
+    const capture = vi.fn();
+    const h = setup(capture);
+    h.ready();
+    h.session.text('tx_enable:0,true;', h.epoch);
+    expect(h.session.armFreeDv()).toBe(true);
+    h.offer();
+    await settle();
+    expect(h.session.status().phase).toBe('fault');
+    expect(h.control.at(-1)).toBe('trx:0,false;');
+    expect(capture).not.toHaveBeenCalled();
+  });
+
+
   it('runs host SSTV without opening the microphone and stops through the owner', async () => {
     const capture = vi.fn();
     const h = setup(capture);

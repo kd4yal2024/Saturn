@@ -57,21 +57,28 @@ struct Fake {
 }
 
 fn remote_media_scenario(case: &str) {
+    remote_media_with_native(case, |_, trace| Fake { trace });
+}
+
+fn remote_media_with_native<N: ScheduledNative>(
+    case: &str,
+    native: impl FnOnce(&RadioModel, Rc<RefCell<Trace>>) -> N,
+) {
+    let freedv = case == "freedv";
     let d = DirectFixture::with_key_clock();
     d.fifo_ready();
     let (mut iq, mut mic) = queues();
     let mut m = model();
     m.desired.tx_drive = 5;
+    if freedv {
+        m.desired.mode = crate::radio_model::DemodMode::DigU;
+        m.desired.tx_filter_low_hz = 200;
+        m.desired.tx_filter_high_hz = 2800;
+    }
     let mut owner = OwnerStopAdapter::direct(d.radio.clone(), &mut iq, &mut mic).unwrap();
     owner.enable_offline_handoff(&m, 5).unwrap();
     let trace = Rc::new(RefCell::new(Trace::default()));
-    let life = controller(
-        Fake {
-            trace: trace.clone(),
-        },
-        owner,
-        Backend::DirectXdma,
-    );
+    let life = controller(native(&m, trace.clone()), owner, Backend::DirectXdma);
     let issuer = OperatorIngress::fixture();
     let (clients, operator) = issuer.fixture_registry();
     for c in clients.lock().unwrap().values_mut() {
@@ -92,14 +99,25 @@ fn remote_media_scenario(case: &str) {
     .unwrap();
     ingress.enable_remote_media_review().unwrap();
     let mut now = 0;
-    for _ in 0..20 {
+    for _ in 0..if freedv { 250 } else { 20 } {
         now += 1_000_000;
         r.turn(now);
+        if freedv && r.life.status().phase == Phase::ReadyOff {
+            break;
+        }
     }
-    ingress.bootstrap(m, cfg(11), TxAudioSource::Tci).unwrap();
-    for _ in 0..20 {
+    let mut config = cfg(11);
+    if freedv {
+        config.enabled = false;
+        config.automatic = false;
+    }
+    ingress.bootstrap(m, config, TxAudioSource::Tci).unwrap();
+    for _ in 0..if freedv { 250 } else { 20 } {
         now += 1_000_000;
         r.turn(now);
+        if freedv && ingress.startup_ready() {
+            break;
+        }
     }
     let (legacy, rx) = mpsc::channel();
     let control = Arc::new(Mutex::new(None));
@@ -134,7 +152,15 @@ fn remote_media_scenario(case: &str) {
     while let Ok(c) = rx.try_recv() {
         assert!(!matches!(c, crate::tci::TciCommand::MicAudioFrame(_)));
     }
-    dispatch(7, "trx:0,true;");
+    if freedv {
+        dispatch(8, "saturn_freedv:tx,1;");
+        r.turn(now);
+        assert_eq!(r.life.status().phase, Phase::ReadyOff);
+        dispatch(7, "saturn_freedv:tx,1;");
+        now = now.max(origin.elapsed().as_nanos() as u64);
+    } else {
+        dispatch(7, "trx:0,true;");
+    }
     now += 1_000_000;
     r.turn(now);
     assert_eq!(r.life.status().phase, Phase::AwaitingKey);
@@ -159,6 +185,14 @@ fn remote_media_scenario(case: &str) {
     // The actual handler timestamps arrivals with Instant::now(). Its consumer
     // clock must not remain behind that timestamp when the test was descheduled.
     now = now.max(origin.elapsed().as_nanos() as u64);
+    if freedv {
+        let deadline = Instant::now() + Duration::from_millis(140);
+        while Instant::now() < deadline && (r.counters.native_iq_component_peak <= 0.001 || r.counters.iq_packets == 0) {
+            std::thread::sleep(Duration::from_millis(1));
+            now = (now + 1_000_000).max(origin.elapsed().as_nanos() as u64);
+            r.turn(now);
+        }
+    }
     for _ in 0..20 {
         now += 1_000_000;
         r.turn(now);
@@ -168,7 +202,11 @@ fn remote_media_scenario(case: &str) {
         Phase::Active,
         "paired tagged media must actually key"
     );
-    assert!(trace.borrow().nonzero_renders > 0);
+    if freedv {
+        assert!(r.counters.native_iq_component_peak > 0.001);
+    } else {
+        assert!(trace.borrow().nonzero_renders > 0);
+    }
     assert!(r.counters.iq_packets > 0);
     assert!(rx.try_recv().is_err(), "no parallel legacy mic path");
     let before = trace.borrow().nonzero_renders;
@@ -186,7 +224,7 @@ fn remote_media_scenario(case: &str) {
             let fresh = ingress.capture(Instant::now()).unwrap();
             let new = ingress.remote_media_token(&fresh).unwrap();
             assert_ne!(new, token);
-            send(8, first); // old packet arrives on the other TCP lane AFTER re-arm
+            send(8, first.clone()); // old packet arrives on the other TCP lane AFTER re-arm
             ingress.stop_remote(&old, Fault::WrongFormat); // delayed old decoder fault
             assert!(ingress.selected_active(TxAudioSource::Tci));
             now += 1_000_000;
@@ -231,14 +269,52 @@ fn remote_media_scenario(case: &str) {
         }
         _ => {}
     }
-    ingress.release();
-    for _ in 0..30 {
+    if freedv {
+        let outbound = clients.lock().unwrap().get(&7).unwrap().outbound.clone();
+        let mut accepted = false;
+        while let Some(item) = outbound.next_message(false) {
+            if let crate::tci::OutboundMessage::TransactionText(text) = item.message {
+                accepted |= text == "saturn_freedv:tx,1,accepted;";
+            }
+        }
+        assert!(accepted, "owner must explicitly accept the FreeDV action");
+        dispatch(7, "trx:0,false;");
+        let rendered = r.counters.iq_packets;
+        send(8, first.clone()); // Pre-release speech cannot cross the output fence.
+        r.turn(now);
+        assert_eq!(r.counters.iq_packets, rendered);
+    } else {
+        ingress.release();
+    }
+    for _ in 0..if freedv { 250 } else { 30 } {
         now += 1_000_000;
         r.turn(now);
+        if freedv && r.life.status().phase == Phase::ReadyOff {
+            break;
+        }
     }
     assert_eq!(r.life.status().phase, Phase::ReadyOff);
     assert!(r.life.offline_owner().queues_empty());
     d.assert_off();
+}
+
+#[test]
+#[ignore = "requires the system Codec2 1.0 or 1.2 library, uses an ordinary-file XDMA fixture"]
+fn freedv_tagged_mic_dispatch_reaches_owner_and_releases() {
+    remote_media_scenario("freedv");
+}
+
+#[cfg(all(feature = "managed-puresignal", not(saturn_bridge_stub_native)))]
+#[test]
+#[ignore = "serial Codec2 and WDSP test with an ordinary-file XDMA fixture"]
+fn freedv_real_wdsp_output_reaches_completed_xdma() {
+    unsafe extern "C" {
+        fn fftw_set_timelimit(seconds: f64);
+    }
+    unsafe { fftw_set_timelimit(0.01) };
+    remote_media_with_native("freedv", |model, _| {
+        crate::wdsp::ps_native::FullNative::matched(model).unwrap()
+    });
 }
 
 #[test]
@@ -1959,7 +2035,7 @@ impl ScheduledNative for Fake {
         Ok(!t.guard_busy)
     }
 
-    fn sstv_audio_profile(&mut self) -> Result<(), Fault> {
+    fn digital_audio_profile(&mut self) -> Result<(), Fault> {
         Ok(())
     }
     fn measurement_mic_gain(&mut self, _: bool) -> Result<(), Fault> {

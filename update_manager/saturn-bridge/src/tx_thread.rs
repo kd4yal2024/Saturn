@@ -34,6 +34,8 @@ pub(crate) mod ps_ingress;
 #[cfg(feature = "offline-puresignal-owner-adapters")]
 mod sstv;
 #[cfg(feature = "offline-puresignal-owner-adapters")]
+mod freedv;
+#[cfg(feature = "offline-puresignal-owner-adapters")]
 pub(crate) mod ps_measurement;
 #[cfg(feature = "offline-puresignal-owner-adapters")]
 pub(crate) mod ps_media;

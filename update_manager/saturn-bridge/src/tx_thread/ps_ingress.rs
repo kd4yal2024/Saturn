@@ -235,6 +235,8 @@ pub(crate) struct SharedIngress {
     two_tone_pending: Arc<AtomicBool>,
     sstv: Arc<super::sstv::Service>,
     sstv_pending: Arc<AtomicBool>,
+    freedv_receive: Arc<super::freedv::Receive>,
+    freedv_pending: Arc<AtomicBool>,
     commands: SyncSender<TxCommand>,
     audio: SyncSender<Audio>,
     feedback: SyncSender<Box<PairBlock>>,
@@ -264,6 +266,8 @@ pub(crate) struct SharedIngress {
     pub(crate) rf_monitor: Arc<OnceLock<crate::rf_monitor::Input>>,
 }
 mod sstv_wire;
+mod freedv_wire;
+pub(super) use freedv_wire::FreeDvArm;
 
 pub(super) struct SstvTrial {
     pub(super) playback: super::sstv::Playback,
@@ -2048,6 +2052,8 @@ impl SharedIngress {
                 two_tone_pending: Arc::new(AtomicBool::new(false)),
                 sstv: Arc::default(),
                 sstv_pending: Arc::default(),
+                freedv_receive: Arc::default(),
+                freedv_pending: Arc::default(),
                 settings_tail: Arc::new(Mutex::new(None)),
                 media: Arc::new(crate::tci::ps_media::RemoteMedia::default()),
                 owner_status: Arc::new(Mutex::new((0, String::new(), String::new()))),

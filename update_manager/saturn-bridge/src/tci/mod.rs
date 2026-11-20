@@ -55,9 +55,9 @@ pub struct TciFrontend {
     #[allow(dead_code)] // held for explicit pre-client review installation
     shared_tx: Arc<Mutex<Option<crate::tx_thread::ps_ingress::SharedIngress>>>,
     #[cfg(feature = "offline-puresignal-owner-adapters")]
-    sstv_ingress: std::sync::OnceLock<crate::tx_thread::ps_ingress::SharedIngress>,
+    digital_ingress: std::sync::OnceLock<crate::tx_thread::ps_ingress::SharedIngress>,
     #[cfg(feature = "offline-puresignal-owner-adapters")]
-    sstv_rx_context: AtomicU64,
+    digital_rx_context: AtomicU64,
     drop_count: Arc<AtomicU64>,
     command_queue: TciCommandMailboxReceiver,
     hardware_commands: TciCommandMailboxSender,
@@ -401,9 +401,9 @@ impl TciFrontend {
             #[cfg(feature = "offline-puresignal-owner-adapters")]
             shared_tx,
             #[cfg(feature = "offline-puresignal-owner-adapters")]
-            sstv_ingress: std::sync::OnceLock::new(),
+            digital_ingress: std::sync::OnceLock::new(),
             #[cfg(feature = "offline-puresignal-owner-adapters")]
-            sstv_rx_context: AtomicU64::new(0),
+            digital_rx_context: AtomicU64::new(0),
             drop_count,
             command_queue: command_rx.clone(),
             hardware_commands,
@@ -452,8 +452,8 @@ impl TciFrontend {
         if slot.is_some() {
             return Err(io::Error::other("TX owner already selected"));
         }
-        self.sstv_ingress.set(ingress.clone())
-            .map_err(|_| io::Error::other("SSTV ingress already installed"))?;
+        self.digital_ingress.set(ingress.clone())
+            .map_err(|_| io::Error::other("Digital ingress already installed"))?;
         *slot = Some(ingress);
         Ok(())
     }
@@ -483,7 +483,7 @@ impl TciFrontend {
     pub fn set_tx_media_priority_active(&self, active: bool) {
         let previous = self.tx_media_priority_active.swap(active, Ordering::Relaxed);
         if previous != active {
-            self.reset_sstv_audio();
+            self.reset_digital_rx_audio();
         }
         set_rx_opus_tx_priority(active);
     }
@@ -760,27 +760,35 @@ impl TciFrontend {
         ));
     }
 
-    fn reset_sstv_audio(&self) {
+    fn reset_digital_rx_audio(&self) {
         #[cfg(feature = "offline-puresignal-owner-adapters")]
-        if let Some(ingress) = self.sstv_ingress.get() {
+        if let Some(ingress) = self.digital_ingress.get() {
             ingress.sstv_reset_audio();
+            ingress.freedv_rx_reset();
+            RxOpusTransport::clear_freedv();
         }
     }
 
-    fn update_sstv_rx_context(&self, _model: &RadioModel) {
+    fn update_digital_rx_context(&self, _model: &RadioModel) {
         #[cfg(feature = "offline-puresignal-owner-adapters")]
         {
             let d = &_model.desired;
+            if let Some(ingress) = self.digital_ingress.get() {
+                ingress.freedv_rx_context(d);
+            }
             let hz = if d.active_vfo == 0 { d.vfo_a_hz } else { d.vfo_b_hz };
-            let context = (u64::from(hz) << 8) | d.mode as u64;
-            if self.sstv_rx_context.swap(context, Ordering::Relaxed) != context {
-                self.reset_sstv_audio();
+            let low = d.filter_low_hz.clamp(-32_768, 32_767) as u16;
+            let high = d.filter_high_hz.clamp(-32_768, 32_767) as u16;
+            let context = ((u64::from(hz) & 0x0fff_ffff) << 36)
+                | (d.mode as u64) << 32 | u64::from(low) << 16 | u64::from(high);
+            if self.digital_rx_context.swap(context, Ordering::Relaxed) != context {
+                self.reset_digital_rx_audio();
             }
         }
     }
 
     pub fn publish_radio_state(&self, model: &RadioModel) {
-        self.update_sstv_rx_context(model);
+        self.update_digital_rx_context(model);
         self.publish_observer_capabilities();
         self.send_text(format!("vfo:0,0,{};", model.desired.vfo_a_hz));
         self.send_text(format!("vfo:0,1,{};", model.desired.vfo_b_hz));
@@ -1137,7 +1145,7 @@ impl TciFrontend {
     }
 
     pub fn publish_tuning_state(&self, model: &RadioModel) {
-        self.update_sstv_rx_context(model);
+        self.update_digital_rx_context(model);
         self.send_text(format!("vfo:0,0,{};", model.desired.vfo_a_hz));
         self.send_text(format!("vfo:0,1,{};", model.desired.vfo_b_hz));
         self.send_text(format!(
@@ -1483,14 +1491,14 @@ impl TciFrontend {
     }
 
     pub fn publish_audio_stopped(&self) {
-        self.reset_sstv_audio();
+        self.reset_digital_rx_audio();
         self.send_text("audio_stop:0;".to_string());
     }
 
     pub fn publish_audio_frame(&self, sample_rate_hz: u32, audio_samples: &[f32], volume_db: f64) {
         #[cfg(feature = "offline-puresignal-owner-adapters")]
         if !self.tx_media_priority_active() {
-            if let Some(ingress) = self.sstv_ingress.get() {
+            if let Some(ingress) = self.digital_ingress.get() {
                 ingress.sstv_audio(sample_rate_hz, audio_samples);
             }
         }
@@ -1498,16 +1506,35 @@ impl TciFrontend {
             return;
         }
 
-        let drops = enqueue_rx_audio_for_clients(
-            &self.clients,
-            sample_rate_hz,
-            audio_samples,
-            self.rx_audio_transport_rate_hz,
-            self.rx_audio_transport_channels,
-            self.tx_media_priority_active(),
-            volume_db,
-        );
-        self.drop_count.fetch_add(drops, Ordering::Relaxed);
+        let priority = self.tx_media_priority_active();
+        let publish = |digital: Option<(u64, &[f32])>| {
+            let drops = enqueue_rx_audio_for_clients(
+                &self.clients,
+                sample_rate_hz,
+                audio_samples,
+                self.rx_audio_transport_rate_hz,
+                self.rx_audio_transport_channels,
+                priority,
+                volume_db,
+                digital,
+            );
+            self.drop_count.fetch_add(drops, Ordering::Relaxed);
+        };
+        #[cfg(feature = "offline-puresignal-owner-adapters")]
+        if let Some(ingress) = self.digital_ingress.get().filter(|i| !priority && i.freedv_listening()) {
+            thread_local! {
+                static DECODED_AUDIO: std::cell::RefCell<Vec<f32>> = const { std::cell::RefCell::new(Vec::new()) };
+            }
+            DECODED_AUDIO.with(|scratch| {
+                let mut decoded = scratch.borrow_mut();
+                decoded.resize(audio_samples.len(), 0.0);
+                decoded.fill(0.0);
+                let client = ingress.freedv_rx_audio(sample_rate_hz, audio_samples, &mut decoded);
+                publish(client.map(|client| (client, decoded.as_slice())));
+            });
+            return;
+        }
+        publish(None);
     }
 
     fn effective_audio_profile(&self, state: &ClientState, source_rate_hz: u32) -> (u32, u32) {
@@ -1634,6 +1661,7 @@ fn enqueue_rx_audio_for_clients(
     channel_cap: u32,
     tx_media_priority_active: bool,
     volume_db: f64,
+    digital: Option<(u64, &[f32])>,
 ) -> u64 {
     let opus = RxOpusTransport::current();
     let targets = {
@@ -1649,12 +1677,16 @@ fn enqueue_rx_audio_for_clients(
             audio_samples: Vec::new(),
             sequence: 0,
         };
+        let digital_media = digital.map(|(operator, _)| {
+            split_session_pair_for_client_in_clients(&clients, operator)
+                .map_or(operator, |pair| pair.media_client_id)
+        });
         clients
-            .values()
-            .filter(|client| {
+            .iter()
+            .filter(|(_, client)| {
                 client_wants_outbound_message(client, &routing_probe, tx_media_priority_active)
             })
-            .map(|client| {
+            .map(|(id, client)| {
                 (
                     client.outbound.clone(),
                     if client.state.rx_audio_codec == RxAudioCodec::Opus {
@@ -1670,26 +1702,34 @@ fn enqueue_rx_audio_for_clients(
                     },
                     client.state.rx_audio_gain,
                     client.state.rx_audio_codec,
+                    digital_media == Some(*id),
                 )
             })
             .collect::<Vec<_>>()
     };
 
-    let mut shaped = BTreeMap::<(u32, u32, bool), OutboundMessage>::new();
-    let mut opus_recipients: [Vec<Arc<ClientOutbound>>; 2] = [Vec::new(), Vec::new()];
+    let mut shaped = BTreeMap::<(u32, u32, bool, bool), OutboundMessage>::new();
+    let mut opus_recipients: [[Vec<Arc<ClientOutbound>>; 2]; 2] = Default::default();
     let mut drops = 0u64;
-    for (outbound, profile, gain_mode, codec) in targets {
+    let samples_for = |uses_digital: bool| {
+        if uses_digital {
+            digital.map_or(audio_samples, |(_, samples)| samples)
+        } else {
+            audio_samples
+        }
+    };
+    for (outbound, profile, gain_mode, codec, uses_digital) in targets {
         if codec == RxAudioCodec::Opus {
-            opus_recipients[(profile.1.clamp(1, 2) - 1) as usize].push(outbound);
+            opus_recipients[usize::from(uses_digital)][(profile.1.clamp(1, 2) - 1) as usize].push(outbound);
             continue;
         }
         let apply_gain = gain_mode == RxAudioGain::Bridge;
         let message = shaped
-            .entry((profile.0, profile.1, apply_gain))
+            .entry((profile.0, profile.1, apply_gain, uses_digital))
             .or_insert_with(|| {
                 let (transport_rate_hz, transport_channels, transport_samples) =
                     shape_rx_audio_for_transport(
-                        audio_samples,
+                        samples_for(uses_digital),
                         sample_rate_hz,
                         2,
                         profile.0,
@@ -1709,20 +1749,25 @@ fn enqueue_rx_audio_for_clients(
             });
         drops = drops.saturating_add(outbound.enqueue(message.clone()));
     }
-    for (index, recipients) in opus_recipients.into_iter().enumerate() {
-        if recipients.is_empty() {
-            continue;
-        }
-        let channels = index as u32 + 1;
-        let count = recipients.len() as u64;
-        let (_, _, samples) =
-            shape_rx_audio_for_transport(audio_samples, sample_rate_hz, 2, 48_000, channels);
-        if !opus
-            .and_then(|transport| transport.profile(channels))
-            .map(|profile| profile.offer(&samples, recipients))
-            .unwrap_or(false)
-        {
-            drops = drops.saturating_add(count);
+    for (stream, channel_groups) in opus_recipients.into_iter().enumerate() {
+        for (index, recipients) in channel_groups.into_iter().enumerate() {
+            if recipients.is_empty() {
+                continue;
+            }
+            let uses_digital = stream == 1;
+            let transport = if uses_digital { RxOpusTransport::current_freedv() } else { opus };
+            let channels = index as u32 + 1;
+            let count = recipients.len() as u64;
+            let (_, _, samples) = shape_rx_audio_for_transport(
+                samples_for(uses_digital), sample_rate_hz, 2, 48_000, channels,
+            );
+            if !transport
+                .and_then(|transport| transport.profile(channels))
+                .map(|profile| profile.offer(&samples, recipients))
+                .unwrap_or(false)
+            {
+                drops = drops.saturating_add(count);
+            }
         }
     }
     drops

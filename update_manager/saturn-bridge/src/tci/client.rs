@@ -1173,6 +1173,7 @@ pub(crate) fn cancel_shared_disconnect(
         )
     {
         shared.release();
+        shared.freedv_disconnect(owner);
     }
     shared.sstv_disconnect(client);
 }
@@ -1200,6 +1201,7 @@ pub(crate) fn handle_incoming_message_shared(
             || shared.measurement_message(client, text.as_ref(), capture.as_ref())
             || shared.two_tone_message(client, text.as_ref(), capture.as_ref())
             || shared.sstv_message(client, text.as_ref(), capture.as_ref())
+            || shared.freedv_message(client, text.as_ref(), capture.as_ref())
         {
             return true;
         }

@@ -432,6 +432,7 @@ pub(crate) struct RxOpusTransport {
     stereo: Option<RxOpusIngress>,
 }
 static RX_OPUS_TRANSPORT: OnceLock<RxOpusTransport> = OnceLock::new();
+static FREEDV_OPUS_TRANSPORT: OnceLock<RxOpusTransport> = OnceLock::new();
 static RX_OPUS_TX_PRIORITY: OnceLock<Arc<AtomicBool>> = OnceLock::new();
 fn tx_priority_flag() -> Arc<AtomicBool> {
     RX_OPUS_TX_PRIORITY
@@ -440,13 +441,27 @@ fn tx_priority_flag() -> Arc<AtomicBool> {
 }
 impl RxOpusTransport {
     pub(crate) fn global() -> &'static Self {
-        RX_OPUS_TRANSPORT.get_or_init(|| {
-            let tx_priority = tx_priority_flag();
-            Self {
-                mono: RxOpusIngress::start(1, tx_priority.clone()),
-                stereo: RxOpusIngress::start(2, tx_priority.clone()),
-            }
-        })
+        RX_OPUS_TRANSPORT.get_or_init(Self::start)
+    }
+    #[cfg(feature = "offline-puresignal-owner-adapters")]
+    pub(crate) fn prepare_freedv() {
+        FREEDV_OPUS_TRANSPORT.get_or_init(Self::start);
+    }
+    pub(crate) fn current_freedv() -> Option<&'static Self> {
+        FREEDV_OPUS_TRANSPORT.get()
+    }
+    #[cfg(feature = "offline-puresignal-owner-adapters")]
+    pub(crate) fn clear_freedv() {
+        if let Some(transport) = FREEDV_OPUS_TRANSPORT.get() {
+            transport.clear_pending();
+        }
+    }
+    fn start() -> Self {
+        let tx_priority = tx_priority_flag();
+        Self {
+            mono: RxOpusIngress::start(1, tx_priority.clone()),
+            stereo: RxOpusIngress::start(2, tx_priority),
+        }
     }
     pub(crate) fn current() -> Option<&'static Self> {
         RX_OPUS_TRANSPORT.get()

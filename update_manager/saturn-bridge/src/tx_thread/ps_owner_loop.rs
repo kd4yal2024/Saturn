@@ -38,8 +38,8 @@ pub(crate) trait ScheduledNative: CooperativeNative {
         Err(Fault::NativeUnverified)
     }
     /// Zero-exchange, RX-only override. Unsupported ports must not silently
-    /// inherit the microphone profile for an authorized diagnostic action.
-    fn sstv_audio_profile(&mut self) -> Result<(), Fault> {
+    /// inherit the microphone profile for an authorized digital transmission.
+    fn digital_audio_profile(&mut self) -> Result<(), Fault> {
         Err(Fault::NativeUnverified)
     }
     fn measurement_mic_gain(&mut self, _enabled: bool) -> Result<(), Fault> {
@@ -378,6 +378,7 @@ pub(crate) struct OwnerLoop<'a, N: ScheduledNative> {
     two_tone_deadline: Option<u64>,
     sstv_run: Option<(super::ps_ingress::SstvTrial, u64)>,
     sstv_drained: bool,
+    freedv_encoder: Option<super::freedv::Encoder>,
     reported_lifecycle: Option<(Phase, u64)>,
     last_signal_report: Instant,
     last_timing_report: Instant,
@@ -459,6 +460,7 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
             two_tone_deadline: None,
             sstv_run: None,
             sstv_drained: false,
+            freedv_encoder: None,
             reported_lifecycle: None,
             last_signal_report: Instant::now(),
             last_timing_report: Instant::now(),
@@ -662,6 +664,7 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
         self.satp_started = false;
         self.mic.clear();
         self.mic_stamp = None;
+        self.freedv_encoder = None;
         self.armed = None;
         self.two_tone_deadline = None;
         self.last_arrival = None;
@@ -853,6 +856,21 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
                             return Err(Fault::Stale);
                         }
                     }
+                    if let Some(freedv) = &arm.freedv {
+                        if self.selected != TxAudioSource::Tci
+                            || self.freedv_encoder.is_some()
+                            || arm.trial.is_some() || arm.sstv.is_some() || arm.hardware_ptt.is_some()
+                        {
+                            return Err(Fault::InvalidConfig);
+                        }
+                        let received = freedv.requested_at
+                            .checked_duration_since(self.origin)
+                            .and_then(|d| u64::try_from(d.as_nanos()).ok())
+                            .ok_or(Fault::FutureObservation)?;
+                        if received > now || now - received > self.timing.mic_age_ns {
+                            return Err(Fault::Stale);
+                        }
+                    }
                     let action = self.life.offline_owner().authorize(arm.credential)?;
                     let stimulus = arm
                         .trial
@@ -875,8 +893,8 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
                     self.life
                         .offline_owner()
                         .auto_attenuation_for_arm(auto_att)?;
-                    if arm.sstv.is_some() {
-                        self.life.offline_clean_configure(now, |n| n.sstv_audio_profile())?;
+                    if arm.sstv.is_some() || arm.freedv.is_some() {
+                        self.life.offline_clean_configure(now, |n| n.digital_audio_profile())?;
                     }
                     let retained = self
                         .life
@@ -894,7 +912,7 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
                         self.life.fresh_tx_action(action, now)
                     };
                     if let Err(fault) = arm_result {
-                        if (arm.trial.is_some() || arm.sstv.is_some()) && self.life.status().phase == Phase::ReadyOff {
+                        if (arm.trial.is_some() || arm.sstv.is_some() || arm.freedv.is_some()) && self.life.status().phase == Phase::ReadyOff {
                             self.life.offline_clean_configure(now, |n| {
                                 n.diagnostic_stimulus(Default::default())?;
                                 n.measurement_mic_gain(false)
@@ -935,6 +953,10 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
                 })();
                 match result {
                     Ok(()) => {
+                        if let Some(mut ticket) = arm.freedv.take() {
+                            self.freedv_encoder = ticket.encoder.take();
+                            ticket.answer("accepted");
+                        }
                         if let Some(ticket) = arm.sstv.take() {
                             ticket.reply("accepted");
                             self.sstv_run = Some((ticket, self.life.status().stop_id));
@@ -946,6 +968,9 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
                         }
                     }
                     Err(fault) => {
+                        if let Some(mut ticket) = arm.freedv.take() {
+                            ticket.answer(&format!("rejected,{fault:?}"));
+                        }
                         if let Some(mut ticket) = arm.sstv.take() {
                             ticket.finish(&format!("rejected,{fault:?}"));
                         }
@@ -1213,7 +1238,11 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
                     return Err(Fault::InvalidConfig);
                 }
                 let mono = mic_samples_to_mono(raw, frame.channels);
-                if self.selected == TxAudioSource::Satp {
+                if let Some(encoder) = self.freedv_encoder.as_ref() {
+                    if !encoder.offer(&mono, frame.enqueued_at) {
+                        return Err(Fault::QueueOverrun);
+                    }
+                } else if self.selected == TxAudioSource::Satp {
                     let stamp = audio.stamp.output.ok_or(Fault::GenerationMismatch)?;
                     self.satp.as_mut().ok_or(Fault::NativeUnverified)?.feed(
                         stamp,
@@ -1712,6 +1741,10 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
                     self.last_arrival = Some(now);
                     self.life.offline_owner().note_source(output_stamp, now)
                         .map(|_| (now, block))
+                } else if let Some(encoder) = self.freedv_encoder.as_mut() {
+                    // Modem frames have their own bounded playout age. Only
+                    // actual microphone ingress can renew the source watchdog.
+                    encoder.take().map(|block| (now, block)).ok_or(Fault::Stale)
                 } else if self.selected == TxAudioSource::Satp {
                     self.satp
                         .as_mut()

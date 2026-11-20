@@ -4664,6 +4664,7 @@
     }
 
     .sstv-open { margin-top: 8px; width: 100%; }
+    #freedv-panel { width: min(390px, calc(100vw - 24px)); }
     .sstv-open[hidden], .sstv-panel canvas[hidden] { display: none; }
     .sstv-panel {
       position: fixed;
@@ -8130,6 +8131,7 @@
                 <button class="mode-btn" data-mode="CWU" type="button" role="radio" aria-checked="false">CWU</button>
                 <button class="mode-btn" data-mode="CWL" type="button" role="radio" aria-checked="false">CWL</button>
               </div>
+                <button class="btn sstv-open" id="freedv-open" type="button" hidden>FreeDV</button>
                 <button class="btn sstv-open" id="sstv-open" type="button" hidden>SSTV</button>
               </div>
             </div>
@@ -8201,6 +8203,7 @@
               modeButtons.forEach((button) => { button.hidden = groupForMode(button.dataset.mode) !== group; });
               modeGrid.setAttribute('aria-label', group === 'digital' ? 'Digital and CW modes' : 'Phone modes');
               byId('sstv-open').hidden = group !== 'digital';
+              byId('freedv-open').hidden = group !== 'digital';
             }
             for (const [index, tab] of modeTabs.entries()) {
               tab.addEventListener('click', () => displayModeGroup(tab.dataset.modeTab));
@@ -9032,6 +9035,21 @@
     </div>
   </div>
 
+
+  <dialog id="freedv-panel" class="sstv-panel" aria-labelledby="freedv-title">
+    <div class="panel-head">
+      <h2 class="panel-title" id="freedv-title">FreeDV 700D</h2>
+      <button class="btn" id="freedv-close" type="button">Close</button>
+    </div>
+    <div class="panel-body">
+      <div class="sstv-controls">
+        <button class="btn" id="freedv-listen" type="button" disabled>Start RX</button>
+        <button class="btn" id="freedv-ptt" type="button" disabled>Transmit FreeDV</button>
+      </div>
+      <p id="freedv-rx-status" class="small" role="status"></p>
+      <p id="freedv-tx-status" class="small" role="status"></p>
+    </div>
+  </dialog>
 
   <dialog id="sstv-panel" class="sstv-panel" aria-labelledby="sstv-title">
     <div class="panel-head">
@@ -9979,6 +9997,7 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
     state.txCodecForcePcmThisSession = false;
     state.txCodecFallbackReason = "";
     state.txLocalRequestActive = false;
+    state.freeDvOwnsTx = false;
     state.txLocalRequestId = 0;
     state.txLocalRequestPermitExpiresAt = 0;
     state.txMicAttemptLogCount = 0;
@@ -18792,6 +18811,16 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
             setTxMediaPriority(false); recoverRxAfterMox();
           }
         }
+        if (state.freeDvOwnsTx && !status.freeDvActive) {
+          state.freeDvOwnsTx = false;
+          if (state.moxRequested && !state.txEnabled && status.phase === "ready") {
+            state.moxRequested = false;
+            state.txLocalRequestActive = false;
+            state.txLocalRequestPermitExpiresAt = 0;
+            setTxMediaPriority(false);
+            recoverRxAfterMox();
+          }
+        }
         scheduleUiRefresh();
         if (status.selected && ["fault", "unsupported", "unavailable"].includes(status.phase) && state.moxRequested) {
           void setPtt(false, { lockAfter: "tx-fault" });
@@ -18829,6 +18858,100 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
       },
       stop: () => { if (managedPcm.status().sstvActive) void setPtt(false); },
     });
+    let freeDvConnection = null;
+    let freeDvCaps = null;
+    let freeDvCapsAttempts = 0;
+    let freeDvListening = false;
+    let freeDvRxMessage = "";
+    let freeDvSentAt = -Infinity;
+
+    function freeDvPassband(low, high) {
+      return ["USB", "DIGU"].includes(state.mode) && low <= 600 && high >= 2400;
+    }
+
+    function updateFreeDv() {
+      const managed = managedPcm.status();
+      const connection = state.connected && state.bridgeReady && managed.selected
+        && state.remoteClientRole === "operator" ? state.connectionGeneration : null;
+      if (connection !== freeDvConnection) {
+        freeDvConnection = connection;
+        freeDvCaps = null;
+        freeDvCapsAttempts = 0;
+        freeDvListening = false;
+        freeDvRxMessage = "";
+        freeDvSentAt = -Infinity;
+      }
+      const dialog = $("freedv-panel");
+      const now = performance.now();
+      if (connection !== null && !state.moxRequested && !state.txEnabled
+        && now - freeDvSentAt >= 1000 && (dialog.open || freeDvListening)) {
+        freeDvSentAt = now;
+        if (freeDvCaps === null) {
+          if (++freeDvCapsAttempts > 3) freeDvCaps = false;
+          else sendTci("saturn_freedv:caps;");
+        } else if (freeDvListening) sendTci("saturn_freedv:status;");
+      }
+      const rxBand = freeDvPassband(state.filterLow + (state.rxFilterShiftHz || 0), state.filterHigh + (state.rxFilterShiftHz || 0));
+      const txBand = freeDvPassband(state.txFilterLow, state.txFilterHigh);
+      $("freedv-open").textContent = freeDvListening ? "FreeDV RX" : "FreeDV";
+      $("freedv-listen").textContent = freeDvListening ? "Stop RX" : "Start RX";
+      $("freedv-listen").disabled = connection === null || freeDvCaps !== true
+        || (!freeDvListening && !rxBand) || state.moxRequested || state.txEnabled;
+      $("freedv-ptt").textContent = managed.freeDvActive ? "Stop TX" : "Transmit FreeDV";
+      $("freedv-ptt").disabled = !managed.freeDvActive && (
+        connection === null || freeDvCaps !== true || !txBand || managed.phase !== "ready"
+        || managed.source !== "tci" || managed.generatedTrialsOnly || managed.psCapability === "measurement-only"
+        || state.txEnabled || state.moxRequested || psRxRestoreGeneration === connection
+        || rfDisabledBlocksTx() || clientRoleBlocksTx());
+      $("freedv-rx-status").textContent = connection === null ? "Connect to a managed Bridge as operator."
+        : freeDvCaps === null ? "Checking Bridge support for 700D…"
+        : !freeDvCaps ? "Codec2 700D is unavailable on this Bridge."
+        : !rxBand ? "RX requires USB or DIGU with 600–2400 Hz inside the passband."
+        : freeDvRxMessage || "Start RX to hear decoded speech.";
+      $("freedv-tx-status").textContent = managed.freeDvActive
+        ? (state.txEnabled ? "FreeDV transmitting. Pause briefly before stopping." : managed.freeDvResult)
+        : connection === null || freeDvCaps !== true ? ""
+        : !txBand ? "TX requires USB or DIGU with 600–2400 Hz inside the passband."
+        : managed.source !== "tci" ? "Select Browser Microphone for FreeDV TX."
+        : managed.freeDvResult || "Uses the browser microphone. Speak when TX is active.";
+    }
+
+    function observeFreeDv(command) {
+      if (freeDvConnection === null) return;
+      const [verb, value, snr] = command.slice("saturn_freedv:".length).split(",");
+      if (verb === "caps") freeDvCaps = value === "700D";
+      if (verb === "rx") {
+        freeDvListening = value !== "stopped";
+        const estimate = Number(snr);
+        freeDvRxMessage = value === "sync" && Number.isFinite(estimate)
+          ? `Synced · ${estimate.toFixed(1)} dB SNR`
+          : freeDvListening ? "Searching for a 700D signal…" : "";
+      }
+      if (verb === "error") freeDvRxMessage = value === "RxPassband"
+        ? "Set USB or DIGU and widen the RX passband." : "Bridge could not start FreeDV RX.";
+      updateFreeDv();
+    }
+
+    $("freedv-open").addEventListener("click", () => {
+      if (!$("freedv-panel").open) $("freedv-panel").show();
+      updateFreeDv();
+    });
+    $("freedv-close").addEventListener("click", () => $("freedv-panel").close());
+    $("freedv-panel").addEventListener("close", () => {
+      if (managedPcm.status().freeDvActive) void setPtt(false);
+    });
+    $("freedv-listen").addEventListener("click", () => {
+      if (freeDvListening) sendTci("saturn_freedv:rxstop;");
+      else {
+        sendTci("saturn_freedv:listen;");
+        if (!state.audioStreaming) void startRxAudio();
+      }
+    });
+    $("freedv-ptt").addEventListener("click", () => {
+      if (managedPcm.status().freeDvActive) void setPtt(false);
+      else void setPtt(true, { freeDv: true });
+    });
+
     window.setInterval(() => {
       if (sstvOwnsTx && !managedPcm.status().sstvActive) {
         sstvOwnsTx = false;
@@ -18840,6 +18963,7 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
         scheduleUiRefresh();
       }
       sstvPanel.update();
+      if ($("freedv-panel").open || freeDvConnection !== null) updateFreeDv();
     }, 250);
 
 
@@ -20822,6 +20946,8 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
     }
 
     async function setPtt(active, options = {}) {
+      if (active && options.freeDv && (!managedPcmSelected() || freeDvCaps !== true
+        || state.satp?.source === "satp" || !freeDvPassband(state.txFilterLow, state.txFilterHigh))) return false;
       if (!options.hardwarePttToken && !options.hardwarePttRelease) hardwarePtt.disown();
       const voiceRequested = options.useMic !== false;
       const useMic = _next.txUsesBrowserMic(state.satp, voiceRequested);
@@ -20931,12 +21057,15 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
           sendTci("tx_two_tone:0,false;");
         }
         if (managedPcmSelected()) {
-          if (!managedPcm.arm(state.satp?.source === "satp" ? "satp" : "tci", options.hardwarePttToken)) {
+          const started = options.freeDv ? managedPcm.armFreeDv()
+            : managedPcm.arm(state.satp?.source === "satp" ? "satp" : "tci", options.hardwarePttToken);
+          if (!started) {
             state.moxRequested = false; state.txLocalRequestActive = false;
             state.txLocalRequestPermitExpiresAt = 0; recoverRxAfterMox(); updateUi();
             return false;
           }
-          logEvent("Managed TX fresh authorized request sent");
+          if (options.freeDv) state.freeDvOwnsTx = true;
+          logEvent(options.freeDv ? "FreeDV 700D TX requested" : "Managed TX fresh authorized request sent");
           return true; // capture starts ONLY after the matching fresh generation
         }
         sendTci(options.hardwarePttToken ? `saturn_ptt:0,${options.hardwarePttToken};` : "trx:0,true,tci;");
@@ -21570,6 +21699,10 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
         }
       }
       text = text.split(";").filter(command => {
+        if (command.startsWith("saturn_freedv:")) {
+          observeFreeDv(command);
+          return false;
+        }
         if (!command.startsWith("saturn_sstv:")) return true;
         sstvPanel.observe(command);
         return false;

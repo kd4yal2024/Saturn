@@ -48,6 +48,8 @@ export interface ManagedPcmStatus {
   twoToneResult?: string;
   sstvActive?: boolean;
   sstvResult?: string;
+  freeDvActive?: boolean;
+  freeDvResult?: string;
   driveLimitWatts?: number | undefined;
   committedWatts?: number | undefined;
   audioDroppedFrames?: number;
@@ -179,6 +181,9 @@ export class ManagedPcmSession {
   private sstv: { id: number; stopping: boolean } | null = null;
   private sstvResult = '';
   private nextSstv = 0;
+  private freeDv: {id: number; accepted: boolean} | null = null;
+  private freeDvResult = '';
+  private nextFreeDv = 0;
   private twoToneResult = 'No generated calibration trial requested';
   constructor(private readonly options: { now(): number; capture: ManagedCaptureFactory;
     measurementCapture?: ManagedCaptureFactory;
@@ -210,6 +215,7 @@ export class ManagedPcmSession {
       twoToneLimitMs: this.twoToneLimits?.maxMs, twoToneFrequencyHz: this.twoToneLimits?.frequencyHz,
       twoToneActive: this.twoTone !== null, twoToneResult: this.twoToneResult,
       sstvActive: this.sstv !== null, sstvResult: this.sstvResult,
+      freeDvActive: this.freeDv !== null, freeDvResult: this.freeDvResult,
       driveLimitWatts: this.driveLimit, committedWatts: this.committedDrive,
       audioDroppedFrames: this.audioDroppedFrames,
       canAcknowledgeFault: this.canAcknowledgeFault(), faultAcknowledgment: this.ackResult,
@@ -289,6 +295,7 @@ export class ManagedPcmSession {
     this.rfPermitted = false; this.diagnostic = null; this.measurement = null; this.timingSupported = false;
     this.twoToneLimits = null; this.twoTone = null;
     this.sstv = null; this.sstvResult = '';
+    this.freeDv = null; this.freeDvResult = '';
     this.nativeTwoToneSupported = false;
     this.manualAttenuationSupported = false;
     this.autoAdaptationSupported = false;
@@ -459,7 +466,25 @@ export class ManagedPcmSession {
     this.deadline = 0;
   }
 
-  arm(source: Source, hardwarePttToken?: string): boolean {
+  armFreeDv(): boolean {
+    if (!this.rfPermitted) return false;
+    return this.arm('tci', undefined, true);
+  }
+
+  private freeDvReply(command: string): void {
+    const reply = /^saturn_freedv:tx,([1-9][0-9]*),(accepted|rejected)(?:,([A-Za-z]+))?$/.exec(command);
+    if (!reply || !this.freeDv || Number(reply[1]) !== this.freeDv.id) return;
+    if (reply[2] === 'accepted') {
+      this.freeDv.accepted = true;
+      this.freeDvResult = 'FreeDV accepted by TX owner';
+    } else {
+      this.freeDv = null;
+      this.invalidate(); this.requested = null; this.deadline = 0;
+      this.freeDvResult = `FreeDV rejected: ${reply[3] ?? 'unavailable'}`;
+    }
+  }
+
+  arm(source: Source, hardwarePttToken?: string, freeDv = false): boolean {
     if (hardwarePttToken !== undefined && !/^[1-9][0-9]{0,19}$/.test(hardwarePttToken)) return false;
     if (hardwarePttToken !== undefined && BigInt(hardwarePttToken) > 0xffffffffffffffffn) return false;
     if (this.generatedOnly) return false;
@@ -468,8 +493,14 @@ export class ManagedPcmSession {
       || this.status().pendingSettings || !this.control) return false;
     this.invalidate(); this.requested = source; this.deadline = this.options.now() + 5000;
     this.phase = 'arming'; this.reason = source === 'tci' ? 'Waiting for fresh generation and microphone' : 'Waiting for SATP owner key';
+    let request = hardwarePttToken ? `saturn_ptt:0,${hardwarePttToken};` : 'trx:0,true;';
+    if (freeDv) {
+      this.freeDv = {id: ++this.nextFreeDv, accepted: false};
+      this.freeDvResult = 'Waiting for FreeDV transmit acceptance';
+      request = `saturn_freedv:tx,${this.freeDv.id};`;
+    }
     this.publish();
-    try { this.control(hardwarePttToken ? `saturn_ptt:0,${hardwarePttToken};` : 'trx:0,true;'); } catch { this.fail('Arm transport unavailable'); return false; }
+    try { this.control(request); } catch { this.fail('Arm transport unavailable'); return false; }
     return true;
   }
   /** Configure one fit. This action never arms, keys, starts audio or retries. */
@@ -556,6 +587,7 @@ export class ManagedPcmSession {
       this.sstvResult = 'Stopping SSTV';
     }
     if (this.twoTone) this.twoTone.stopping = true;
+    if (this.freeDv) { this.freeDv = null; this.freeDvResult = 'FreeDV released'; }
     this.invalidate(); this.requested = null; this.deadline = this.options.now() + 5000;
     if (this.cleanupAfterStop === null) this.cleanupAfterStop = this.owner?.stop ?? 0n;
     if (this.phase !== 'fault' && this.phase !== 'unavailable') this.phase = 'releasing';
@@ -573,6 +605,7 @@ export class ManagedPcmSession {
     this.invalidate(); this.requested = null; this.deadline = 0;
     this.phase = 'fault'; if (firstFault) this.reason = reason;
     if (this.sstv) this.sstvResult = reason;
+    if (this.freeDv) { this.freeDv = null; this.freeDvResult = reason; }
     // Owner fault status is periodic. One fault must not become an endless
     // release -> cleanup -> status -> release loop. Local output stays closed.
     if (!this.faultReleaseSent) {
@@ -678,6 +711,7 @@ export class ManagedPcmSession {
       }
       if (c.startsWith('saturn_ps_two_tone:')) this.twoToneReply(c);
       if (c.startsWith('saturn_sstv:tx,')) this.sstvReply(c);
+      if (c.startsWith('saturn_freedv:tx,')) this.freeDvReply(c);
       if (c.startsWith('saturn_ps_measurement_caps:')) {
         const a = c.slice('saturn_ps_measurement_caps:'.length).split(',');
         const maxMs = Number(a[2]), frequencyHz = Number(a[6]);
@@ -731,6 +765,7 @@ export class ManagedPcmSession {
         }
         else if (this.requested && ['AwaitingAuthority', 'CleaningNative', 'ReadyOff', 'Blocked', 'Closed'].includes(this.owner.phase)) {
           this.invalidate(); this.requested = null; this.phase = 'releasing';
+          if (this.freeDv) { this.freeDv = null; this.freeDvResult = 'FreeDV released by TX owner'; }
         }
         if (this.twoTone?.complete && this.owner.clean && this.owner.phase === 'ReadyOff' && this.owner.stop > this.twoTone.stop) {
           this.twoTone = null;
@@ -874,6 +909,7 @@ export class ManagedPcmSession {
     if (token === 'off') {
       if (this.requested && this.cleanupAfterStop === null) this.cleanupAfterStop = this.owner?.stop ?? 0n;
       this.offered = serial; this.invalidate(); this.requested = null;
+      if (this.freeDv) { this.freeDv = null; this.freeDvResult = 'FreeDV released by TX owner'; }
       if (this.phase !== 'fault') this.phase = 'releasing';
       this.refresh(); return;
     }
@@ -886,6 +922,9 @@ export class ManagedPcmSession {
     if (!this.requested && this.phase === 'releasing') return;
     if (this.requested !== 'tci' || !this.supported || !this.accepted || !this.operator) {
       this.fail('Unsolicited output generation'); return;
+    }
+    if (this.freeDv && !this.freeDv.accepted) {
+      this.fail('FreeDV generation without matching owner acceptance'); return;
     }
     this.invalidate(); this.token = token;
     const version = this.version, requestedAt = this.options.now();
@@ -903,7 +942,8 @@ export class ManagedPcmSession {
       this.capture = capture; this.lastInputAt = this.options.now();
       this.phase = 'streaming'; this.reason = this.twoTone?.native || this.measurement?.native ? 'Balanced WDSP two-tone active; tagged zero-input keepalive; RF/correction unverified'
         : this.twoTone ? 'Single-fit two-tone PCM active; RF/correction unverified'
-        : this.measurement ? 'MeasurementOnly two-tone PCM active; RF unverified' : 'Managed tagged PCM capture active (review)';
+        : this.measurement ? 'MeasurementOnly two-tone PCM active; RF unverified'
+          : this.freeDv ? 'FreeDV 700D microphone streaming' : 'Managed tagged PCM capture active (review)';
       if (!this.measurement && !this.twoTone) this.deadline = 0;
       this.publish();
     } catch (e) {

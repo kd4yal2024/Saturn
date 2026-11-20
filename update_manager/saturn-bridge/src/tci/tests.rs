@@ -1282,7 +1282,7 @@ fn mixed_clients_receive_independent_lan_and_wan_audio_shapes() {
 
     let source = vec![0.25; 2_048];
     assert_eq!(
-        enqueue_rx_audio_for_clients(&clients, 48_000, &source, 48_000, 2, false, 0.0),
+        enqueue_rx_audio_for_clients(&clients, 48_000, &source, 48_000, 2, false, 0.0, None),
         0
     );
 
@@ -5529,7 +5529,7 @@ fn mixed_clients_apply_bridge_volume_once_to_pcm_only() {
     // Distinct L/R samples exercise the WBFM stereo transport path too.
     let source = vec![0.25, 0.5, 0.25, 0.5];
     assert_eq!(
-        enqueue_rx_audio_for_clients(&clients, 48_000, &source, 48_000, 2, false, 6.0),
+        enqueue_rx_audio_for_clients(&clients, 48_000, &source, 48_000, 2, false, 6.0, None),
         0
     );
     let clients = clients.lock_unpoisoned();
@@ -5546,6 +5546,39 @@ fn mixed_clients_apply_bridge_volume_once_to_pcm_only() {
     assert!((legacy[0] - 0.4988).abs() < 0.001);
     assert!((legacy[1] - 0.9976).abs() < 0.001);
     assert_eq!(neutral, source);
+}
+
+#[test]
+fn split_freedv_audio_reaches_only_the_operators_media_lane() {
+    let clients = test_client_registry(200);
+    insert_split_paired_client(
+        &clients, 201, "rx-freedv", SplitSocketKind::Control, Some(TciClientRole::Operator),
+    );
+    insert_split_paired_client(&clients, 202, "rx-freedv", SplitSocketKind::Media, None);
+    {
+        let mut locked = clients.lock_unpoisoned();
+        for c in locked.values_mut() {
+            c.state.audio_stream_enabled = true;
+            c.state.audio_channels = 2;
+            c.state.audio_sample_rate_hz = 48_000;
+        }
+    }
+    let raw = [0.75, -0.75];
+    let decoded = [0.125, 0.125];
+    assert_eq!(enqueue_rx_audio_for_clients(
+        &clients, 48_000, &raw, 48_000, 2, false, 0.0, Some((201, &decoded)),
+    ), 0);
+    let locked = clients.lock_unpoisoned();
+    let samples = |id| {
+        let queue = locked[&id].outbound.queues.lock_unpoisoned();
+        queue.audio.front().map(|item| match &item.message {
+            OutboundMessage::AudioFrame { audio_samples, .. } => audio_samples.clone(),
+            _ => panic!("expected PCM"),
+        })
+    };
+    assert_eq!(samples(200), Some(raw.to_vec()));
+    assert_eq!(samples(201), None);
+    assert_eq!(samples(202), Some(decoded.to_vec()));
 }
 
 #[test]
