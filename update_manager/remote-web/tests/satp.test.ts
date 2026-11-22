@@ -11,7 +11,7 @@ const args = ['satp', 'true', 'true', 'true', 'healthy', '-12.0', '512', '0', '1
 
 function pttHarness(source: 'tci' | 'satp', ready = true) {
   const html=readFileSync(new URL('../../templates/saturn-remote-next.html',import.meta.url),'utf8');
-  const start=html.indexOf('    async function setPtt(');
+  const start=html.indexOf('    function prepareBrowserTx(');
   const code=html.slice(start,html.indexOf('    async function setTwoToneEnabled',start));
   const state: any={satp:{...parseSatpState(args,100)!,source,ready},connected:true,
     ws:{readyState:1},moxRequested:false,txEnabled:false,pttRequestId:0,audioStreaming:true};

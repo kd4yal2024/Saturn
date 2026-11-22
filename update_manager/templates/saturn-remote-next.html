@@ -18829,7 +18829,7 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
     });
     function managedPcmSelected() { return managedPcm.status().selected; }
     window.setInterval(() => managedPcm.tick(), 100);
-    let sstvOwnsTx = false;
+    let sstvRequestId = null;
     const sstvPanel = new _next.SstvPanel({
       send: (command) => {
         if (managedPcmSelected() && state.remoteClientRole === "operator") sendTci(command);
@@ -18849,11 +18849,13 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
         };
       },
       start: (id) => {
-        if (!managedPcm.startSstv(id)) return false;
-        sstvOwnsTx = true;
-        state.moxRequested = true;
-        state.txLocalRequestActive = true;
-        state.txLocalRequestPermitExpiresAt = performance.now() + 45_000;
+        if (!normalizeTxReadyState()) return false;
+        const requestId = prepareBrowserTx(45_000);
+        if (!managedPcm.startSstv(id)) {
+          clearBrowserTxRequest(requestId);
+          return false;
+        }
+        sstvRequestId = requestId;
         return true;
       },
       stop: () => { if (managedPcm.status().sstvActive) void setPtt(false); },
@@ -18906,7 +18908,8 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
       $("freedv-rx-status").textContent = connection === null ? "Connect to a managed Bridge as operator."
         : freeDvCaps === null ? "Checking Bridge support for 700D…"
         : !freeDvCaps ? "Codec2 700D is unavailable on this Bridge."
-        : !rxBand ? "RX requires USB or DIGU with 600–2400 Hz inside the passband."
+        : !rxBand ? (freeDvListening ? "FreeDV RX paused. Playing ordinary receiver audio."
+          : "RX requires USB or DIGU with 600–2400 Hz inside the passband.")
         : freeDvRxMessage || "Start RX to hear decoded speech.";
       $("freedv-tx-status").textContent = managed.freeDvActive
         ? (state.txEnabled ? "FreeDV transmitting. Pause briefly before stopping." : managed.freeDvResult)
@@ -18953,14 +18956,9 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
     });
 
     window.setInterval(() => {
-      if (sstvOwnsTx && !managedPcm.status().sstvActive) {
-        sstvOwnsTx = false;
-        state.moxRequested = false;
-        state.txLocalRequestActive = false;
-        state.txLocalRequestPermitExpiresAt = 0;
-        setTxMediaPriority(false);
-        recoverRxAfterMox();
-        scheduleUiRefresh();
+      if (sstvRequestId !== null && !managedPcm.status().sstvActive) {
+        clearBrowserTxRequest(sstvRequestId);
+        sstvRequestId = null;
       }
       sstvPanel.update();
       if ($("freedv-panel").open || freeDvConnection !== null) updateFreeDv();
@@ -20945,6 +20943,31 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
       sendTci(hardwarePttToken ? `saturn_ptt:0,stop,${hardwarePttToken};` : "trx:0,false;");
     }
 
+    function prepareBrowserTx(permitMs) {
+      const requestId = ++state.pttRequestId;
+      state.moxRequested = true;
+      state.txLocalRequestActive = true;
+      state.txLocalRequestId = requestId;
+      state.txLocalRequestPermitExpiresAt = performance.now() + permitMs;
+      refreshBridgeControlHeartbeatForTx();
+      applyTxSourceOverrides();
+      setTxMediaPriority(true);
+      muteRxAudioForMox();
+      switchDisplayToTxArm();
+      return requestId;
+    }
+
+    function clearBrowserTxRequest(requestId) {
+      if (state.pttRequestId !== requestId) return;
+      state.moxRequested = false;
+      state.txLocalRequestActive = false;
+      state.txLocalRequestPermitExpiresAt = 0;
+      scheduleNextBridgeRttPing();
+      setTxMediaPriority(false);
+      recoverRxAfterMox();
+      scheduleUiRefresh();
+    }
+
     async function setPtt(active, options = {}) {
       if (active && options.freeDv && (!managedPcmSelected() || freeDvCaps !== true
         || state.satp?.source === "satp" || !freeDvPassband(state.txFilterLow, state.txFilterHigh))) return false;
@@ -21041,17 +21064,7 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
           if (state.txLockReason !== "tx-fault") armTxReady("operator");
           return false;
         }
-        const requestId = state.pttRequestId + 1;
-        state.pttRequestId = requestId;
-        state.moxRequested = true;
-        state.txLocalRequestActive = true;
-        state.txLocalRequestId = requestId;
-        state.txLocalRequestPermitExpiresAt = performance.now() + TX_LOCAL_REQUEST_PERMIT_MS;
-        refreshBridgeControlHeartbeatForTx();
-        applyTxSourceOverrides();
-        setTxMediaPriority(true);
-        muteRxAudioForMox();
-        switchDisplayToTxArm();
+        const requestId = prepareBrowserTx(TX_LOCAL_REQUEST_PERMIT_MS);
         updateUi();
         if (voiceRequested && generatedTxSourceActive()) {
           sendTci("tx_two_tone:0,false;");
@@ -21060,8 +21073,7 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
           const started = options.freeDv ? managedPcm.armFreeDv()
             : managedPcm.arm(state.satp?.source === "satp" ? "satp" : "tci", options.hardwarePttToken);
           if (!started) {
-            state.moxRequested = false; state.txLocalRequestActive = false;
-            state.txLocalRequestPermitExpiresAt = 0; recoverRxAfterMox(); updateUi();
+            clearBrowserTxRequest(requestId);
             return false;
           }
           if (options.freeDv) state.freeDvOwnsTx = true;

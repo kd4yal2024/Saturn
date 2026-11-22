@@ -32,6 +32,42 @@ const CODE = [
   '({ bindPttButton, setPtt, lockTx, holdPttActive, clearPointerPttTracking, hardwarePtt })',
 ].join('\n');
 
+it.each([true, false])('prepares the browser before an SSTV start that returns %s', accepted => {
+  const calls: string[] = [];
+  const state = { pttRequestId: 0, moxRequested: false, txLocalRequestActive: false, txLocalRequestPermitExpiresAt: 0 };
+  const context = {
+    state,
+    performance: { now: () => 1_000 },
+    _next: { SstvPanel: class { constructor(public options: unknown) {} } },
+    normalizeTxReadyState: () => true,
+    refreshBridgeControlHeartbeatForTx: () => calls.push('heartbeat'),
+    applyTxSourceOverrides: () => {},
+    setTxMediaPriority: (active: boolean) => calls.push(active ? 'priority on' : 'priority off'),
+    muteRxAudioForMox: () => calls.push('mute RX'),
+    switchDisplayToTxArm: () => {},
+    scheduleNextBridgeRttPing: () => {},
+    recoverRxAfterMox: () => calls.push('recover RX'),
+    scheduleUiRefresh: () => {},
+    managedPcm: { startSstv: (id: number) => {
+      expect(id).toBe(3);
+      expect(state.txLocalRequestPermitExpiresAt).toBe(46_000);
+      calls.push('request SSTV');
+      return accepted;
+    } },
+  };
+  const started = runInNewContext([
+    slice('    let sstvRequestId = null;', '    let freeDvConnection = null;'),
+    slice('    function prepareBrowserTx(', '    async function setPtt('),
+    'sstvPanel.options.start(3)',
+  ].join('\n'), context);
+  const expected = ['heartbeat', 'priority on', 'mute RX', 'request SSTV'];
+  if (!accepted) expected.push('priority off', 'recover RX');
+  expect(calls).toEqual(expected);
+  expect(started).toBe(accepted);
+  expect(state.moxRequested).toBe(accepted);
+  expect(state.txLocalRequestActive).toBe(accepted);
+});
+
 type FakeElement = {
   id: string;
   handlers: Record<string, ((event: Record<string, unknown>) => void)[]>;

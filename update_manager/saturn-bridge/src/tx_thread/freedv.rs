@@ -5,7 +5,7 @@ use std::{
     sync::{
         Arc, Mutex, OnceLock,
         atomic::{AtomicBool, AtomicU64, Ordering},
-        mpsc::{Receiver, SyncSender, TryRecvError, sync_channel},
+        mpsc::{Receiver, SyncSender, TryRecvError, TrySendError, sync_channel},
     },
     time::{Duration, Instant},
 };
@@ -14,11 +14,15 @@ const RATE: u32 = 48_000;
 const FACTOR: usize = 6;
 const RATIO_RATE: c_int = (RATE as usize / FACTOR) as c_int;
 const MODE_700D: c_int = 7;
+const SYNC_UNSYNC: c_int = 0;
 const PCM_BLOCK: usize = 512;
 const FRAME: usize = 1280;
+const TX_FRAME_BLOCKS: usize = FRAME * FACTOR / PCM_BLOCK;
+const TX_OUTPUT_CAPACITY: usize = 4;
 const MAX_FRAME: usize = 2048;
 const TAPS: usize = 97;
 const FRAME_AGE: Duration = Duration::from_millis(275);
+const TX_FRAME_START_AGE: Duration = Duration::from_millis(240);
 
 type Count = unsafe extern "C" fn(*mut c_void) -> c_int;
 type Audio = unsafe extern "C" fn(*mut c_void, *mut i16, *mut i16);
@@ -38,6 +42,7 @@ struct Api {
     rx: unsafe extern "C" fn(*mut c_void, *mut i16, *mut i16) -> c_int,
     stats: unsafe extern "C" fn(*mut c_void, *mut c_int, *mut f32),
     squelch: unsafe extern "C" fn(*mut c_void, bool),
+    set_sync: unsafe extern "C" fn(*mut c_void, c_int),
 }
 
 impl Api {
@@ -84,6 +89,7 @@ impl Api {
                 rx: load!("freedv_rx"),
                 stats: load!("freedv_get_modem_stats"),
                 squelch: load!("freedv_set_squelch_en"),
+                set_sync: load!("freedv_set_sync"),
             })
         }
     }
@@ -126,6 +132,10 @@ impl Modem {
     fn nin(&self) -> Option<usize> {
         let count = usize::try_from(unsafe { (self.api.nin)(self.state) }).ok()?;
         (1..=MAX_FRAME).contains(&count).then_some(count)
+    }
+
+    fn reacquire_sync(&mut self) {
+        unsafe { (self.api.set_sync)(self.state, SYNC_UNSYNC) };
     }
 
     fn decode(
@@ -278,13 +288,65 @@ impl Wave {
 
 pub(super) struct Encoder {
     input: SyncSender<Pcm>,
+    playout: TxPlayout,
+}
+
+struct TxPlayout {
     output: Receiver<Wave>,
     wave: Option<Wave>,
+    blocks_left: usize,
+    started: bool,
 }
+
+impl TxPlayout {
+    fn new(output: Receiver<Wave>) -> Self {
+        Self {
+            output,
+            wave: None,
+            blocks_left: 0,
+            started: false,
+        }
+    }
+
+    fn take(&mut self, now: Instant) -> Option<[f32; PCM_BLOCK]> {
+        let mut output = [0.0; PCM_BLOCK];
+        if self.blocks_left == 0 {
+            // Choose a whole frame at the playout boundary. Once it starts,
+            // finish it even if the queue age limit passes in the meantime.
+            self.wave = None;
+            for _ in 0..TX_OUTPUT_CAPACITY {
+                match self.output.try_recv() {
+                    Ok(wave)
+                        if now.saturating_duration_since(wave.produced) <= TX_FRAME_START_AGE =>
+                    {
+                        self.wave = Some(wave);
+                        break;
+                    }
+                    Ok(_) => {}
+                    Err(TryRecvError::Empty) => break,
+                    Err(TryRecvError::Disconnected) => return None,
+                }
+            }
+            self.started |= self.wave.is_some();
+            if !self.started {
+                return Some(output);
+            }
+            // A gap beyond the reserve occupies a whole modem slot, keeping
+            // the output clock aligned when fresh speech is ready again.
+            self.blocks_left = TX_FRAME_BLOCKS;
+        }
+        if let Some(wave) = self.wave.as_mut() {
+            wave.read(&mut output);
+        }
+        self.blocks_left -= 1;
+        Some(output)
+    }
+}
+
 impl Encoder {
     pub(super) fn start() -> Option<Self> {
-        let (input, speech) = sync_channel::<Pcm>(8);
-        let (encoded, output) = sync_channel(2);
+        let (input, speech) = sync_channel::<Pcm>(16);
+        let (encoded, output) = sync_channel(TX_OUTPUT_CAPACITY);
         std::thread::Builder::new()
             .name("saturn-freedv-tx".into())
             .spawn(move || {
@@ -301,14 +363,16 @@ impl Encoder {
                         return;
                     }
                     if !primed {
-                        // One modem frame allows key-up with an actual
-                        // waveform while the first speech frame accumulates.
-                        let lead = modem.encode(&mut [0; FRAME]);
-                        if encoded
-                            .try_send(Wave::new(interpolator.expand(&lead), 0))
-                            .is_err()
-                        {
-                            return;
+                        // Start with valid modem output while speech fills
+                        // the encoder, plus one frame (160 ms) of jitter reserve.
+                        for _ in 0..2 {
+                            let lead = modem.encode(&mut [0; FRAME]);
+                            if encoded
+                                .try_send(Wave::new(interpolator.expand(&lead), 0))
+                                .is_err()
+                            {
+                                return;
+                            }
                         }
                         primed = true;
                     }
@@ -333,8 +397,7 @@ impl Encoder {
             .ok()?;
         Some(Self {
             input,
-            output,
-            wave: None,
+            playout: TxPlayout::new(output),
         })
     }
 
@@ -355,26 +418,7 @@ impl Encoder {
     }
 
     pub(super) fn take(&mut self) -> Option<[f32; PCM_BLOCK]> {
-        let mut output = [0.0; PCM_BLOCK];
-        let mut used = 0;
-        while used < output.len() {
-            if self.wave.is_none() {
-                match self.output.try_recv() {
-                    Ok(wave) => self.wave = Some(wave),
-                    Err(TryRecvError::Empty) => break,
-                    Err(TryRecvError::Disconnected) => return None,
-                }
-            }
-            let wave = self.wave.as_mut()?;
-            if wave.produced.elapsed() > FRAME_AGE {
-                return None;
-            }
-            used += wave.read(&mut output[used..]);
-            if wave.drained() {
-                self.wave = None;
-            }
-        }
-        Some(output)
+        self.playout.take(Instant::now())
     }
 }
 
@@ -400,7 +444,7 @@ impl Receive {
     }
 
     pub(super) fn listening(&self) -> bool {
-        self.client.load(Ordering::Acquire) != 0
+        self.compatible.load(Ordering::Acquire) && self.client.load(Ordering::Acquire) != 0
     }
 
     pub(super) fn compatible(&self, value: bool) {
@@ -428,26 +472,26 @@ impl Receive {
         if std::thread::Builder::new()
             .name("saturn-freedv-rx".into())
             .spawn(move || {
-                let mut decoder = None;
+                let Some(mut modem) = Modem::open() else {
+                    return;
+                };
                 let mut decimator = Decimator::default();
                 let mut interpolator = Interpolator::default();
                 let mut modem_pcm = [0; MAX_FRAME];
                 let mut speech = [0; MAX_FRAME];
                 let mut used = 0;
-                let mut current = 0;
+                let mut current = epoch.load(Ordering::Acquire);
                 while let Ok(block) = audio.recv() {
                     if block.epoch != epoch.load(Ordering::Acquire) {
                         continue;
                     }
-                    if decoder.is_none() || current != block.epoch {
-                        let Some(modem) = Modem::open() else { return };
-                        decoder = Some(modem);
+                    if current != block.epoch {
+                        modem.reacquire_sync();
                         current = block.epoch;
                         decimator = Decimator::default();
                         interpolator = Interpolator::default();
                         used = 0;
                     }
-                    let modem = decoder.as_mut().unwrap();
                     let Some(mut nin) = modem.nin() else { return };
                     for sample in &block.samples[..block.count] {
                         if let Some(pcm) = decimator.sample(*sample) {
@@ -529,7 +573,7 @@ impl Receive {
     // same geometry. Unsynchronized or late playback is zero-filled.
     pub(super) fn audio(&self, rate: u32, stereo: &[f32], decoded: &mut [f32]) -> Option<u64> {
         let client = self.client.load(Ordering::Acquire);
-        if client == 0 {
+        if client == 0 || !self.compatible.load(Ordering::Acquire) {
             return None;
         }
         let Ok(mut listener) = self.listener.try_lock() else {
@@ -540,7 +584,7 @@ impl Receive {
         let active = listener.as_mut()?;
         let epoch = self.epoch.load(Ordering::Acquire);
         if !self.compatible.load(Ordering::Acquire) {
-            return Some(active.client);
+            return None;
         }
         if rate != RATE {
             self.reset();
@@ -555,19 +599,24 @@ impl Receive {
                 *sample = channels[0];
             }
             let count = source.len() / 2;
-            if active
-                .input
-                .try_send(Pcm {
-                    samples,
-                    count,
-                    epoch,
-                    observed: Instant::now(),
-                })
-                .is_err()
-            {
-                self.reset();
-                decoded.fill(0.0);
-                return Some(active.client);
+            match active.input.try_send(Pcm {
+                samples,
+                count,
+                epoch,
+                observed: Instant::now(),
+            }) {
+                Ok(()) => {}
+                Err(TrySendError::Full(_)) => {
+                    self.reset();
+                    decoded.fill(0.0);
+                    return Some(active.client);
+                }
+                Err(TrySendError::Disconnected(_)) => {
+                    self.client.store(0, Ordering::Release);
+                    *listener = None;
+                    self.reset();
+                    return None;
+                }
             }
             let mut mono = [0.0; PCM_BLOCK];
             let mut used = 0;
@@ -595,6 +644,68 @@ impl Receive {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn tx_wave(value: f32, produced: Instant) -> Wave {
+        Wave {
+            samples: Box::new([value; FRAME * FACTOR]),
+            offset: 0,
+            produced,
+            epoch: 0,
+        }
+    }
+
+    #[test]
+    fn tx_reserve_absorbs_repeated_jitter_without_splicing_modem_frames() {
+        let (send, receive) = sync_channel(TX_OUTPUT_CAPACITY);
+        let mut playout = TxPlayout::new(receive);
+        let start = Instant::now();
+        let frame_ms = (FRAME * FACTOR) as u64 * 1000 / u64::from(RATE);
+        let mut arrivals = [0, 0, 25, 125, 30, 145, 90, 0]
+            .into_iter()
+            .enumerate()
+            .map(|(i, jitter)| (i + 1, (i.saturating_sub(1) as u64) * frame_ms + jitter))
+            .peekable();
+        for block in 0..8 * TX_FRAME_BLOCKS {
+            let elapsed_ms = (block * PCM_BLOCK) as u64 * 1000 / u64::from(RATE);
+            let now = start + Duration::from_millis(elapsed_ms);
+            while let Some((frame, arrival)) = arrivals.next_if(|(_, ms)| *ms <= elapsed_ms) {
+                send.try_send(tx_wave(
+                    frame as f32,
+                    start + Duration::from_millis(arrival),
+                ))
+                .unwrap();
+            }
+            let expected = (block / TX_FRAME_BLOCKS + 1) as f32;
+            assert_eq!(playout.take(now), Some([expected; PCM_BLOCK]));
+        }
+    }
+
+    #[test]
+    fn tx_discards_expired_frames_and_resumes_at_a_frame_boundary() {
+        let (send, receive) = sync_channel(TX_OUTPUT_CAPACITY);
+        let mut playout = TxPlayout::new(receive);
+        let start = Instant::now();
+        send.try_send(tx_wave(0.5, start)).unwrap();
+        assert_eq!(
+            playout.take(start + TX_FRAME_START_AGE),
+            Some([0.5; PCM_BLOCK]),
+        );
+        let late = start + TX_FRAME_START_AGE + Duration::from_millis(160);
+        for _ in 1..TX_FRAME_BLOCKS {
+            assert_eq!(playout.take(late), Some([0.5; PCM_BLOCK]));
+        }
+        send.try_send(tx_wave(0.5, start)).unwrap();
+        assert_eq!(playout.take(late), Some([0.0; PCM_BLOCK]));
+        send.try_send(tx_wave(0.75, late)).unwrap();
+        for _ in 1..TX_FRAME_BLOCKS {
+            assert_eq!(playout.take(late), Some([0.0; PCM_BLOCK]));
+        }
+        for _ in 0..TX_FRAME_BLOCKS {
+            assert_eq!(playout.take(late), Some([0.75; PCM_BLOCK]));
+        }
+        drop(send);
+        assert!(playout.take(late).is_none());
+    }
 
     #[test]
     #[ignore = "requires the system Codec2 1.0 or 1.2 library"]
@@ -638,9 +749,11 @@ mod tests {
             "synchronized RX must produce non-silent speech"
         );
 
-        let mut rx = Modem::open().unwrap();
+        rx.reacquire_sync();
         let nin = rx.nin().unwrap();
-        assert_eq!(rx.decode(&mut vec![0; nin], &mut decoded).unwrap().0, 0);
+        let (count, sync, _) = rx.decode(&mut vec![0; nin], &mut decoded).unwrap();
+        assert_eq!(count, 0);
+        assert!(!sync);
     }
 
     #[test]
@@ -683,7 +796,40 @@ mod tests {
             Some(9)
         );
         assert_eq!(decoded, [0.0; PCM_BLOCK * 2]);
+        service.compatible(false);
+        assert!(!service.listening());
+        assert_eq!(service.status(9), Some((false, 0.0)));
+        assert_eq!(
+            service.audio(RATE, &[0.8; PCM_BLOCK * 2], &mut decoded),
+            None
+        );
+        service.compatible(true);
+        assert!(service.listening());
         service.stop(9);
+        assert!(!service.listening());
+    }
+
+    #[test]
+    fn decoder_exit_restores_ordinary_audio_and_clears_listening_status() {
+        let service = Receive::default();
+        let (input, receiver) = sync_channel(1);
+        let (_, output) = sync_channel(1);
+        *service.listener.lock().unwrap() = Some(Listener {
+            client: 9,
+            input,
+            output,
+            wave: None,
+        });
+        service.client.store(9, Ordering::Release);
+        service.compatible(true);
+        drop(receiver);
+
+        let mut decoded = [0.0; PCM_BLOCK * 2];
+        assert_eq!(
+            service.audio(RATE, &[0.8; PCM_BLOCK * 2], &mut decoded),
+            None
+        );
+        assert_eq!(service.status(9), None);
         assert!(!service.listening());
     }
 }

@@ -9,9 +9,12 @@ tuning a 700D signal.
 - **Start RX** plays decoded speech through the operator browser. The panel
   reports synchronization and Codec2's SNR estimate. You can close the panel
   and keep listening while tuning. **Stop RX** restores ordinary RX audio.
+  Switching to an incompatible mode or passband pauses FreeDV and plays
+  ordinary receiver audio until you return to a compatible setting.
 - To transmit, select **Browser Microphone** and arm TX as usual. Click
   **Transmit FreeDV**, wait for TX, then speak. Pause briefly after the last
-  word so the 160 ms speech frames can play out. **Stop TX** and closing
+  word so the 160 ms speech frames and the 160 ms jitter reserve can play
+  out. **Stop TX** and closing
   the panel release TX through the managed owner. The normal radio MOX and
   PTT controls continue to select their ordinary voice paths.
 - For a second station or test receiver, explicitly select **700D**. In

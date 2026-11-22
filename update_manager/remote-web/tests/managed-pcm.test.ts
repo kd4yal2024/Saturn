@@ -88,6 +88,15 @@ describe('selectable managed PCM controller', () => {
     h.session.disconnect();
     expect(h.session.status().sstvActive).toBe(false);
   });
+  it('reports SSTV when RF permission is withdrawn and releases the owner', () => {
+    const h = setup();
+    h.ready();
+    h.session.text('tx_enable:0,true;', h.epoch);
+    expect(h.session.startSstv(3)).toBe(true);
+    h.session.text('tx_enable:0,false;', h.epoch);
+    expect(h.control.at(-1)).toBe('trx:0,false;');
+    expect(h.session.status()).toMatchObject({ phase: 'fault', sstvResult: 'SSTV RF permission withdrawn' });
+  });
   const recall = 'vfo:0,0,7262000;dds:0,7262000;modulation:0,LSB;tx_drive:0,40;';
   it.each(['InvalidConfig', 'CleanupPending'])('permits explicit browser-source return after a rejected Native selection: %s', reason=>{
     const h=setup();h.ready();h.session.sendControl('saturn_satp_control:satp;');

@@ -694,7 +694,10 @@ export class ManagedPcmSession {
       }
       if (c.startsWith('tx_enable:0,')) {
         this.rfPermitted = c === 'tx_enable:0,true';
-        if ((this.measurement || this.twoTone || this.sstv) && !this.rfPermitted) this.fail('Measurement RF permission withdrawn');
+        if (!this.rfPermitted) {
+          if (this.sstv) this.fail('SSTV RF permission withdrawn');
+          else if (this.measurement || this.twoTone) this.fail('Measurement RF permission withdrawn');
+        }
       }
       if (c.startsWith('saturn_ps_two_tone_caps:')) {
         const m = /^saturn_ps_two_tone_caps:0,(tagged-two-tone-v1|operator-two-tone-v1),([0-9]+),([0-9]+),([0-9]+)$/.exec(c);

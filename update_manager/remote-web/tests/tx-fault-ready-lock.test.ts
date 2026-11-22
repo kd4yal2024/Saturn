@@ -74,7 +74,7 @@ function txHarness() {
   const code = [
     templateSection('    function clearTxReadyTimer()', '    function normalizeTxReadyState('),
     templateSection('    function normalizeTxReadyState(', '    function txReadyRemainingMs('),
-    templateSection('    async function setPtt(', '    async function setTwoToneEnabled('),
+    templateSection('    function prepareBrowserTx(', '    async function setTwoToneEnabled('),
     templateSection('    function syncTciUiSideEffects(', '    function clearTxTimeouts('),
     '({ syncTciUiSideEffects, normalizeTxReadyState, armTxReady, lockTx, setPtt })',
   ].join('\n');
