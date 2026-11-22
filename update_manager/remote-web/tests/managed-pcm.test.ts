@@ -97,6 +97,22 @@ describe('selectable managed PCM controller', () => {
     expect(h.control.at(-1)).toBe('trx:0,false;');
     expect(h.session.status()).toMatchObject({ phase: 'fault', sstvResult: 'SSTV RF permission withdrawn' });
   });
+  it('allows a fresh SSTV start after a fault acknowledgment without a terminal SSTV reply', () => {
+    const h = setup();
+    h.ready();
+    h.session.text('tx_enable:0,true;saturn_tx_fault_ack_caps:0,stop-fence-v1;', h.epoch);
+    expect(h.session.startSstv(3)).toBe(true);
+    h.session.text('saturn_sstv:tx,1,accepted;saturn_tx_owner:shared,2,Active,2,11,tci,false,none;', h.epoch);
+    h.session.text('saturn_tx_owner:shared,3,ReadyOff,3,11,tci,false,QueueOverrun;saturn_tx_fault_ack_state:0,3,true;', h.epoch);
+    expect(h.session.status()).toMatchObject({ phase: 'fault', sstvActive: true });
+    expect(h.session.startSstv(3)).toBe(false);
+    expect(h.session.acknowledgeFault()).toBe(true);
+    h.session.text('saturn_tx_owner:shared,4,ReadyOff,3,11,tci,true,none;saturn_tx_fault_ack:0,1,applied,none,3;', h.epoch);
+    expect(h.session.status()).toMatchObject({ phase: 'ready', sstvActive: false });
+    expect(h.control.at(-1)).toBe('saturn_tx_fault_ack:0,1,3;');
+    expect(h.session.startSstv(3)).toBe(true);
+    expect(h.control.at(-1)).toBe('saturn_sstv:tx,3,2;');
+  });
   const recall = 'vfo:0,0,7262000;dds:0,7262000;modulation:0,LSB;tx_drive:0,40;';
   it.each(['InvalidConfig', 'CleanupPending'])('permits explicit browser-source return after a rejected Native selection: %s', reason=>{
     const h=setup();h.ready();h.session.sendControl('saturn_satp_control:satp;');

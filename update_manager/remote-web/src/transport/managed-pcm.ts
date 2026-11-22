@@ -671,7 +671,7 @@ export class ManagedPcmSession {
         const pending = this.ackPending; this.ackPending = null;
         if (ack[2] === 'applied' && ack[3] === 'none' && this.owner?.stop === pending.stop
           && this.owner.serial > pending.serial && this.owner.clean && this.owner.phase === 'ReadyOff' && this.owner.fault === 'none') {
-          this.measurement = null; this.twoTone = null; this.deadline = 0;
+          this.measurement = null; this.twoTone = null; this.sstv = null; this.deadline = 0;
           this.cleanupAfterStop = null; this.faultReleaseSent = false;
           this.phase = 'negotiating'; this.ackResult = 'Fault acknowledged; output OFF. A fresh attended TX action is required.';
         } else this.ackResult = `Fault acknowledgment ${ack[2]}: ${ack[3]}; output remains inhibited`;

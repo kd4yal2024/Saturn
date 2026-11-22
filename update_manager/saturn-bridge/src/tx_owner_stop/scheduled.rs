@@ -5173,6 +5173,11 @@ fn sstv_dispatch_case<N: ScheduledNative>(action: &str, native: impl FnOnce(&Rad
         std::thread::sleep(Duration::from_millis(5));
     }
     dispatch(8, "saturn_sstv:tx,3,2;");
+    let authorization = clients.lock().unwrap().get(&7).unwrap().state.authorization_live.clone();
+    authorization.store(false, std::sync::atomic::Ordering::SeqCst);
+    dispatch(7, "saturn_sstv:tx,3,2;");
+    assert_eq!(replies(), ["saturn_sstv:tx,2,rejected,TxAuthority;"]);
+    authorization.store(true, std::sync::atomic::Ordering::SeqCst);
     r.turn(now);
     assert_eq!(r.life.status().phase, Phase::ReadyOff);
     assert!(!d.radio.snapshot().keyed);

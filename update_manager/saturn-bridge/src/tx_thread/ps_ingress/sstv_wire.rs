@@ -33,7 +33,19 @@ impl SharedIngress {
             return false;
         }
         let command = commands.next().unwrap().trim_start_matches("saturn_sstv:");
-        if self.operator.settings_permission(client).is_err() {
+        let reply = |value: &str| {
+            self.operator
+                .settings_reply(client, format!("saturn_sstv:{value};"), || {})
+        };
+        if let Err(fault) = self.operator.settings_permission(client) {
+            if let Some(id) = command
+                .strip_prefix("tx,")
+                .and_then(|request| request.split_once(','))
+                .and_then(|(_, id)| id.parse::<u64>().ok())
+                .filter(|&id| id != 0)
+            {
+                reply(&format!("tx,{id},rejected,{fault:?}"));
+            }
             return true;
         }
         let verb = match command.split(',').next().unwrap_or("") {
@@ -49,10 +61,6 @@ impl SharedIngress {
             }
             batched = true;
         }
-        let reply = |value: &str| {
-            self.operator
-                .settings_reply(client, format!("saturn_sstv:{value};"), || {})
-        };
         let error = |fault: Fault| format!("error,{verb},{fault:?}");
         let response = (|| -> Result<Option<String>, Fault> {
             if batched {
