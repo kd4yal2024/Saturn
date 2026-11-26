@@ -172,6 +172,8 @@ class Guard:
             raise Refusal("The approved profile has no recovery evidence")
 
     def check_devices(self):
+        if self.policy.get("kernel_release") != os.uname().release:
+            raise Refusal("Kernel release differs from the approved profile")
         module = self.policy.get("module_srcversion")
         if not module or (self.module / "srcversion").read_text().strip() != module:
             raise Refusal("XDMA module identity differs from the approved profile")

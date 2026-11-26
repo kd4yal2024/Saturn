@@ -3,6 +3,7 @@
   "selected": "pihpsdr-direct",
   "verified_boot_id": null,
   "recovery_evidence": null,
+  "kernel_release": null,
   "module_srcversion": null,
   "fpga_registers": {
     "software": null,

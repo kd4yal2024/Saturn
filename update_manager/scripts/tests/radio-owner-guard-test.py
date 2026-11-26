@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import multiprocessing
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -42,7 +43,8 @@ class GuardTests(unittest.TestCase):
     def guard(self, selected):
         self.policy.write_text(json.dumps({
             "schema_version": 2, "selected": selected, "verified_boot_id": "verified-boot",
-            "recovery_evidence": "fixture", "module_srcversion": "ABCD", "fpga_registers": self.expected,
+            "recovery_evidence": "fixture", "kernel_release": os.uname().release,
+            "module_srcversion": "ABCD", "fpga_registers": self.expected,
         }))
         return module.Guard(self.policy, self.lease, self.boot, self.devices, self.proc,
                             lambda service, _: self.services[service], self.module, allow_regular=True)
