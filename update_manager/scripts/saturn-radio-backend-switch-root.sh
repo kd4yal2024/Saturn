@@ -19,6 +19,8 @@ READY_TIMEOUT_SECONDS=15
 XDMA_READY_FILE="/run/saturn-bridge/xdma-ready.json"
 STATE_GROUP="pi"
 TEST_MODE="${SATURN_RADIO_BACKEND_TEST_MODE:-0}"
+OWNER_GUARD="$(dirname -- "${BASH_SOURCE[0]}")/saturn-radio-owner-guard.py"
+ISOLATED_PROFILE=/etc/saturn-radio-owner-trial.json
 
 TARGET_BACKEND=""
 PREVIOUS_BACKEND="p2"
@@ -790,6 +792,13 @@ main() {
   if [[ "$TARGET_BACKEND" == "xdma" && "$XDMA_OPERATIONAL_ENABLED" != "1" ]]; then
     die "direct XDMA is disabled by root policy; no service or persistent state was changed"
   fi
+  if [[ "$TEST_MODE" != "1" && ( -e "$ISOLATED_PROFILE" || -L "$ISOLATED_PROFILE" ) ]]; then
+    if [[ "$command" == "status" ]]; then
+      "$OWNER_GUARD" status
+      return
+    fi
+    die "radio is guarded by an isolated ownership profile"
+  fi
   if [[ "$command" == "status" ]]; then
     print_status
     return 0
@@ -799,6 +808,9 @@ main() {
   ensure_lock_directory
   exec 9>"$LOCK_FILE"
   flock -w 30 9 || die "timed out waiting for the radio ownership lock"
+  if [[ "$TEST_MODE" != "1" && "$command" != "stop" ]]; then
+    "$OWNER_GUARD" legacy-check
+  fi
   if [[ "$command" == "start" && "$TARGET_BACKEND" == "bridge" ]]; then
     start_bridge_service
   elif [[ "$command" == "restart" && "$TARGET_BACKEND" == "bridge" ]]; then

@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "selected": "pihpsdr-direct",
+  "verified_boot_id": null,
+  "recovery_evidence": null,
+  "module_srcversion": null,
+  "fpga_registers": {
+    "software": null,
+    "product": null,
+    "image": null
+  }
+}

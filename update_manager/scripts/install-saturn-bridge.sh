@@ -597,6 +597,7 @@ EOF
     "$SATURN_BRIDGE_BACKEND_SWITCH_HELPER" switch "$SATURN_BRIDGE_PRESERVED_BACKEND"
     log "Reapplied preserved backend '$SATURN_BRIDGE_PRESERVED_BACKEND' through the transactional owner switch"
   else
+    "$(dirname -- "${BASH_SOURCE[0]}")/saturn-radio-owner-guard.py" legacy-check
     systemctl restart "$service_name"
     log "Enabled and restarted $service_name (backend broker not installed)"
   fi
@@ -669,6 +670,7 @@ main() {
     install_service
     return 0
   fi
+  "$(dirname -- "${BASH_SOURCE[0]}")/saturn-radio-owner-guard.py" legacy-check
   ensure_apt_packages
   ensure_rust_toolchain
   verify_bridge_inputs

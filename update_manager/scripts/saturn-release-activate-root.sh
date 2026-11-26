@@ -1435,6 +1435,9 @@ fi
 
 [[ "$ACTIVATION_ENABLED" == "1" ]] \
   || die "activation is disabled by root-owned policy; enable only for an approved appliance rollback test"
+if [[ "${SATURN_RELEASE_ACTIVATE_TEST_MODE:-0}" != "1" ]]; then
+  "$(dirname -- "$BACKEND_STATUS_HELPER")/saturn-radio-owner-guard.py" legacy-check
+fi
 existing_status="$(transaction_status)"
 case "$existing_status" in
   ""|committed|rolled_back) ;;
