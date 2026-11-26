@@ -43,6 +43,13 @@ native_info() {
   install -m 0644 "$SATURN_WDSP_DIR/libwdsp.a" "$out/libwdsp-x86_64.a"
 ) > "$out/x86_64-build.log" 2>&1
 
+replay_wisdom="${SATURN_CONTINUITY_REPLAY_WISDOM:-$out/native-replay-64k.wisdom}"
+if [[ ! -f "$replay_wisdom" ]]; then
+  SATURN_BRIDGE_FFTW_WISDOM_MAX_SIZE=65536 \
+    "$out/saturn-bridge-x86_64" --generate-fftw-wisdom "$replay_wisdom" > "$out/replay-wisdom.log" 2>&1
+fi
+"$out/saturn-bridge-x86_64" --validate-fftw-wisdom "$replay_wisdom" >> "$out/replay-wisdom.log" 2>&1
+
 (
   source "$native/arm64-env.sh"
   native_info
@@ -61,7 +68,7 @@ native_info() {
   cc -c -O2 -I"$SATURN_WDSP_DIR" tests/support/puresignal-native-observer.c -o "$out/managed-test-observer.o"
   export RUSTFLAGS="${RUSTFLAGS:-} -C link-arg=$out/managed-test-observer.o"
   export SATURN_BRIDGE_FFTW_WISDOM_PATH="$native/runs/host/fft64.wisdom"
-  export SATURN_REPLAY_E2E_WISDOM="$SATURN_BRIDGE_FFTW_WISDOM_PATH"
+  export SATURN_REPLAY_E2E_WISDOM="$replay_wisdom"
   cargo test --locked --features managed-puresignal --target x86_64-unknown-linux-gnu -- --test-threads=1
 ) > "$out/native-suite.log" 2>&1
 
@@ -97,13 +104,13 @@ native_info() {
 ) > "$out/native-lifecycle.log" 2>&1
 
 node "$repo/FPGA/lab/saturn-continuity-01/legacy-p2-loopback.mjs" \
-  "$out/saturn-bridge-x86_64" "$native/runs/host/fft64.wisdom" > "$out/legacy-p2-loopback.log" 2>&1
+  "$out/saturn-bridge-x86_64" "$replay_wisdom" > "$out/legacy-p2-loopback.log" 2>&1
 
 (
   source "$native/host-env.sh"
   native_info
   export CARGO_TARGET_DIR="$out/target-x86_64"
-  export SATURN_REPLAY_E2E_WISDOM="$native/runs/host/fft64.wisdom"
+  export SATURN_REPLAY_E2E_WISDOM="$replay_wisdom"
   cargo test --release --locked --features managed-puresignal --target x86_64-unknown-linux-gnu \
     --test replay_rx_state -- --ignored --test-threads=1
 ) > "$out/legacy-direct.log" 2>&1

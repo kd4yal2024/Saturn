@@ -50,7 +50,7 @@ The guard is a userspace admission protocol. Unwrapped programs that have permis
 
 ## Reproduce offline
 
-Use real, pinned WDSP 2.11 archives for both targets and the reviewed ARM64 linker and sysroot. The script expects the native workspace layout from the previous XDMA track and regenerates a test-only observer using the same private native headers. It uses loopback sockets, ordinary files and a simulated writer pause. It never starts a service or opens hardware.
+Use real, pinned WDSP 2.11 archives for both targets and the reviewed ARM64 linker and sysroot. The script expects the native workspace layout from the previous XDMA track and regenerates a test-only observer using the same private native headers. It uses loopback sockets, ordinary files and a simulated writer pause. It never starts a service or opens hardware. Native replay uses host-local FFTW wisdom covering sizes through 65,536. The script generates it once unless a compatible file is supplied with `SATURN_CONTINUITY_REPLAY_WISDOM`.
 
 ```bash
 ./FPGA/lab/saturn-continuity-01/verify-offline.sh \
