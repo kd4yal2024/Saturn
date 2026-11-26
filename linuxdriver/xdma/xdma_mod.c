@@ -168,6 +168,11 @@ static int probe_one(struct pci_dev *pdev, const struct pci_device_id *id)
 	struct xdma_dev *xdev;
 	void *hndl;
 
+#ifdef XDMA_HARDENING_OFFLINE
+	/* Permit fixture loads without claiming any PCI device. */
+	return -EOPNOTSUPP;
+#endif
+
 	xpdev = xpdev_alloc(pdev);
 	if (!xpdev)
 		return -ENOMEM;
@@ -368,6 +373,10 @@ static struct pci_driver pci_driver = {
 static int xdma_mod_init(void)
 {
 	int rv;
+
+#ifdef XDMA_HARDENING_OFFLINE
+	pr_info("XDMA_HARDENING_OFFLINE PCI probe disabled\n");
+#endif
 
 	pr_info("%s", version);
 

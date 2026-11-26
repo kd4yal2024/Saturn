@@ -25,6 +25,7 @@ case "$("$bb" cat /proc/cmdline)" in
 esac
 "$bb" insmod /modules/xdma.ko "desc_blen_max=$len" || fail driver-load
 [ "$("$bb" cat /sys/module/xdma/parameters/desc_blen_max)" = "$len" ] || fail descriptor-length
+"$bb" dmesg | "$bb" grep -Fq 'XDMA_HARDENING_OFFLINE PCI probe disabled' || fail binding-guard
 if (echo 2048 >/sys/module/xdma/parameters/desc_blen_max) 2>/dev/null; then
     fail descriptor-length-is-writable
 fi
