@@ -496,8 +496,41 @@ int main(void)
         bars = function("libxdma.c", "map_bars")
         self.assertRegex(bars, r'pr_err\("Failed to identify bars\\n"\);\n\s*goto fail;')
         masks = function("libxdma.c", "set_dma_mask")
-        self.assertIn("dma_set_mask_and_coherent(&pdev->dev, DMA_BIT_MASK(64))", masks)
-        self.assertIn("dma_set_mask_and_coherent(&pdev->dev, DMA_BIT_MASK(32))", masks)
+        native(r"""
+#include <assert.h>
+#include <errno.h>
+#include <stdint.h>
+#include <stdbool.h>
+#define DMA_BIT_MASK(bits) ((bits) == 64 ? UINT64_MAX : UINT32_MAX)
+#define pr_err(...) ((void)0)
+struct device { bool stream64, stream32, coherent64, coherent32; };
+struct pci_dev { struct device dev; };
+static int dma_set_mask(struct device *dev, uint64_t mask)
+{
+    bool ok = mask == UINT64_MAX ? dev->stream64 : dev->stream32;
+    return ok ? 0 : -EIO;
+}
+static int dma_set_coherent_mask(struct device *dev, uint64_t mask)
+{
+    bool ok = mask == UINT64_MAX ? dev->coherent64 : dev->coherent32;
+    return ok ? 0 : -EIO;
+}
+""" + masks + r"""
+int main(void)
+{
+    struct pci_dev device = { .dev = { true, true, true, true } };
+    assert(set_dma_mask(&device) == 0);
+    device.dev.coherent64 = false;
+    assert(set_dma_mask(&device) == 0);
+    device.dev.stream64 = false;
+    assert(set_dma_mask(&device) == 0);
+    device.dev.coherent32 = false;
+    assert(set_dma_mask(&device) == -EINVAL);
+    device.dev.stream64 = true;
+    assert(set_dma_mask(&device) == -EINVAL);
+    return 0;
+}
+""")
 
     def test_no_unused_shared_irq_counter(self):
         self.assertNotIn("irq_count++", (DRIVER / "libxdma.c").read_text())

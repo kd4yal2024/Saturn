@@ -3526,6 +3526,9 @@ ssize_t xdma_xfer_submit(void *dev_hndl, int channel, bool write, u64 ep_addr,
 			break;
 		}
 
+		/* Published requests retain the legacy retirement path pending
+		 * hardware qualification of the separate synchronous gate.
+		 */
 		transfer_desc_release(engine, xfer, false);
 
 		/* use multiple transfers per request if we could not fit
@@ -4135,10 +4138,15 @@ static int request_regions(struct xdma_dev *xdev, struct pci_dev *pdev)
 
 static int set_dma_mask(struct pci_dev *pdev)
 {
-	if (!dma_set_mask_and_coherent(&pdev->dev, DMA_BIT_MASK(64)))
+	struct device *dev = &pdev->dev;
+
+	if (!dma_set_mask(dev, DMA_BIT_MASK(64)) &&
+	    (!dma_set_coherent_mask(dev, DMA_BIT_MASK(64)) ||
+	     !dma_set_coherent_mask(dev, DMA_BIT_MASK(32))))
 		return 0;
 
-	if (!dma_set_mask_and_coherent(&pdev->dev, DMA_BIT_MASK(32)))
+	if (!dma_set_mask(dev, DMA_BIT_MASK(32)) &&
+	    !dma_set_coherent_mask(dev, DMA_BIT_MASK(32)))
 		return 0;
 
 	pr_err("%s: no usable DMA address mask\n", dev_name(&pdev->dev));
@@ -4517,11 +4525,10 @@ static void engine_request_offline(struct xdma_engine *engine)
 
 	spin_lock_irqsave(&engine->lock, flags);
 	engine->shutdown |= ENGINE_SHUTDOWN_REQUEST;
-	if (engine->running || !list_empty(&engine->transfer_list)) {
-		/* A software stop does not certify DMA retirement. */
+	/* A software stop does not certify DMA retirement. */
+	if (engine->running || !list_empty(&engine->transfer_list))
 		engine->xdev->recovery_required = true;
-		xdma_engine_stop(engine);
-	}
+	xdma_engine_stop(engine);
 	spin_unlock_irqrestore(&engine->lock, flags);
 }
 
