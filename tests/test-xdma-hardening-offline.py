@@ -739,5 +739,72 @@ int main(void)
 """)
 
 
+    def test_request_construction_failure_and_split(self):
+        count = function("libxdma.c", "transfer_desc_count")
+        prepare = function("libxdma.c", "xdma_init_request")
+        native(r"""
+#include <assert.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <limits.h>
+#include <stdint.h>
+typedef uint64_t u64;
+typedef uint64_t dma_addr_t;
+struct scatterlist { dma_addr_t addr; unsigned int len; };
+struct sg_table { struct scatterlist *sgl; unsigned int nents; };
+struct sw_desc { dma_addr_t addr; unsigned int len; };
+struct xdma_request_cb {
+    struct sg_table *sgt;
+    u64 ep_addr;
+    unsigned int total_len, sw_desc_cnt;
+    struct sw_desc sdesc[8];
+};
+static unsigned int desc_blen_max = 4096, allocated, alloc_calls;
+static bool fail_alloc;
+static struct xdma_request_cb request;
+static struct xdma_request_cb *xdma_request_alloc(unsigned int count)
+{
+    allocated = count;
+    ++alloc_calls;
+    assert(count <= 8);
+    return fail_alloc ? NULL : &request;
+}
+#define for_each_sg(sgl, sg, count, i) for ((i) = 0, (sg) = (sgl); (i) < (count); ++(i), ++(sg))
+#define sg_dma_address(sg) ((sg)->addr)
+#define sg_dma_len(sg) ((sg)->len)
+#define check_add_overflow(a,b,c) __builtin_add_overflow(a,b,c)
+#define min(a,b) ((a) < (b) ? (a) : (b))
+""" + count + "\n" + prepare + r"""
+int main(void)
+{
+    struct scatterlist sg[] = { {0x400000, 8193}, {0x800000, 4096} };
+    struct sg_table table = { .sgl = sg, .nents = 2 };
+    fail_alloc = true;
+    assert(xdma_init_request(&table, 0xdead0000) == NULL);
+    assert(allocated == 4 && alloc_calls == 1);
+    fail_alloc = false;
+    assert(xdma_init_request(&table, 0xdead0000) == &request);
+    assert(request.ep_addr == 0xdead0000 && request.sgt == &table);
+    assert(request.total_len == 12289 && request.sw_desc_cnt == 4);
+    assert(request.sdesc[0].addr == 0x400000 && request.sdesc[0].len == 4096);
+    assert(request.sdesc[1].addr == 0x401000 && request.sdesc[1].len == 4096);
+    assert(request.sdesc[2].addr == 0x402000 && request.sdesc[2].len == 1);
+    assert(request.sdesc[3].addr == 0x800000 && request.sdesc[3].len == 4096);
+    sg[0].len = UINT_MAX;
+    sg[1].len = 1;
+    assert(xdma_init_request(&table, 0) == NULL);
+    assert(alloc_calls == 2);
+    return 0;
+}
+""")
+
+    def test_lockless_wait_state_contract(self):
+        submit = function("libxdma.c", "xdma_xfer_submit")
+        final = function("libxdma.c", "engine_service_final_transfer")
+        self.assertEqual(submit.count("READ_ONCE(xfer->state) != TRANSFER_STATE_SUBMITTED"), 2)
+        self.assertIn("WRITE_ONCE(transfer->state, TRANSFER_STATE_COMPLETED)", final)
+        self.assertIn("WRITE_ONCE(transfer->state, TRANSFER_STATE_FAILED)", final)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

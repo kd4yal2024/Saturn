@@ -890,7 +890,7 @@ engine_service_transfer_list(struct xdma_engine *engine,
 		/* add to dequeued number of descriptors during this run */
 		engine->desc_dequeued += transfer->desc_num;
 		/* mark transfer as succesfully completed */
-		transfer->state = TRANSFER_STATE_COMPLETED;
+		WRITE_ONCE(transfer->state, TRANSFER_STATE_COMPLETED);
 
 		/*
 		 * Complete transfer - sets transfer to NULL if an async
@@ -935,7 +935,7 @@ static int engine_err_handle(struct xdma_engine *engine,
 			transfer->desc_num);
 
 	/* mark transfer as failed */
-	transfer->state = TRANSFER_STATE_FAILED;
+	WRITE_ONCE(transfer->state, TRANSFER_STATE_FAILED);
 	rv = xdma_engine_stop(engine);
 	if (rv < 0)
 		pr_err("Failed to stop engine\n");
@@ -1003,12 +1003,12 @@ engine_service_final_transfer(struct xdma_engine *engine,
 			/* mark transfer as successfully completed */
 			engine_service_shutdown(engine);
 
-			transfer->state = TRANSFER_STATE_COMPLETED;
+			WRITE_ONCE(transfer->state, TRANSFER_STATE_COMPLETED);
 
 			engine->desc_dequeued += transfer->desc_cmpl;
 
 		} else {
-			transfer->state = TRANSFER_STATE_FAILED;
+			WRITE_ONCE(transfer->state, TRANSFER_STATE_FAILED);
 			pr_info("%s, xfer 0x%p, stopped half-way, %d/%d.\n",
 				engine->name, transfer, *pdesc_completed,
 				transfer->desc_num);
@@ -1031,7 +1031,7 @@ engine_service_final_transfer(struct xdma_engine *engine,
 			WARN_ON(*pdesc_completed > transfer->desc_num);
 		}
 		/* mark transfer as successfully completed */
-		transfer->state = TRANSFER_STATE_COMPLETED;
+		WRITE_ONCE(transfer->state, TRANSFER_STATE_COMPLETED);
 		transfer->desc_cmpl = transfer->desc_num;
 		/* add dequeued number of descriptors during this run */
 		engine->desc_dequeued += transfer->desc_num;
@@ -2527,7 +2527,7 @@ static int transfer_abort(struct xdma_engine *engine,
 			engine->name, transfer, head);
 
 	if (transfer->state == TRANSFER_STATE_SUBMITTED)
-		transfer->state = TRANSFER_STATE_ABORTED;
+		WRITE_ONCE(transfer->state, TRANSFER_STATE_ABORTED);
 	return 0;
 }
 
@@ -2586,7 +2586,7 @@ static int transfer_queue(struct xdma_engine *engine,
 	}
 
 	/* mark the transfer as submitted */
-	transfer->state = TRANSFER_STATE_SUBMITTED;
+	WRITE_ONCE(transfer->state, TRANSFER_STATE_SUBMITTED);
 	/* add transfer to the tail of the engine transfer queue */
 	list_add_tail(&transfer->entry, &engine->transfer_list);
 
@@ -2598,7 +2598,7 @@ static int transfer_queue(struct xdma_engine *engine,
 		if (!transfer_started) {
 			pr_err("Failed to start dma engine\n");
 			list_del_init(&transfer->entry);
-			transfer->state = TRANSFER_STATE_FAILED;
+			WRITE_ONCE(transfer->state, TRANSFER_STATE_FAILED);
 			rv = -EIO;
 			goto shutdown;
 		}
@@ -3426,11 +3426,11 @@ ssize_t xdma_xfer_submit(void *dev_hndl, int channel, bool write, u64 ep_addr,
 
 		if (timeout_ms > 0)
 			xlx_wait_event_interruptible_timeout(xfer->wq,
-				(xfer->state != TRANSFER_STATE_SUBMITTED),
+				(READ_ONCE(xfer->state) != TRANSFER_STATE_SUBMITTED),
 				msecs_to_jiffies(timeout_ms));
 		else
 			xlx_wait_event_interruptible(xfer->wq,
-				(xfer->state != TRANSFER_STATE_SUBMITTED));
+				(READ_ONCE(xfer->state) != TRANSFER_STATE_SUBMITTED));
 
 		resumed_ns = ktime_get_ns();
 		submitted_ns = READ_ONCE(xfer->submitted_ns);
