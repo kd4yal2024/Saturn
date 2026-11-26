@@ -566,6 +566,7 @@ struct xdma_engine {
 
 struct xdma_user_irq {
 	struct xdma_dev *xdev;		/* parent device */
+	int msix_irq_line;		/* -1 until request_irq succeeds */
 	u8 user_idx;			/* 0 ~ 15 */
 	u8 events_irq;			/* accumulated IRQs */
 	spinlock_t events_lock;		/* lock to safely update events_irq */

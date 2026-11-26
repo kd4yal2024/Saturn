@@ -1950,7 +1950,11 @@ static int msi_msix_capable(struct pci_dev *dev, int type)
 static void disable_msi_msix(struct xdma_dev *xdev, struct pci_dev *pdev)
 {
 	if (xdev->msix_enabled) {
+#if KERNEL_VERSION(4, 12, 0) <= LINUX_VERSION_CODE
+		pci_free_irq_vectors(pdev);
+#else
 		pci_disable_msix(pdev);
+#endif
 		xdev->msix_enabled = 0;
 	} else if (xdev->msi_enabled) {
 		pci_disable_msi(pdev);
@@ -1988,10 +1992,13 @@ static int enable_msi_msix(struct xdma_dev *xdev, struct pci_dev *pdev)
 			xdev->entry[i].entry = i;
 
 		rv = pci_enable_msix(pdev, xdev->entry, req_nvec);
+		if (rv > 0)
+			rv = -ENOSPC;
 #endif
-		if (rv < 0)
+		if (rv < 0) {
 			dbg_init("Couldn't enable MSI-X mode: %d\n", rv);
-
+			return rv;
+		}
 		xdev->msix_enabled = 1;
 
 	} else if ((interrupt_mode == 1 || !interrupt_mode) &&
@@ -1999,8 +2006,10 @@ static int enable_msi_msix(struct xdma_dev *xdev, struct pci_dev *pdev)
 		/* enable message signalled interrupts */
 		dbg_init("pci_enable_msi()\n");
 		rv = pci_enable_msi(pdev);
-		if (rv < 0)
+		if (rv) {
 			dbg_init("Couldn't enable MSI mode: %d\n", rv);
+			return rv;
+		}
 		xdev->msi_enabled = 1;
 
 	} else {
@@ -2101,87 +2110,72 @@ static void prog_irq_msix_channel(struct xdma_dev *xdev, bool clear)
 	}
 }
 
+static int irq_msix_request(struct xdma_dev *xdev, int index,
+			    irq_handler_t handler, void *context, int *line)
+{
+	int vector;
+	int rv;
+
+#if KERNEL_VERSION(4, 12, 0) <= LINUX_VERSION_CODE
+	vector = pci_irq_vector(xdev->pdev, index);
+#else
+	vector = xdev->entry[index].vector;
+#endif
+	if (vector < 0)
+		return vector;
+
+	rv = request_irq(vector, handler, 0, xdev->mod_name, context);
+	if (!rv)
+		*line = vector;
+	return rv;
+}
+
+static void irq_msix_release(int *line, void *context)
+{
+	int vector = *line;
+
+	if (vector < 0)
+		return;
+
+	*line = -1;
+	free_irq(vector, context);
+}
+
 static void irq_msix_channel_teardown(struct xdma_dev *xdev)
 {
 	struct xdma_engine *engine;
-	int j = 0;
-	int i = 0;
-
-	if (!xdev->msix_enabled)
-		return;
+	int i;
 
 	prog_irq_msix_channel(xdev, 1);
-
-	engine = xdev->engine_h2c;
-	for (i = 0; i < xdev->h2c_channel_max; i++, j++, engine++) {
-		if (!engine->msix_irq_line)
-			break;
-		dbg_sg("Release IRQ#%d for engine %p\n", engine->msix_irq_line,
-		       engine);
-		free_irq(engine->msix_irq_line, engine);
+	for (i = 0; i < xdev->h2c_channel_max; i++) {
+		engine = &xdev->engine_h2c[i];
+		irq_msix_release(&engine->msix_irq_line, engine);
 	}
-
-	engine = xdev->engine_c2h;
-	for (i = 0; i < xdev->c2h_channel_max; i++, j++, engine++) {
-		if (!engine->msix_irq_line)
-			break;
-		dbg_sg("Release IRQ#%d for engine %p\n", engine->msix_irq_line,
-		       engine);
-		free_irq(engine->msix_irq_line, engine);
+	for (i = 0; i < xdev->c2h_channel_max; i++) {
+		engine = &xdev->engine_c2h[i];
+		irq_msix_release(&engine->msix_irq_line, engine);
 	}
 }
 
 static int irq_msix_channel_setup(struct xdma_dev *xdev)
 {
-	int i;
-	int j;
-	int rv = 0;
-	u32 vector;
 	struct xdma_engine *engine;
+	int i, rv;
 
-	if (!xdev) {
-		pr_err("dma engine NULL\n");
-		return -EINVAL;
-	}
-
-	if (!xdev->msix_enabled)
-		return 0;
-
-	j = xdev->h2c_channel_max;
-	engine = xdev->engine_h2c;
-	for (i = 0; i < xdev->h2c_channel_max; i++, engine++) {
-#if KERNEL_VERSION(4, 12, 0) <= LINUX_VERSION_CODE
-		vector = pci_irq_vector(xdev->pdev, i);
-#else
-		vector = xdev->entry[i].vector;
-#endif
-		rv = request_irq(vector, xdma_channel_irq, 0, xdev->mod_name,
-				 engine);
-		if (rv) {
-			pr_info("requesti irq#%d failed %d, engine %s.\n",
-				vector, rv, engine->name);
+	for (i = 0; i < xdev->h2c_channel_max; i++) {
+		engine = &xdev->engine_h2c[i];
+		rv = irq_msix_request(xdev, i, xdma_channel_irq, engine,
+				      &engine->msix_irq_line);
+		if (rv)
 			return rv;
-		}
-		pr_info("engine %s, irq#%d.\n", engine->name, vector);
-		engine->msix_irq_line = vector;
 	}
-
-	engine = xdev->engine_c2h;
-	for (i = 0; i < xdev->c2h_channel_max; i++, j++, engine++) {
-#if KERNEL_VERSION(4, 12, 0) <= LINUX_VERSION_CODE
-		vector = pci_irq_vector(xdev->pdev, j);
-#else
-		vector = xdev->entry[j].vector;
-#endif
-		rv = request_irq(vector, xdma_channel_irq, 0, xdev->mod_name,
-				 engine);
-		if (rv) {
-			pr_info("requesti irq#%d failed %d, engine %s.\n",
-				vector, rv, engine->name);
+	for (i = 0; i < xdev->c2h_channel_max; i++) {
+		engine = &xdev->engine_c2h[i];
+		rv = irq_msix_request(xdev, xdev->h2c_channel_max + i,
+				      xdma_channel_irq, engine,
+				      &engine->msix_irq_line);
+		if (rv)
 			return rv;
-		}
-		pr_info("engine %s, irq#%d.\n", engine->name, vector);
-		engine->msix_irq_line = vector;
 	}
 
 	return 0;
@@ -2190,68 +2184,28 @@ static int irq_msix_channel_setup(struct xdma_dev *xdev)
 static void irq_msix_user_teardown(struct xdma_dev *xdev)
 {
 	int i;
-	int j;
-
-	if (!xdev) {
-		pr_err("Invalid xdev\n");
-		return;
-	}
-
-	if (!xdev->msix_enabled)
-		return;
-
-	j = xdev->h2c_channel_max + xdev->c2h_channel_max;
 
 	prog_irq_msix_user(xdev, 1);
-
-	for (i = 0; i < xdev->user_max; i++, j++) {
-#if KERNEL_VERSION(4, 12, 0) <= LINUX_VERSION_CODE
-		u32 vector = pci_irq_vector(xdev->pdev, j);
-#else
-		u32 vector = xdev->entry[j].vector;
-#endif
-		dbg_init("user %d, releasing IRQ#%d\n", i, vector);
-		free_irq(vector, &xdev->user_irq[i]);
-	}
+	for (i = 0; i < xdev->user_max; i++)
+		irq_msix_release(&xdev->user_irq[i].msix_irq_line,
+				 &xdev->user_irq[i]);
 }
 
 static int irq_msix_user_setup(struct xdma_dev *xdev)
 {
-	int i;
-	int j = xdev->h2c_channel_max + xdev->c2h_channel_max;
-	int rv = 0;
+	int first = xdev->h2c_channel_max + xdev->c2h_channel_max;
+	int i, rv;
 
-	/* vectors set in probe_scan_for_msi() */
-	for (i = 0; i < xdev->user_max; i++, j++) {
-#if KERNEL_VERSION(4, 12, 0) <= LINUX_VERSION_CODE
-		u32 vector = pci_irq_vector(xdev->pdev, j);
-#else
-		u32 vector = xdev->entry[j].vector;
-#endif
-		rv = request_irq(vector, xdma_user_irq, 0, xdev->mod_name,
-				 &xdev->user_irq[i]);
-		if (rv) {
-			pr_info("user %d couldn't use IRQ#%d, %d\n", i, vector,
-				rv);
-			break;
-		}
-		pr_info("%d-USR-%d, IRQ#%d with 0x%p\n", xdev->idx, i, vector,
-			&xdev->user_irq[i]);
+	for (i = 0; i < xdev->user_max; i++) {
+		struct xdma_user_irq *user = &xdev->user_irq[i];
+
+		rv = irq_msix_request(xdev, first + i, xdma_user_irq, user,
+				      &user->msix_irq_line);
+		if (rv)
+			return rv;
 	}
 
-	/* If any errors occur, free IRQs that were successfully requested */
-	if (rv) {
-		for (i--, j--; i >= 0; i--, j--) {
-#if KERNEL_VERSION(4, 12, 0) <= LINUX_VERSION_CODE
-			u32 vector = pci_irq_vector(xdev->pdev, j);
-#else
-			u32 vector = xdev->entry[j].vector;
-#endif
-			free_irq(vector, &xdev->user_irq[i]);
-		}
-	}
-
-	return rv;
+	return 0;
 }
 
 static int irq_msi_setup(struct xdma_dev *xdev, struct pci_dev *pdev)
@@ -2325,21 +2279,24 @@ static void irq_teardown(struct xdma_dev *xdev)
 
 static int irq_setup(struct xdma_dev *xdev, struct pci_dev *pdev)
 {
+	int rv;
+
 	pci_keep_intx_enabled(pdev);
 
 	if (xdev->msix_enabled) {
-		int rv = irq_msix_channel_setup(xdev);
-
-		if (rv)
+		rv = irq_msix_channel_setup(xdev);
+		if (!rv)
+			rv = irq_msix_user_setup(xdev);
+		if (rv) {
+			irq_teardown(xdev);
 			return rv;
-		rv = irq_msix_user_setup(xdev);
-		if (rv)
-			return rv;
+		}
 		prog_irq_msix_channel(xdev, 0);
 		prog_irq_msix_user(xdev, 0);
-
 		return 0;
-	} else if (xdev->msi_enabled)
+	}
+
+	if (xdev->msi_enabled)
 		return irq_msi_setup(xdev, pdev);
 
 	return irq_legacy_setup(xdev, pdev);
@@ -3004,6 +2961,7 @@ static int engine_init(struct xdma_engine *engine, struct xdma_dev *xdev,
 	engine->magic = MAGIC_ENGINE;
 
 	engine->channel = channel;
+	engine->msix_irq_line = -1;
 
 	/* engine interrupt request bit */
 	engine->irq_bitmask = (1 << XDMA_ENG_IRQ_NUM) - 1;
@@ -4113,6 +4071,7 @@ static struct xdma_dev *alloc_dev_instance(struct pci_dev *pdev)
 	/* Set up data user IRQ data structures */
 	for (i = 0; i < 16; i++) {
 		xdev->user_irq[i].xdev = xdev;
+		xdev->user_irq[i].msix_irq_line = -1;
 		spin_lock_init(&xdev->user_irq[i].events_lock);
 		init_waitqueue_head(&xdev->user_irq[i].events_wq);
 		xdev->user_irq[i].handler = NULL;

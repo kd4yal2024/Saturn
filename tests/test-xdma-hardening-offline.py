@@ -404,5 +404,75 @@ int main(void)
         self.assertNotIn("engine->cmplthp", submit)
 
 
+    def test_irq_registration_unwind(self):
+        setup = function("libxdma.c", "irq_setup")
+        self.assertIn("irq_teardown(xdev);", setup)
+        self.assertLess(setup.index("irq_msix_user_setup"), setup.index("prog_irq_msix_channel"))
+        request = function("libxdma.c", "irq_msix_request")
+        release = function("libxdma.c", "irq_msix_release")
+        native(r"""
+#include <assert.h>
+#include <errno.h>
+#include <stdbool.h>
+#include <stddef.h>
+#define KERNEL_VERSION(a,b,c) ((a) * 100 + (b))
+#define LINUX_VERSION_CODE KERNEL_VERSION(6,18,50)
+typedef int (*irq_handler_t)(int, void *);
+struct xdma_dev { void *pdev; const char *mod_name; };
+static unsigned int held, freed;
+static int reject;
+static int pci_irq_vector(void *pdev, int index)
+{
+    (void)pdev;
+    return index < 0 ? -EINVAL : index;
+}
+static int request_irq(int irq, irq_handler_t handler, unsigned int flags,
+                       const char *name, void *context)
+{
+    (void)handler; (void)flags; (void)name; (void)context;
+    if (irq == reject) return -EBUSY;
+    assert(!(held & (1U << irq)));
+    held |= 1U << irq;
+    return 0;
+}
+static void free_irq(int irq, void *context)
+{
+    (void)context;
+    assert(held & (1U << irq));
+    held &= ~(1U << irq);
+    ++freed;
+}
+""" + request + "\n" + release + r"""
+int main(void)
+{
+    struct xdma_dev device = {0};
+    enum { CHANNELS = 4, VECTORS = 7 };
+    for (reject = 0; reject <= VECTORS; ++reject) {
+        int lines[VECTORS];
+        for (int index = 0; index < VECTORS; ++index)
+            lines[index] = -1;
+        assert(irq_msix_request(&device, -1, NULL, &device, &lines[0]) == -EINVAL);
+        for (int index = 0; index < VECTORS; ++index) {
+            int err = irq_msix_request(&device, index, NULL, &device, &lines[index]);
+            if (err) {
+                assert(index == reject);
+                assert(lines[index] == -1);
+                break;
+            }
+        }
+        freed = 0;
+        for (int index = 0; index < CHANNELS; ++index)
+            irq_msix_release(&lines[index], &device);
+        for (int index = CHANNELS; index < VECTORS; ++index)
+            irq_msix_release(&lines[index], &device);
+        for (int index = 0; index < VECTORS; ++index)
+            irq_msix_release(&lines[index], &device);
+        assert(!held && freed == (unsigned int)reject);
+    }
+    return 0;
+}
+""")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
