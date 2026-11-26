@@ -544,7 +544,199 @@ int main(void)
         self.assertIn("min_t(resource_size_t, INT_MAX", ctrl)
         self.assertLess(mmap.index("vma->vm_pgoff >"), mmap.index("vma->vm_pgoff <<"))
         self.assertLess(mmap.index("check_add_overflow"), mmap.index("io_remap_pfn_range"))
-        self.assertIn("rv < XDMA_BAR_SIZE || !is_config_bar", bars)
+        self.assertIn("rv < (int)XDMA_BAR_SIZE || !is_config_bar", bars)
+
+
+    def test_partial_probe_failure_execution(self):
+        probe = function("libxdma.c", "xdma_device_open")
+        native(r"""
+#include <assert.h>
+#include <errno.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <stdbool.h>
+typedef uint32_t u32;
+#define MAX_USER_IRQ 16
+#define XDMA_CHANNEL_NUM_MAX 4
+#define XDEV_FLAG_OFFLINE 1
+#define PCI_EXP_DEVCTL_RELAX_EN 1
+#define PCI_EXP_DEVCTL_EXT_TAG 2
+#define pr_info(...) ((void)0)
+#define dbg_init(...) ((void)0)
+enum stage { WORKER, LIST, ENABLE, REGIONS, BARS, MASK, ENGINE0, ENGINE1,
+             VECTORS, IRQ, READY };
+struct pci_dev { int unused; };
+struct xdma_dev {
+    const char *mod_name;
+    int user_max, h2c_channel_max, c2h_channel_max, got_regions, engines;
+    int regions_in_use;
+    void *completion_task, *completion_wq;
+};
+static enum stage fault;
+static unsigned int owns;
+static unsigned int poll_mode;
+static int acquire(enum stage stage)
+{
+    if (stage == fault) return -ENOMEM;
+    assert(!(owns & (1U << stage)));
+    owns |= 1U << stage;
+    return 0;
+}
+static void release(enum stage stage)
+{
+    assert(owns & (1U << stage));
+    owns &= ~(1U << stage);
+}
+static struct xdma_dev *alloc_dev_instance(struct pci_dev *pdev)
+{
+    struct xdma_dev *device;
+    if (acquire(WORKER)) return NULL;
+    device = calloc(1, sizeof(*device));
+    assert(device);
+    device->completion_task = device;
+    (void)pdev;
+    return device;
+}
+static void kthread_stop(void *task) { assert(task); release(WORKER); }
+static void destroy_workqueue(void *wq) { assert(!wq); }
+#define xdma_device_flag_set(xdev, flags) ((void)(xdev))
+#define xdma_device_flag_clear(xdev, flags) ((void)(xdev))
+#define xdev_list_add(xdev) acquire(LIST)
+#define pci_enable_device(pdev) acquire(ENABLE)
+#define pci_check_intr_pend(pdev) ((void)(pdev))
+#define pci_enable_capability(pdev, cap) ((void)(cap))
+#define pcie_set_readrq(pdev, size) (0)
+#define pci_set_master(pdev) ((void)(pdev))
+static int request_regions(struct xdma_dev *device, struct pci_dev *pdev)
+{
+    int result = acquire(REGIONS);
+    device->got_regions = !result;
+    (void)pdev;
+    return result;
+}
+#define map_bars(xdev, pdev) acquire(BARS)
+#define set_dma_mask(pdev) ((fault == MASK) ? -EIO : 0)
+#define check_nonzero_interrupt_status(xdev) ((void)(xdev))
+#define channel_interrupts_disable(xdev, mask) ((void)(mask))
+#define user_interrupts_disable(xdev, mask) ((void)(mask))
+#define read_interrupts(xdev) ((void)(xdev))
+static int probe_engines(struct xdma_dev *device)
+{
+    if (acquire(ENGINE0)) return -ENOMEM;
+    device->engines++;
+    if (acquire(ENGINE1)) return -ENOMEM;
+    device->engines++;
+    return 0;
+}
+#define enable_msi_msix(xdev, pdev) acquire(VECTORS)
+#define irq_setup(xdev, pdev) acquire(IRQ)
+#define channel_interrupts_enable(xdev, mask) ((void)(mask))
+#define disable_msi_msix(xdev, pdev) release(VECTORS)
+static void remove_engines(struct xdma_dev *device)
+{
+    while (device->engines)
+        release(ENGINE0 + --device->engines);
+}
+#define unmap_bars(xdev, pdev) release(BARS)
+#define pci_release_regions(pdev) release(REGIONS)
+#define pci_disable_device(pdev) release(ENABLE)
+#define xdev_list_remove(xdev) release(LIST)
+static void kfree(struct xdma_dev *device)
+{
+    assert(!device->engines && !device->completion_task);
+    free(device);
+}
+""" + probe + r"""
+int main(void)
+{
+    struct pci_dev pdev = {0};
+    int user = 1, h2c = 2, c2h = 1;
+    for (unsigned int attempt = 0; attempt < 2; ++attempt) {
+        for (fault = WORKER; fault < READY; ++fault) {
+            assert(!xdma_device_open("xdma-fixture", &pdev, &user, &h2c, &c2h));
+            assert(!owns);
+        }
+        struct xdma_dev *device = xdma_device_open("xdma", &pdev, &user, &h2c, &c2h);
+        assert(device && device->engines == 2);
+        release(IRQ);
+        release(VECTORS);
+        remove_engines(device);
+        release(BARS);
+        release(REGIONS);
+        release(ENABLE);
+        release(LIST);
+        kthread_stop(device->completion_task);
+        device->completion_task = NULL;
+        kfree(device);
+        assert(!owns);
+    }
+    return 0;
+}
+""")
+
+    def test_partial_character_device_teardown_execution(self):
+        remove = function("xdma_cdev.c", "destroy_xcdev")
+        remove_all = function("xdma_cdev.c", "xpdev_destroy_interfaces")
+        native(r"""
+#include <assert.h>
+#include <stdbool.h>
+#include <stddef.h>
+#define MKDEV(major, minor) (major)
+#define XDMA_MINOR_BASE 0
+#define XDMA_MINOR_COUNT 255
+#define smp_store_release(ptr, value) (*(ptr) = (value))
+struct cdev { bool owned; };
+struct xdma_cdev { bool registered; void *sys_device; struct cdev cdev; int cdevno; };
+struct xdma_pci_dev {
+    int h2c_channel_max, c2h_channel_max, user_max, major;
+    bool interfaces_ready;
+    struct xdma_cdev sgdma_h2c_cdev[2], bypass_h2c_cdev[2];
+    struct xdma_cdev sgdma_c2h_cdev[2], bypass_c2h_cdev[2], events_cdev[2];
+    struct xdma_cdev ctrl_cdev, user_cdev, xvc_cdev, bypass_cdev_base;
+};
+static void *g_xdma_class;
+static unsigned int deleted, sys_removed, regions;
+static void device_destroy(void *class, int number)
+{
+    (void)class; (void)number; ++sys_removed;
+}
+static void cdev_del(struct cdev *dev) { assert(dev->owned); dev->owned = false; ++deleted; }
+static void unregister_chrdev_region(int dev, int count)
+{
+    assert(dev == 240 && count == XDMA_MINOR_COUNT);
+    ++regions;
+}
+""" + remove + "\n" + remove_all + r"""
+int main(void)
+{
+    for (unsigned int accepted = 0; accepted <= 14; ++accepted) {
+        struct xdma_pci_dev device = {
+            .h2c_channel_max = 2, .c2h_channel_max = 2, .user_max = 2,
+            .major = 240, .interfaces_ready = true
+        };
+        struct xdma_cdev *nodes[] = {
+            &device.ctrl_cdev, &device.events_cdev[0], &device.events_cdev[1],
+            &device.sgdma_h2c_cdev[0], &device.sgdma_h2c_cdev[1],
+            &device.sgdma_c2h_cdev[0], &device.sgdma_c2h_cdev[1],
+            &device.bypass_h2c_cdev[0], &device.bypass_h2c_cdev[1],
+            &device.bypass_c2h_cdev[0], &device.bypass_c2h_cdev[1],
+            &device.bypass_cdev_base, &device.user_cdev, &device.xvc_cdev
+        };
+        for (unsigned int i = 0; i < accepted; ++i) {
+            nodes[i]->registered = true;
+            nodes[i]->cdev.owned = true;
+            if (i + 1 < accepted)
+                nodes[i]->sys_device = &device;
+        }
+        deleted = sys_removed = regions = 0;
+        xpdev_destroy_interfaces(&device);
+        xpdev_destroy_interfaces(&device);
+        assert(!device.interfaces_ready && !device.major && regions == 1);
+        assert(deleted == accepted && sys_removed == (accepted ? accepted - 1 : 0));
+    }
+    return 0;
+}
+""")
 
 
 if __name__ == "__main__":

@@ -1832,7 +1832,7 @@ static int map_bars(struct xdma_dev *xdev, struct pci_dev *dev)
 
 #ifdef XDMA_CONFIG_BAR_NUM
 	rv = map_single_bar(xdev, dev, XDMA_CONFIG_BAR_NUM);
-	if (rv < XDMA_BAR_SIZE || !is_config_bar(xdev, XDMA_CONFIG_BAR_NUM)) {
+	if (rv < (int)XDMA_BAR_SIZE || !is_config_bar(xdev, XDMA_CONFIG_BAR_NUM)) {
 		pr_info("%s, unable to map XDMA config BAR %d.\n",
 			dev_name(&dev->dev), XDMA_CONFIG_BAR_NUM);
 		rv = -EINVAL;
