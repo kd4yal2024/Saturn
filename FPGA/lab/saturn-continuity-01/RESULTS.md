@@ -30,7 +30,7 @@ The muxed writer briefly lost media from its own bounded queue. The continuity r
 
 Recorded host arrival-to-display-consumer age was at most 3.84 ms in these snapshots. Direct consumer p95 upper bounds were 256 µs. P2 consumer p95 upper bounds were up to 3.89 ms. Recorded producer work maxima were 66.3 µs for P2 and 15.7 µs for Direct. These measurements are within the host process and use simulated input pacing. The full snapshots include accepted and published samples, consumer skips and pending samples, native exchange timing, and the Direct parser and host queue counters.
 
-The two-CPU resource screen used a 1.5 GiB address-space limit, the 16 MiB continuity allocation limit and one low-priority competing computation. One overlapping workload caused the Direct fixture to observe 354,304 pairs during its WDSP pause, below its 450,000-pair test floor. That result is preserved. There is no qualified CM4 scheduling or RSS envelope yet.
+The two-CPU resource screen used a 1.5 GiB address-space limit, the 16 MiB continuity allocation limit and one low-priority competing computation. One overlapping workload caused the Direct fixture to observe 354,304 pairs during its WDSP pause, below its 450,000-pair test floor. The isolated rerun under the same explicit limits passed both backends in 7.43 seconds with peak RSS of 330,904 KiB. Both results are preserved. The CM4 scheduling and RSS envelope remains open.
 
 ## Baseline comparison
 
