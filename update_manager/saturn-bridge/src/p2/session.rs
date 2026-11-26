@@ -42,6 +42,7 @@ pub enum P2Event {
 pub(crate) struct ReceiveOutcome {
     pub(crate) event: Option<P2Event>,
     pub(crate) consumed: bool,
+    pub(crate) observation: Option<(Instant, bool)>,
 }
 
 pub struct P2Session {
@@ -128,10 +129,10 @@ impl P2Session {
     pub(crate) fn shared_stop_run(&self, model: &RadioModel) -> io::Result<()> {
         let mut stopped = model.clone();
         stopped.desired.running = false;
-        self.shared_receive_keepalive(&stopped)
+        self.shared_receive_keepalive(&stopped).map(|_| ())
     }
     #[cfg(feature = "managed-puresignal")]
-    pub(crate) fn shared_receive_keepalive(&self, model: &RadioModel) -> io::Result<()> {
+    pub(crate) fn shared_receive_keepalive(&self, model: &RadioModel) -> io::Result<Option<Instant>> {
         let fence = self
             .offline_output_fence
             .as_ref()
@@ -140,8 +141,8 @@ impl P2Session {
         // with conditional reopen. A stale off-model may not unkey a fresh arm.
         let _closed = match fence.drained() {
             Ok(Some(guard)) => guard,
-            Ok(None) => return Ok(()),
-            Err(_) if !fence.is_closed() => return Ok(()),
+            Ok(None) => return Ok(None),
+            Err(_) if !fence.is_closed() => return Ok(None),
             Err(_) => return Err(io::Error::other("closed heartbeat fence unavailable")),
         };
         let mut receive_model = model.clone();
@@ -152,7 +153,8 @@ impl P2Session {
         state.tx = false;
         state.tx_drive = 0;
         state.alex_tx_word &= !ALEX_TX_RELAY_BIT;
-        self.send_high_priority_permitted(&state)
+        self.send_high_priority_permitted(&state)?;
+        Ok(Some(Instant::now()))
     }
     #[cfg(feature = "managed-puresignal")]
     pub(crate) fn shared_keyed_keepalive(
@@ -391,6 +393,7 @@ impl P2Session {
                         return Ok(ReceiveOutcome {
                             event: None,
                             consumed: true,
+                            observation: Some((_observed, self.kernel_ingress.is_some())),
                         });
                     }
                     if self
@@ -403,6 +406,7 @@ impl P2Session {
                             return Ok(ReceiveOutcome {
                                 event: Some(P2Event::ManagedFeedback),
                                 consumed: true,
+                            observation: Some((_observed, self.kernel_ingress.is_some())),
                             });
                         }
                         if let Some(stream) = m.stream.as_mut() {
@@ -416,12 +420,14 @@ impl P2Session {
                         return Ok(ReceiveOutcome {
                             event: Some(P2Event::ManagedFeedback),
                             consumed: true,
+                            observation: Some((_observed, self.kernel_ingress.is_some())),
                         });
                     }
                 }
                 Ok(ReceiveOutcome {
                     event: self.decode_event(&buffer[..size], source.port()),
                     consumed: true,
+                            observation: Some((_observed, self.kernel_ingress.is_some())),
                 })
             }
             Err(error)
@@ -434,6 +440,7 @@ impl P2Session {
                 Ok(ReceiveOutcome {
                     event: None,
                     consumed: false,
+                    observation: None,
                 })
             }
             Err(error) => Err(error),

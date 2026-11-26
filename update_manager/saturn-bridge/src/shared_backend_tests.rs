@@ -41,6 +41,7 @@ enum Case {
     AutoAttRange,
     AutoSustained,
     ReceiveMeter,
+    Continuity,
     BandRecall,
     FaultedReceiveTune,
     ReceiveSpectrum,
@@ -124,6 +125,9 @@ struct Io {
     wave: Wave,
     sequence: u64,
     direct_clock: CompletionClock,
+    continuity_history: Option<Arc<crate::rx_continuity::History>>,
+    p2_trial_started: Option<Instant>,
+    p2_trial_sent: u64,
     restore_hold: Option<Instant>,
     held_turns: usize,
     pending_stop_checks: usize,
@@ -389,10 +393,15 @@ impl RuntimeIo for Io {
             Ok((radio, Acquisition::P2(p.session.clone())))
         }
     }
+    fn continuity_ready(&mut self, history: &Arc<crate::rx_continuity::History>) {
+        if self.case == Case::Continuity {
+            self.continuity_history = Some(history.clone());
+        }
+    }
     fn stop_requested(&self) -> bool {
         self.stop.load(Ordering::Acquire)
     }
-    fn started(&mut self, runtime: &production_owner::Runtime, _: &Arc<TciFrontend>) {
+    fn started(&mut self, runtime: &production_owner::Runtime, frontend: &Arc<TciFrontend>) {
         self.ingress = Some(runtime.ingress.clone());
         if std::env::var("SATURN_PS_GENERATED_OPERATIONAL").as_deref() == Ok("1") {
             assert_eq!(
@@ -422,6 +431,9 @@ impl RuntimeIo for Io {
         );
         let drop_feedback = self.auto_drop_feedback.clone();
         let satp_address = self.satp_address;
+        let history = self.continuity_history.clone();
+        let writer = frontend.writer_trial_stats();
+        let telemetry_front = frontend.clone();
         self.driver = Some(thread::spawn(move || {
             struct StopOnExit(Arc<AtomicBool>);
             impl Drop for StopOnExit {
@@ -788,10 +800,14 @@ impl RuntimeIo for Io {
                 }
                 match stage {
                     0 if ingress.startup_ready()
-                        && (case != Case::ReceiveSpectrum
+                        && (!matches!(case, Case::ReceiveSpectrum | Case::Continuity)
                             || driver_started.elapsed() >= Duration::from_millis(500)) =>
                     {
                         // run_inner alone opens admission. No test-side admit.
+                        if let Some(history) = &history {
+                            assert!(history.retained_bounds().unwrap().end > 50_000,
+                                "acquisition before any client subscribes");
+                        }
                         let mut c = Client::open_unpaired(address);
                         if check_persistence {
                             // Actual ingress settings, not a direct test-side model edit.
@@ -832,6 +848,19 @@ impl RuntimeIo for Io {
                             client.as_ref().unwrap().iq_frames,
                             client.as_ref().unwrap().audio_frames
                         );
+                        if case == Case::Continuity {
+                            verify_continuity_stalls(
+                                history.as_ref().unwrap(), &writer, &telemetry_front,
+                                client.as_mut().unwrap(), &perf_path, direct,
+                            );
+                            assert_eq!(status.phase, Phase::ReadyOff);
+                            stop.store(true, Ordering::Release);
+                            while !joined.load(Ordering::Acquire) {
+                                assert!(Instant::now() < end);
+                                thread::sleep(Duration::from_millis(1));
+                            }
+                            return 0;
+                        }
                         if case == Case::ReceiveSpectrum {
                             let spectrum_client = client.as_ref().unwrap();
                             assert!(spectrum_client.vfo_a_reports <= 3, "idle receive must not repeat full configuration snapshots: {} VFO reports", spectrum_client.vfo_a_reports);
@@ -1575,11 +1604,26 @@ impl RuntimeIo for Io {
                     return Ok(true);
                 }
                 let normal = self.normal_p2.as_ref().unwrap();
-                let mut packet = vec![0u8; 1444];
-                packet[..4].copy_from_slice(&(self.sequence as u32).to_be_bytes());
+                let mut packet = [0u8; 1444];
                 packet[12..14].copy_from_slice(&24u16.to_be_bytes());
                 packet[14..16].copy_from_slice(&238u16.to_be_bytes());
-                normal.send_to(&packet, self.p2.as_ref().unwrap().destination)?;
+                if self.case == Case::Continuity {
+                    let origin = *self.p2_trial_started.get_or_insert_with(Instant::now);
+                    let due = origin + Duration::from_nanos(
+                        (self.p2_trial_sent * 238_000_000_000).div_ceil(384_000),
+                    );
+                    let wait = due.saturating_duration_since(Instant::now());
+                    if !wait.is_zero() {
+                        thread::sleep(wait);
+                    }
+                    fill_continuity_fixture(&mut packet[16..], 6);
+                    packet[..4].copy_from_slice(&(self.p2_trial_sent as u32).to_be_bytes());
+                    normal.send_to(&packet, self.p2.as_ref().unwrap().destination)?;
+                    self.p2_trial_sent += 1;
+                } else {
+                    packet[..4].copy_from_slice(&(self.sequence as u32).to_be_bytes());
+                    normal.send_to(&packet, self.p2.as_ref().unwrap().destination)?;
+                }
                 let _ = p;
             }
             Acquisition::Direct(rx) => {
@@ -1604,6 +1648,9 @@ impl RuntimeIo for Io {
                 let mut frame = vec![0u8; 72]; // DDC6 x8 complex words @384k
                 frame[..4].copy_from_slice(&0x100000u32.to_le_bytes());
                 frame[7] = 0x80;
+                if self.case == Case::Continuity {
+                    fill_continuity_fixture(&mut frame[8..], 8);
+                }
                 let normal = frame.repeat(DIRECT_COMPLETION_FRAMES);
                 if self.case.auto_attenuation() {
                     if let Some(scope) = applied.scope {
@@ -1676,6 +1723,7 @@ fn exercise_with_state(direct: bool, case: Case, persistent: bool) {
     let config = BridgeConfig {
         tci_bind_addr: address,
         ddc0_frequency_hz: 7_200_000,
+        ddc0_sample_rate_khz: if case == Case::Continuity { 384 } else { BridgeConfig::default().ddc0_sample_rate_khz },
         remote_tx_rf_enabled: true,
         satp_enabled: matches!(case, Case::SatpBindFailure | Case::SatpPairing),
         satp_bind_addr: occupied.local_addr().unwrap(),
@@ -1708,6 +1756,9 @@ fn exercise_with_state(direct: bool, case: Case, persistent: bool) {
         wave: Wave::new(),
         sequence: 0,
         direct_clock: CompletionClock::default(),
+        continuity_history: None,
+        p2_trial_started: None,
+        p2_trial_sent: 0,
         restore_hold: None,
         held_turns: 0,
         pending_stop_checks: 0,
@@ -1892,6 +1943,7 @@ fn exercise_with_state(direct: bool, case: Case, persistent: bool) {
                 | Case::BaselineTwoTone
                 | Case::NativeKeepaliveGap
                 | Case::ReceiveMeter
+                | Case::Continuity
                 | Case::SatpPairing
                 | Case::BandRecall
                 | Case::FaultedReceiveTune
@@ -1932,6 +1984,7 @@ fn exercise_with_state(direct: bool, case: Case, persistent: bool) {
                 | Case::NativeKeepaliveGap
                 | Case::NativeKeepaliveMissing
                 | Case::ReceiveMeter
+                | Case::Continuity
                 | Case::SatpPairing
                 | Case::BandRecall
                 | Case::FaultedReceiveTune
@@ -2133,6 +2186,86 @@ fn actual_run_inner_sustained_auto_both_backends() {
         std::env::remove_var("SATURN_PS_CORRECTION_MONITOR");
     }
 }
+fn fill_continuity_fixture(samples: &mut [u8], stride: usize) {
+    for sample in samples.chunks_exact_mut(stride) {
+        sample[..6].copy_from_slice(&[0x12, 0x34, 0x56, 0xef, 0xab, 0xcd]);
+    }
+}
+
+fn verify_continuity_stalls(
+    history: &crate::rx_continuity::History,
+    writer: &crate::tci::FullRateIqTransportStats,
+    front: &TciFrontend,
+    client: &mut Client,
+    perf: &std::path::Path,
+    direct: bool,
+) {
+    let expected = [0x12_34_56 as f32 / 8_388_608., -0x10_54_33 as f32 / 8_388_608.];
+    let observed = |n: &AtomicU64| n.load(Ordering::Acquire);
+    let label = if direct { "DirectXdma" } else { "P2" };
+    for (pause_ms, paused, operation) in [
+        (&history.test_pause_dsp_ms, &history.test_dsp_paused, "wdsp"),
+        (&writer.test_pause_writer_ms, &writer.test_writer_paused, "network-writer"),
+    ] {
+        let initial_frames = client.iq_frames;
+        let initial_audio = client.audio_frames;
+        let drops = observed(&history.counters.publication_drops);
+        let discontinuities = observed(&history.counters.source_discontinuities);
+        let missed_packets = observed(&history.counters.p2_missing_packets);
+        pause_ms.store(1270, Ordering::Release);
+        let deadline = Instant::now() + Duration::from_secs(4);
+        while !paused.load(Ordering::Acquire) {
+            assert!(Instant::now() < deadline, "{label} {operation} did not pause");
+            client.drain();
+            thread::sleep(Duration::from_millis(2));
+        }
+        let first = history.retained_bounds().unwrap().end;
+        while paused.load(Ordering::Acquire) {
+            assert!(Instant::now() < deadline);
+            client.drain();
+            thread::sleep(Duration::from_millis(2));
+        }
+        let end = history.retained_bounds().unwrap().end;
+        assert!(end - first >= 450_000, "{label} {operation} {} pairs", end - first);
+        assert_eq!(observed(&history.counters.source_discontinuities), discontinuities);
+        assert_eq!(observed(&history.counters.p2_missing_packets), missed_packets);
+        assert_eq!(observed(&history.counters.publication_drops), drops);
+        let mut replayed = 0;
+        history.replay(first..end, |frame, data| {
+            assert_eq!(frame.first_pair, first + replayed);
+            assert_eq!(frame.input.stream.rate_hz, 384_000);
+            assert_eq!(frame.input.stream.backend, if direct { RadioBackend::Xdma } else { RadioBackend::P2 });
+            assert!(frame.input.gap.is_none() && !frame.input.boundary);
+            for sample in data.chunks_exact(2) {
+                assert_eq!(sample[0].to_bits(), expected[0].to_bits());
+                assert_eq!(sample[1].to_bits(), expected[1].to_bits());
+            }
+            replayed += frame.pairs as u64;
+        }).unwrap();
+        assert_eq!(replayed, end - first);
+        while client.iq_frames <= initial_frames + 3 || client.audio_frames <= initial_audio + 3 {
+            assert!(Instant::now() < deadline, "{label} {operation} media did not recover");
+            client.drain();
+            thread::sleep(Duration::from_millis(2));
+        }
+        let snapshot = front.client_snapshot();
+        println!("continuity backend={label} pause={operation} requested_ms=1270 retained_exact_pairs={replayed} accepted={} published={} publication_drops={} native_source_discontinuities={} iq_deliveries={} audio_frames_at_client={} iq_transport_drops={}",
+            observed(&history.counters.accepted), observed(&history.counters.published),
+            observed(&history.counters.publication_drops), discontinuities,
+            snapshot.full_rate_iq_written_deliveries_total, client.audio_frames,
+            snapshot.full_rate_iq_dropped_deliveries_total);
+        println!("continuity telemetry {}", std::fs::read_to_string(perf).unwrap().trim());
+    }
+}
+
+#[test]
+#[ignore = "isolated native WDSP and ordinary files/UDP/WebSocket fixtures, no RF"]
+fn actual_run_inner_continuity_stalls_and_exact_replay_both_backends() {
+    for direct in [false, true] {
+        exercise(direct, Case::Continuity);
+    }
+}
+
 #[test]
 #[ignore = "serial real-WDSP receive-only runtime + live TCI meter; loopback/files only"]
 fn actual_run_inner_live_receive_meter_both_backends() {
@@ -2332,7 +2465,25 @@ fn shared_rx_headphones_receive_processed_audio_without_browser_subscription_and
             .unwrap();
     assert!(!front.media_demand().audio_stream_enabled);
     let radio = DirectFixture::new();
-    let mut dsp = WdspRxEngine::new(&m).unwrap();
+    let mut publisher = Publisher::new().unwrap();
+    let settings = |epoch, m: &RadioModel, transmitting: bool| Settings {
+        epoch,
+        model: m.clone(),
+        receiving: !transmitting,
+        audio: false,
+        headphones: m.desired.rx_headphones_available && m.desired.rx_headphones_enabled,
+        dsp: true,
+        raw_iq: false,
+        spectrum: false,
+        audio_controls: AudioControls::default(),
+    };
+    let mut workers = Workers::spawn(
+        settings(1, &m, false),
+        publisher.history.clone(),
+        Arc::new(front),
+        Arc::new(crate::display_spectrum::LatestIqRing::new(7_200_000)),
+        Some(radio.radio.clone()),
+    ).unwrap();
     // A real-sample 1 kHz tone in complex RX IQ: USB must produce nonzero audio.
     let iq: Vec<f32> = (0..12_288)
         .flat_map(|n| {
@@ -2342,29 +2493,47 @@ fn shared_rx_headphones_receive_processed_audio_without_browser_subscription_and
             ]
         })
         .collect();
-    let feed = |dsp: &mut WdspRxEngine, m: &RadioModel, transmitting| {
-        for _ in 0..20 {
-            publish_receive(
-                &front,
-                dsp,
-                &iq,
-                384000,
-                m,
-                Some(radio.radio.as_ref()),
-                transmitting,
-                None,
-                None,
-            );
+    let mut epoch = 0;
+    let mut feed = |m: &RadioModel, transmitting: bool| {
+        epoch += 1;
+        workers.invalidate();
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !workers.configure(settings(epoch, m, transmitting)) {
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(1));
         }
+        let stream = Stream {
+            backend: RadioBackend::Xdma,
+            receiver: 6,
+            generation: 1,
+            epoch,
+            rate_hz: 384_000,
+            center_hz: 7_200_000,
+            epoch_evidence: EpochEvidence::DirectRegisterWrite,
+        };
+        for sequence in 0..20 {
+            publisher.push(Input {
+                stream,
+                observed: Instant::now(),
+                clock: ClockStage::DmaReadComplete,
+                source: Source::Dma { first_read: sequence, last_read: sequence },
+                boundary: sequence == 0,
+                gap: None,
+            }, &iq);
+            workers.wake();
+            thread::sleep(Duration::from_millis(8));
+        }
+        thread::sleep(Duration::from_millis(100));
+        assert!(workers.failure().is_none());
     };
-    feed(&mut dsp, &m, false);
+    feed(&m, false);
     assert_eq!(
         radio.radio.rx_headphone_observation().0,
         0,
         "default off must stay silent"
     );
     m.desired.rx_headphones_enabled = true;
-    feed(&mut dsp, &m, false);
+    feed(&m, false);
     let (frames, peak, volume) = radio.radio.rx_headphone_observation();
     assert!(
         frames > 0 && peak > 1e-5,
@@ -2374,28 +2543,28 @@ fn shared_rx_headphones_receive_processed_audio_without_browser_subscription_and
         volume, -9.,
         "pass raw samples and one explicit RX volume to the existing worker"
     );
-    feed(&mut dsp, &m, true);
+    feed(&m, true);
     assert_eq!(
         radio.radio.rx_headphone_observation().0,
         frames,
         "RX audio is not submitted during TX"
     );
     m.desired.rx_headphones_enabled = false;
-    feed(&mut dsp, &m, false);
+    feed(&m, false);
     assert_eq!(
         radio.radio.rx_headphone_observation().0,
         frames,
         "Off stops RX submissions"
     );
     m.desired.rx_headphones_enabled = true;
-    feed(&mut dsp, &m, false);
+    feed(&m, false);
     assert!(
         radio.radio.rx_headphone_observation().0 > frames,
         "On resumes RX after TX/off"
     );
     let resumed = radio.radio.rx_headphone_observation().0;
     m.desired.rx_headphones_available = false;
-    feed(&mut dsp, &m, false);
+    feed(&m, false);
     assert_eq!(
         radio.radio.rx_headphone_observation().0,
         resumed,

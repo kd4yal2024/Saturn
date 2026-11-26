@@ -334,6 +334,7 @@ pub(crate) struct SharedHostObservation<'a> {
     /// Clock status is deliberately not republished as a live observation.
     pub identity: Option<&'a crate::xdma::SaturnIdentity>,
     pub acquisition_json: Option<&'a str>,
+    pub continuity_json: Option<&'a str>,
     pub performance: Option<(&'a SharedRxPerformance, &'a SharedTxPerformance)>,
 }
 
@@ -373,7 +374,7 @@ pub(crate) fn record_shared_observed_host_status(
     // The base schema remains unchanged; append an explicitly named host-only
     // readiness object rather than changing review-only/RF qualification.
     let document = format!(
-        "{},\"shared_host\":{host},\"shared_performance\":{},\"shared_acquisition\":{}}}\n",
+        "{},\"shared_host\":{host},\"shared_performance\":{},\"shared_acquisition\":{},\"rx_continuity\":{}}}\n",
         document.trim_end().strip_suffix('}').unwrap(),
         observation
             .and_then(|o| o.performance)
@@ -381,7 +382,8 @@ pub(crate) fn record_shared_observed_host_status(
         observation
             .filter(|_| backend == "xdma")
             .and_then(|o| o.acquisition_json)
-            .unwrap_or("null")
+            .unwrap_or("null"),
+        observation.and_then(|o| o.continuity_json).unwrap_or("null")
     );
     write_snapshot_atomic(path, document.as_bytes(), false)
 }
@@ -564,6 +566,7 @@ mod tests {
                 ddc_per_second: 1.,
                 identity: known.then_some(&identity),
                 performance: None,
+                continuity_json: None,
                 acquisition_json: known.then_some(
                     "{\"schema\":\"xdma-acquisition-study-v1\",\"counters\":{\"dma_reads\":7}}",
                 ),

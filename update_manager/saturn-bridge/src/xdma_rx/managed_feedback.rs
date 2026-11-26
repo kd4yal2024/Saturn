@@ -350,6 +350,7 @@ pub(crate) mod tests {
             per_ddc_almost_full_telemetry: PerDdcAlmostFullTelemetry::default(),
             fifo_monitor_threshold_words: 0,
             last_dma_sequence: None,
+            pending_source: None,
             frequency_hz: 7_200_000,
             rx_antenna: 1,
             rx_attenuation_db: 0,

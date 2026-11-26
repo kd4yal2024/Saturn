@@ -94,6 +94,7 @@ pub(crate) enum IqDropReason {
     SendError = 2,
     FlushError = 3,
     ConnectionClosed = 4,
+    ExpiredRxEpoch = 5,
 }
 
 impl OutboundMessage {
@@ -172,6 +173,30 @@ impl OutboundMessage {
     }
 }
 
+/// An RX publication is valid only within the managed owner's applied epoch.
+#[derive(Clone, Debug)]
+pub(crate) struct RxMediaStamp {
+    epoch: Arc<AtomicU64>,
+    id: u64,
+}
+
+impl RxMediaStamp {
+    #[cfg(feature = "managed-puresignal")]
+    pub(crate) fn new(epoch: Arc<AtomicU64>, id: u64) -> Self {
+        Self { epoch, id }
+    }
+
+    pub(crate) fn current(&self) -> bool {
+        self.id != 0 && self.epoch.load(Ordering::Acquire) == self.id
+    }
+}
+
+impl PartialEq for RxMediaStamp {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id && Arc::ptr_eq(&self.epoch, &other.epoch)
+    }
+}
+
 #[derive(Clone, Debug)]
 pub(crate) struct QueuedOutbound {
     pub(crate) message: OutboundMessage,
@@ -182,6 +207,7 @@ pub(crate) struct QueuedOutbound {
     // Text is immutable while queued (including requeue). Parse once instead
     // of allocating a key for every existing item on every queue scan.
     control_key: Option<String>,
+    rx_stamp: Option<RxMediaStamp>,
 }
 
 impl QueuedOutbound {
@@ -197,6 +223,7 @@ impl QueuedOutbound {
             estimated_bytes,
             audio_frames,
             control_key,
+            rx_stamp: None,
         }
     }
 }
@@ -323,7 +350,7 @@ impl ClientSchedulerStats {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct FullRateIqTransportSnapshot {
-    pub(crate) drops_by_reason: [u64; 5],
+    pub(crate) drops_by_reason: [u64; 6],
     pub(crate) last_drop_epoch_ms: u64,
     pub(crate) in_flight: u64,
     pub(crate) enqueued_deliveries_total: u64,
@@ -336,7 +363,11 @@ pub(crate) struct FullRateIqTransportSnapshot {
 
 #[derive(Default, Debug)]
 pub(crate) struct FullRateIqTransportStats {
-    drops_by_reason: [AtomicU64; 5],
+    drops_by_reason: [AtomicU64; 6],
+    #[cfg(test)]
+    pub(crate) test_pause_writer_ms: AtomicU64,
+    #[cfg(test)]
+    pub(crate) test_writer_paused: std::sync::atomic::AtomicBool,
     last_drop_epoch_ms: AtomicU64,
     last_drop_log_ms: AtomicU64,
     in_flight: AtomicU64,
@@ -663,6 +694,10 @@ impl ClientOutbound {
     }
 
     pub(crate) fn enqueue(&self, message: OutboundMessage) -> u64 {
+        self.enqueue_rx(message, None)
+    }
+
+    pub(crate) fn enqueue_rx(&self, message: OutboundMessage, stamp: Option<RxMediaStamp>) -> u64 {
         let mut message = message;
         let class = message.class();
         let mut dropped = 0;
@@ -673,7 +708,8 @@ impl ClientOutbound {
             message = message.with_audio_sequence(queues.audio_sequence);
         }
 
-        let item = QueuedOutbound::new(message);
+        let mut item = QueuedOutbound::new(message);
+        item.rx_stamp = stamp;
         #[cfg(feature = "managed-puresignal")]
         if matches!(item.message, OutboundMessage::PsCorrection { .. }) {
             queues.queued_bytes = queues.queued_bytes.saturating_add(item.estimated_bytes);
@@ -875,7 +911,9 @@ impl ClientOutbound {
             return queues.display.take();
         };
         let now = Instant::now();
-        if row.is_stale(now) {
+        let expired_epoch = queues.display.as_ref().and_then(|item| item.rx_stamp.as_ref())
+            .is_some_and(|stamp| !stamp.current());
+        if expired_epoch || row.is_stale(now) {
             if let Some(old) = queues.display.take() {
                 queues.queued_bytes = queues.queued_bytes.saturating_sub(old.estimated_bytes);
             }
@@ -1495,6 +1533,23 @@ impl BufferedSender {
             self.pending.is_none(),
             "flush the library-owned frame before sending another"
         );
+        #[cfg(test)]
+        if item.class == OutboundClass::FullRateIq {
+            let stats = &self.outbound.full_rate_iq_stats;
+            let pause_ms = stats.test_pause_writer_ms.swap(0, Ordering::AcqRel);
+            if pause_ms != 0 {
+                stats.test_writer_paused.store(true, Ordering::Release);
+                std::thread::sleep(Duration::from_millis(pause_ms));
+                stats.test_writer_paused.store(false, Ordering::Release);
+            }
+        }
+        if item.rx_stamp.as_ref().is_some_and(|stamp| !stamp.current()) {
+            self.outbound.record_bulk_send_drop(item.class, IqDropReason::ExpiredRxEpoch);
+            if let Some(drops) = &self.general_drop_count {
+                drops.fetch_add(1, Ordering::Relaxed);
+            }
+            return Ok(false);
+        }
         if item.class == OutboundClass::FullRateIq {
             self.outbound
                 .full_rate_iq_stats

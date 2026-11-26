@@ -15,6 +15,12 @@ mod rf_monitor;
 mod rx_counter_v31;
 mod rx_state;
 mod rx_thread;
+#[cfg(feature = "managed-puresignal")]
+mod rx_continuity;
+#[cfg(feature = "managed-puresignal")]
+mod rx_worker;
+#[cfg(feature = "managed-puresignal")]
+mod rx_replay;
 mod satp;
 mod satp_control;
 #[cfg(feature = "managed-puresignal")]

@@ -8,13 +8,15 @@ use crate::{
     tci::{TciCommand, TciFrontend},
     tx_audio::TxAudioIngress,
     tx_thread::production_owner::{self, Options, Radio},
-    wdsp::WdspRxEngine,
+    rx_continuity::{ClockStage, EpochEvidence, Gap, Input, P2Sequence, Publisher, Source, Stream},
+    rx_worker::{AudioControls, Settings, Workers},
     xdma_rx::OperationalRxSession,
     xdma_tx_radio::DirectXdmaTxRadio,
 };
 use saturn_bridge::puresignal::Fault;
 use std::{
     error::Error,
+    sync::atomic::Ordering,
     sync::{mpsc, Arc, Mutex},
     time::{Duration, Instant},
 };
@@ -46,6 +48,8 @@ trait RuntimeIo {
         model: &Arc<Mutex<RadioModel>>,
     ) -> Result<(Radio, Acquisition), Box<dyn Error>>;
     fn stop_requested(&self) -> bool;
+    #[cfg(test)]
+    fn continuity_ready(&mut self, _history: &Arc<crate::rx_continuity::History>) {}
     fn started(&mut self, _runtime: &production_owner::Runtime, _front: &Arc<TciFrontend>) {}
     fn before_receive(&mut self, _acquisition: &mut Acquisition) -> Result<bool, Box<dyn Error>> {
         Ok(true)
@@ -246,7 +250,31 @@ fn run_inner_with_state_store<I: RuntimeIo>(
         .as_ref()
         .map(|input| crate::rf_monitor::Worker::spawn(frontend.clone(), input.clone()))
         .transpose()?;
-    let mut rx_dsp = WdspRxEngine::new(&model.lock_unpoisoned())?;
+    let mut publisher = Publisher::new()?;
+    let _recorder = crate::rx_replay::Recorder::optional(publisher.history.clone())?;
+    #[cfg(test)]
+    io.continuity_ready(&publisher.history);
+    let mut audio_controls = AudioControls::default();
+    let mut workers = Workers::spawn(
+        Settings {
+            epoch: 1,
+            model: model.lock_unpoisoned().clone(),
+            receiving: false,
+            audio: false,
+            headphones: false,
+            dsp: false,
+            raw_iq: false,
+            spectrum: false,
+            audio_controls,
+        },
+        publisher.history.clone(),
+        frontend.clone(),
+        spectrum_ring.clone(),
+        match &radio {
+            Radio::Direct(radio) => Some(radio.clone()),
+            Radio::P2(_) => None,
+        },
+    )?;
     let mut runtime = production_owner::spawn(
         radio.clone(),
         frontend.clone(),
@@ -309,12 +337,18 @@ fn run_inner_with_state_store<I: RuntimeIo>(
     let mut last_status = Instant::now();
     let mut status_rx_frames = 0u64;
     let mut iq = Vec::with_capacity(8192);
-    let mut display_iq_packetizer = Some(crate::xdma_backend::DirectIqPacketizer::for_rate(
-        config.ddc0_sample_rate_khz as u32 * 1000,
-    ));
     let mut received_frames = 0u64;
     let mut received_pairs = 0u64;
-    let mut spectrum_scope = None;
+    let mut p2_sequence = P2Sequence::default();
+    let mut epoch = 1u64;
+    let mut stream_key = None;
+    let mut dsp_key = None;
+    let mut new_epoch = true;
+    let mut applied_after = None;
+    let mut pending_gap = None;
+    let mut pending_boundary = true;
+    let mut acquisition_generation = 1u64;
+    let mut rx_performance = crate::xdma_telemetry::SharedRxPerformance::default();
     let mut direct_applied = (
         initial_receive.iq_center_hz,
         initial_receive.rx_antenna,
@@ -323,8 +357,16 @@ fn run_inner_with_state_store<I: RuntimeIo>(
     loop {
         frontend.service_hardware_ptt(Instant::now());
         if io.stop_requested() && !stopping {
+            workers.invalidate();
             runtime.request_stop();
             stopping = true;
+        }
+        if !stopping {
+            if let Some(error) = workers.failure() {
+                terminal_error = Some(std::io::Error::other(error).into());
+                runtime.request_stop();
+                stopping = true;
+            }
         }
         if !admitted && runtime.ingress.startup_ready() && !stopping {
             match frontend.admit_shared_clients() {
@@ -340,54 +382,89 @@ fn run_inner_with_state_store<I: RuntimeIo>(
             let Ok(command) = commands.try_recv() else {
                 break;
             };
-            receive_control(command, &frontend, &model, &runtime.ingress, &mut rx_dsp);
+            receive_control(command, &frontend, &model, &runtime.ingress, &mut audio_controls);
         }
-        let snapshot = model.lock_unpoisoned().clone();
+        let mut snapshot = model.lock_unpoisoned().clone();
         if let Some(input) = runtime.ingress.rf_monitor.get() {
             input.configure(crate::rf_monitor::Settings::model(&snapshot));
         }
         let transmitting = snapshot.desired.tx_phase != TxPhase::Rx;
-        let spectrum_feed_active = !transmitting && frontend.media_demand().spectrum_stream_enabled;
-        let scope = (spectrum_feed_active, snapshot.desired.iq_center_hz);
-        if spectrum_scope != Some(scope) {
-            spectrum_ring.restart(u64::from(scope.1));
-            spectrum_scope = Some(scope);
-        }
-        if transmitting || !frontend.media_demand().raw_iq_stream_enabled {
-            if let Some(packetizer) = &mut display_iq_packetizer {
-                packetizer.reset();
+        let requested = (
+            snapshot.desired.iq_center_hz,
+            snapshot.desired.rx_antenna,
+            snapshot.desired.rx_attenuation_db,
+        );
+        let key = (requested, snapshot.desired.ddc0_adc, snapshot.desired.rx_ddc_index,
+            snapshot.desired.ddc0_sample_rate_khz, transmitting);
+        let processing = (snapshot.desired.mode, snapshot.desired.filter_low_hz,
+            snapshot.desired.filter_high_hz, snapshot.desired.rx_fft_size, snapshot.desired.rx_low_latency);
+        let hardware_changed = stream_key != Some(key);
+        if hardware_changed || dsp_key != Some(processing) {
+            workers.invalidate();
+            publisher.flush();
+            if stream_key.is_some() {
+                epoch = epoch.checked_add(1).expect("RX tuning epoch exhausted");
+                pending_boundary = true;
             }
+            stream_key = Some(key);
+            dsp_key = Some(processing);
+            new_epoch |= hardware_changed;
+            let mut current = model.lock_unpoisoned();
+            current.observed.ddc0_meter_dbm = None;
+            current.observed.rx_wbfm_stereo_detected = false;
+            current.observed.rx_nnr_model_slot = None;
+            snapshot.observed.rx_nnr_model_slot = None;
+            snapshot.observed.ddc0_meter_dbm = None;
+            snapshot.observed.rx_wbfm_stereo_detected = false;
         }
         frontend.set_tx_media_priority_active(transmitting);
-        #[cfg(test)]
-        let rx_transition_started = Instant::now();
         let demand = frontend.media_demand();
-        let headphones =
-            snapshot.desired.rx_headphones_available && snapshot.desired.rx_headphones_enabled;
-        let audio_needed = demand.audio_stream_enabled || headphones;
-        let receiver_needed = audio_needed || demand.iq_stream_enabled || demand.client_active;
-        rx_dsp.set_audio_output_enabled(audio_needed);
-        if transmitting || !receiver_needed {
-            rx_dsp.suspend_for_tx();
-        } else {
-            rx_dsp.resume_from_tx();
-        }
-        #[cfg(test)]
-        trace_step("rx-suspend-resume", rx_transition_started);
+        let headphones = snapshot.desired.rx_headphones_available && snapshot.desired.rx_headphones_enabled;
+        let receiving = !transmitting && !stopping;
+        workers.configure(Settings {
+            epoch,
+            model: RadioModel {
+                desired: snapshot.desired.clone(),
+                satp: Default::default(),
+                observed: Default::default(),
+            },
+            receiving,
+            audio: demand.audio_stream_enabled,
+            headphones,
+            dsp: demand.audio_stream_enabled || headphones || demand.iq_stream_enabled || demand.client_active,
+            raw_iq: demand.raw_iq_stream_enabled,
+            spectrum: demand.spectrum_stream_enabled,
+            audio_controls,
+        });
+        let stream = Stream {
+            backend,
+            receiver: snapshot.desired.rx_ddc_index,
+            generation: acquisition_generation,
+            epoch,
+            rate_hz: u32::from(snapshot.desired.ddc0_sample_rate_khz) * 1000,
+            center_hz: snapshot.desired.iq_center_hz,
+            epoch_evidence: match backend {
+                RadioBackend::P2 => EpochEvidence::P2HostCommand,
+                RadioBackend::Xdma => EpochEvidence::DirectRegisterWrite,
+            },
+        };
         let mut requires_drain = false;
-        let frames_before_receive = received_frames;
         #[cfg(test)]
         let receive_started = Instant::now();
         let receive = (|| -> Result<(), Box<dyn Error>> {
             if !io.before_receive(&mut acquisition)? {
                 return Ok(());
             }
-            rx_dsp.sync_model(&snapshot)?;
             match &mut acquisition {
                 Acquisition::P2(p2) => {
-                    if last_keepalive.elapsed() >= config.high_priority_period && !transmitting {
-                        p2.shared_receive_keepalive(&snapshot)?;
+                    if receiving && (new_epoch || last_keepalive.elapsed() >= config.high_priority_period) {
                         last_keepalive = Instant::now();
+                        if let Some(sent) = p2.shared_receive_keepalive(&snapshot)? {
+                            if new_epoch {
+                                applied_after = (epoch != 1).then_some(sent);
+                                new_epoch = false;
+                            }
+                        }
                     }
                     let received = p2.recv_outcome()?;
                     // At 192 kHz, 119-pair feedback packets arrive faster
@@ -402,17 +479,39 @@ fn run_inner_with_state_store<I: RuntimeIo>(
                             received_frames = received_frames.saturating_add(1);
                             received_pairs =
                                 received_pairs.saturating_add((frame.iq_samples.len() / 2) as u64);
-                            publish_receive(
-                                &frontend,
-                                &mut rx_dsp,
-                                &frame.iq_samples,
-                                config.ddc0_sample_rate_khz as u32 * 1000,
-                                &snapshot,
-                                None,
-                                transmitting,
-                                display_iq_packetizer.as_mut(),
-                                spectrum_feed_active.then_some(spectrum_ring.as_ref()),
-                            );
+                            let (observed, kernel) = received.observation.expect("decoded P2 input has a timestamp");
+                            let source_gap = p2_sequence.observe(frame.sequence, observed);
+                            match source_gap {
+                                Ok(gap) => {
+                                    if let Some(gap) = gap {
+                                        record_source_gap(&publisher, gap);
+                                        pending_gap = Some(gap);
+                                        if gap == Gap::P2SequenceReset {
+                                            acquisition_generation = acquisition_generation
+                                                .checked_add(1).expect("RX acquisition generation exhausted");
+                                            pending_boundary = true;
+                                        }
+                                    }
+                                    if receiving && !new_epoch
+                                        && applied_after.is_none_or(|boundary| observed > boundary)
+                                    {
+                                        publisher.push(Input {
+                                            stream: Stream { generation: acquisition_generation, ..stream },
+                                            source: Source::P2 { first: frame.sequence, last: frame.sequence },
+                                            observed,
+                                            clock: if kernel { ClockStage::P2KernelIngress } else { ClockStage::P2SocketReceive },
+                                            boundary: std::mem::take(&mut pending_boundary),
+                                            gap: pending_gap.take(),
+                                        }, &frame.iq_samples);
+                                        workers.wake();
+                                    } else {
+                                        record_excluded(&publisher, frame.iq_samples.len() / 2, receiving);
+                                    }
+                                }
+                                Err(()) => {
+                                    publisher.history.counters.p2_old_packets.fetch_add(1, Ordering::Relaxed);
+                                }
+                            }
                             model.lock_unpoisoned().apply_ddc_frame(frame);
                         }
                         Some(P2Event::HighPriorityFromSdr(packet)) => {
@@ -445,16 +544,6 @@ fn run_inner_with_state_store<I: RuntimeIo>(
                     // deliberately rejects that fault and cannot gate the RX NCO.
                     // Existing feedback preparation keeps its acquisition route.
                     if runtime.ingress.receive_control_ready() || runtime.link.preparing() {
-                        let requested = (
-                            snapshot.desired.iq_center_hz,
-                            snapshot.desired.rx_antenna,
-                            snapshot.desired.rx_attenuation_db,
-                        );
-                        if direct_applied != requested {
-                            if let Some(packetizer) = &mut display_iq_packetizer {
-                                packetizer.reset();
-                            }
-                        }
                         if direct_applied.0 != requested.0 {
                             rx.tune(requested.0)?;
                         }
@@ -465,26 +554,37 @@ fn run_inner_with_state_store<I: RuntimeIo>(
                             rx.set_rx_attenuation(requested.2)?;
                         }
                         direct_applied = requested;
+                        if new_epoch && receiving {
+                            applied_after = (epoch != 1).then(Instant::now);
+                            new_epoch = false;
+                        }
                     }
                     let outcome = rx.read_iq(&mut iq)?;
                     requires_drain = outcome.requires_drain;
+                    if outcome.source.is_some_and(|source| source.discontinuity) {
+                        let gap = Gap::DmaDiscontinuity;
+                        record_source_gap(&publisher, gap);
+                        pending_gap = Some(gap);
+                    }
                     if outcome.samples_ready {
                         received_frames = received_frames.saturating_add(1);
                         received_pairs = received_pairs.saturating_add((iq.len() / 2) as u64);
-                        publish_receive(
-                            &frontend,
-                            &mut rx_dsp,
-                            &iq,
-                            384000,
-                            &snapshot,
-                            match &radio {
-                                Radio::Direct(r) => Some(r.as_ref()),
-                                _ => None,
-                            },
-                            transmitting,
-                            display_iq_packetizer.as_mut(),
-                            spectrum_feed_active.then_some(spectrum_ring.as_ref()),
-                        );
+                        let source = outcome.source.expect("parsed XDMA IQ has a DMA observation");
+                        if receiving && !new_epoch
+                            && applied_after.is_none_or(|boundary| source.read_started > boundary)
+                        {
+                            publisher.push(Input {
+                                stream,
+                                source: Source::Dma { first_read: source.first_sequence, last_read: source.sequence },
+                                observed: source.completed_at,
+                                clock: ClockStage::DmaReadComplete,
+                                boundary: std::mem::take(&mut pending_boundary),
+                                gap: pending_gap.take(),
+                            }, &iq);
+                            workers.wake();
+                        } else {
+                            record_excluded(&publisher, iq.len() / 2, receiving);
+                        }
                     }
                     if last_health.elapsed() >= Duration::from_secs(1) {
                         // Existing owner's configured poll/arm policy is intact.
@@ -507,26 +607,30 @@ fn run_inner_with_state_store<I: RuntimeIo>(
         #[cfg(test)]
         trace_step("receive", receive_started);
         if let Err(error) = receive {
+            workers.invalidate();
             if terminal_error.is_none() {
                 terminal_error = Some(error);
             }
             runtime.request_stop();
             stopping = true;
         }
-        if received_frames != frames_before_receive && !transmitting {
-            // The shared path owns RX DSP too. Copy its measurements back to
-            // the observed model, just as the legacy RX owners do, so periodic
-            // TCI telemetry includes the S-meter rather than only IQ/audio.
-            let mut current = model.lock_unpoisoned();
-            current.observed.ddc0_meter_dbm = rx_dsp.smeter_dbm().map(|raw| {
-                crate::rx_thread::correct_smeter_dbm(
-                    raw,
-                    snapshot.desired.rx_attenuation_db,
-                    config.smeter_calibration_db,
-                )
-            });
-            current.observed.rx_wbfm_stereo_detected = rx_dsp.wbfm_stereo_detected();
-            current.observed.rx_nnr_model_slot = rx_dsp.nnr_model_slot();
+        if !requires_drain && publisher.flush_if_due() {
+            workers.wake();
+        }
+        if let Some(report) = workers.report() {
+            rx_performance = report.performance;
+            if report.epoch == epoch && receiving {
+                let meter = report.meter.map(|raw| {
+                    crate::rx_thread::correct_smeter_dbm(raw, snapshot.desired.rx_attenuation_db, config.smeter_calibration_db)
+                });
+                let mut current = model.lock_unpoisoned();
+                current.observed.ddc0_meter_dbm = meter;
+                current.observed.rx_wbfm_stereo_detected = report.stereo;
+                current.observed.rx_nnr_model_slot = report.nnr_slot;
+                snapshot.observed.ddc0_meter_dbm = meter;
+                snapshot.observed.rx_wbfm_stereo_detected = report.stereo;
+                snapshot.observed.rx_nnr_model_slot = report.nnr_slot;
+            }
         }
         if last_state.elapsed() >= Duration::from_millis(200) {
             #[cfg(test)]
@@ -535,13 +639,13 @@ fn run_inner_with_state_store<I: RuntimeIo>(
             // Repeating the entire configuration while idle starves small
             // browsers with hundreds of settings messages per second.
             if published_desired.as_ref() != Some(&snapshot.desired) {
-                frontend.publish_radio_state(&snapshot);
+                frontend.publish_radio_state_rx(&snapshot, Some(workers.media_stamp(epoch)));
                 published_desired = Some(snapshot.desired.clone());
             } else {
                 // Late clients still need the small observer capability
                 // reports, without replaying every radio setting.
                 frontend.publish_observer_capabilities();
-                frontend.publish_telemetry(&snapshot);
+                frontend.publish_telemetry_rx(&snapshot, Some(workers.media_stamp(epoch)));
             }
             #[cfg(test)]
             trace_step("publish-state", started);
@@ -567,6 +671,7 @@ fn run_inner_with_state_store<I: RuntimeIo>(
                 Acquisition::Direct(rx) => Some(rx.acquisition_study_json()),
                 Acquisition::P2(_) => None,
             };
+            let continuity_json = workers.telemetry(&publisher.history);
             for path in [ready, perf] {
                 let (phase, clean_idle) = runtime.ingress.host_readiness();
                 let observation = crate::xdma_telemetry::SharedHostObservation {
@@ -574,7 +679,8 @@ fn run_inner_with_state_store<I: RuntimeIo>(
                     clients: &clients,
                     ddc_per_second,
                     identity: acquisition_identity.as_ref(),
-                    performance: Some((rx_dsp.performance(), &tx_performance)),
+                    performance: Some((&rx_performance, &tx_performance)),
+                    continuity_json: Some(&continuity_json),
                     acquisition_json: acquisition_json.as_deref(),
                 };
                 if let Err(error) = crate::xdma_telemetry::record_shared_observed_host_status(
@@ -622,6 +728,8 @@ fn run_inner_with_state_store<I: RuntimeIo>(
         // This neither retimes samples nor changes freshness/polling limits.
         io.wait_for_input(acquisition_wait(requires_drain));
     }
+    workers.invalidate();
+    publisher.flush();
     if let Some(worker) = runtime.worker.take() {
         worker
             .join()
@@ -636,57 +744,26 @@ fn run_inner_with_state_store<I: RuntimeIo>(
     }
     Ok(())
 }
-fn publish_receive(
-    front: &TciFrontend,
-    dsp: &mut WdspRxEngine,
-    iq: &[f32],
-    rate: u32,
-    model: &RadioModel,
-    local_audio: Option<&DirectXdmaTxRadio>,
-    transmitting: bool,
-    display_packetizer: Option<&mut crate::xdma_backend::DirectIqPacketizer>,
-    spectrum_ring: Option<&crate::display_spectrum::LatestIqRing>,
-) {
-    if let Some(ring) = spectrum_ring {
-        ring.push(iq);
-    }
-    if let Some(packetizer) = display_packetizer {
-        // Same full-stream batching as Legacy Direct XDMA. Sending each tiny
-        // DMA completion through the snapshot limiter discards most samples
-        // and starves the browser FFT/3D display despite a nominal 384 kHz tag.
-        if !transmitting && front.media_demand().raw_iq_stream_enabled {
-            packetizer.push(iq, |frame| {
-                front.publish_full_rate_iq_frame(rate, frame);
-            });
-        } else {
-            packetizer.reset();
-        }
-    } else {
-        front.publish_iq_frame(rate, iq);
-    }
-    if !transmitting {
-        let audio_rate = dsp.audio_sample_rate_hz();
-        dsp.process_iq(iq, |samples| {
-            // Same best-effort codec worker as Legacy Direct XDMA. Feed the
-            // processed stereo audio independently of browser subscriptions.
-            if audio_rate == 48_000
-                && model.desired.rx_headphones_available
-                && model.desired.rx_headphones_enabled
-            {
-                if let Some(radio) = local_audio {
-                    radio.push_rx_headphone_audio(samples, model.desired.rx_volume_db);
-                }
-            }
-            front.publish_audio_frame(audio_rate, samples, model.desired.rx_volume_db);
-        });
+fn record_excluded(publisher: &Publisher, pairs: usize, receiving: bool) {
+    let counters = &publisher.history.counters;
+    let counter = if receiving { &counters.transition_excluded } else { &counters.tx_excluded };
+    counter.fetch_add(pairs as u64, Ordering::Relaxed);
+}
+
+fn record_source_gap(publisher: &Publisher, gap: Gap) {
+    let counters = &publisher.history.counters;
+    counters.source_discontinuities.fetch_add(1, Ordering::Relaxed);
+    if let Gap::P2MissingPackets(count) = gap {
+        counters.p2_missing_packets.fetch_add(u64::from(count), Ordering::Relaxed);
     }
 }
+
 fn receive_control(
     command: TciCommand,
     front: &TciFrontend,
     model: &Arc<Mutex<RadioModel>>,
     ingress: &crate::tx_thread::ps_ingress::SharedIngress,
-    dsp: &mut WdspRxEngine,
+    audio_controls: &mut AudioControls,
 ) {
     use TciCommand::*;
     let mut m = model.lock_unpoisoned();
@@ -706,7 +783,7 @@ fn receive_control(
         | SplitSessionOpen { .. }
         | SplitSessionLane { .. } => {}
         SetAudioStreaming(enabled) => {
-            dsp.reset_audio_packetizer();
+            audio_controls.reset = audio_controls.reset.wrapping_add(1);
             if enabled {
                 front.publish_audio_started(48000);
             } else {
@@ -714,11 +791,11 @@ fn receive_control(
             }
         }
         SetAudioSampleRate(_) | SetAudioChannels(_) => {
-            dsp.reset_audio_packetizer();
+            audio_controls.reset = audio_controls.reset.wrapping_add(1);
             front.publish_audio_started(48000);
         }
         SetAudioFrameSamples(samples) => {
-            dsp.set_audio_frame_float_count(samples as usize);
+            audio_controls.frame_samples = Some(samples as usize);
         }
         SetRxVolume(value) => m.desired.rx_volume_db = value.clamp(-40., 12.),
         SetTxMonitor(enabled) => {

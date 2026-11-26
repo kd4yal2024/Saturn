@@ -1282,7 +1282,7 @@ fn mixed_clients_receive_independent_lan_and_wan_audio_shapes() {
 
     let source = vec![0.25; 2_048];
     assert_eq!(
-        enqueue_rx_audio_for_clients(&clients, 48_000, &source, 48_000, 2, false, 0.0, None),
+        enqueue_rx_audio_for_clients(&clients, 48_000, &source, 48_000, 2, false, 0.0, None, None),
         0
     );
 
@@ -1971,6 +1971,38 @@ fn decode_server_wire(bytes: Vec<u8>, count: usize) -> Vec<Message> {
     let messages = (0..count).map(|_| receiver.read().unwrap()).collect();
     assert!(receiver.read().is_err(), "unexpected duplicate on wire");
     messages
+}
+
+#[cfg(feature = "managed-puresignal")]
+#[test]
+fn queued_receive_media_and_meter_expire_before_socket_admission() {
+    let stats = Arc::new(FullRateIqTransportStats::default());
+    let outbound = ClientOutbound::new_with_full_rate_iq_stats(stats.clone());
+    let mut sender = BufferedSender::new(outbound.clone());
+    let mut ws = tungstenite::WebSocket::from_raw_socket(
+        PartialWsWriter { allowance: 512 * 1024, ..Default::default() },
+        tungstenite::protocol::Role::Server,
+        Some(tci_websocket_config()),
+    );
+    let epoch = Arc::new(AtomicU64::new(1));
+    let stamp = Some(RxMediaStamp::new(epoch.clone(), 1));
+    outbound.enqueue_rx(OutboundMessage::FullRateIqFrame {
+        receiver: 0, sample_rate: 384_000, iq_samples: vec![0.25, -0.25],
+    }, stamp.clone());
+    outbound.enqueue_rx(OutboundMessage::AudioFrame {
+        receiver: 0, sample_rate: 48000, channels: 2, audio_samples: vec![0.25, -0.25], sequence: 0,
+    }, stamp.clone());
+    outbound.enqueue_rx(OutboundMessage::OpusAudioFrame {
+        receiver: 0, sample_rate: 48000, channels: 2, packet: Arc::from([0x1_u8]), sequence: 0,
+    }, stamp.clone());
+    outbound.enqueue_rx(OutboundMessage::Text("rx_smeter:0,0,-96.2;".into()), stamp);
+    epoch.store(2, Ordering::Release);
+    outbound.enqueue(OutboundMessage::SafetyText("trx:0,false;".into()));
+    while let Some(item) = outbound.next_message(true) {
+        sender.send(&mut ws, item).unwrap();
+    }
+    assert_eq!(decode_server_wire(ws.get_ref().bytes.clone(), 1), vec![Message::Text("trx:0,false;".into())]);
+    assert_eq!(stats.snapshot_and_drain_interval().drops_by_reason[IqDropReason::ExpiredRxEpoch as usize], 1);
 }
 
 #[test]
@@ -5529,7 +5561,7 @@ fn mixed_clients_apply_bridge_volume_once_to_pcm_only() {
     // Distinct L/R samples exercise the WBFM stereo transport path too.
     let source = vec![0.25, 0.5, 0.25, 0.5];
     assert_eq!(
-        enqueue_rx_audio_for_clients(&clients, 48_000, &source, 48_000, 2, false, 6.0, None),
+        enqueue_rx_audio_for_clients(&clients, 48_000, &source, 48_000, 2, false, 6.0, None, None),
         0
     );
     let clients = clients.lock_unpoisoned();
@@ -5566,7 +5598,7 @@ fn split_freedv_audio_reaches_only_the_operators_media_lane() {
     let raw = [0.75, -0.75];
     let decoded = [0.125, 0.125];
     assert_eq!(enqueue_rx_audio_for_clients(
-        &clients, 48_000, &raw, 48_000, 2, false, 0.0, Some((201, &decoded)),
+        &clients, 48_000, &raw, 48_000, 2, false, 0.0, Some((201, &decoded)), None,
     ), 0);
     let locked = clients.lock_unpoisoned();
     let samples = |id| {

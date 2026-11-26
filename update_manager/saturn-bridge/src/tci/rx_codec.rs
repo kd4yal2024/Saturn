@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use crate::sync_ext::MutexExt;
 
-use super::{ClientOutbound, OutboundMessage};
+use super::{ClientOutbound, OutboundMessage, RxMediaStamp};
 
 const RATE_HZ: u32 = 48_000;
 const FRAME_SAMPLES: usize = 960; // 20 ms
@@ -139,6 +139,7 @@ struct Queue {
     // newcomer are both satisfied without a shared flush.
     joining: Vec<(Weak<ClientOutbound>, usize)>,
     last_offer_at: Option<Instant>,
+    stamp: Option<RxMediaStamp>,
 }
 impl Queue {
     fn take_frame(
@@ -209,6 +210,7 @@ impl RxOpusIngress {
                 recipients: Vec::new(),
                 joining: Vec::new(),
                 last_offer_at: None,
+                stamp: None,
             }),
             Condvar::new(),
         ));
@@ -242,8 +244,16 @@ impl RxOpusIngress {
         })
     }
 
+    #[cfg(test)]
     pub(crate) fn offer(&self, samples: &[f32], recipients: Vec<Arc<ClientOutbound>>) -> bool {
-        if self.failed.load(Ordering::Acquire) || self.tx_priority.load(Ordering::Acquire) {
+        self.offer_rx(samples, recipients, None)
+    }
+
+    pub(crate) fn offer_rx(&self, samples: &[f32], recipients: Vec<Arc<ClientOutbound>>, stamp: Option<RxMediaStamp>) -> bool {
+        if self.failed.load(Ordering::Acquire)
+            || self.tx_priority.load(Ordering::Acquire)
+            || stamp.as_ref().is_some_and(|stamp| !stamp.current())
+        {
             return false;
         }
         let (mutex, wake) = &*self.shared;
@@ -253,7 +263,7 @@ impl RxOpusIngress {
         };
         let max_samples = MAX_QUEUED_FRAMES * self.channels as usize;
         let now = Instant::now();
-        if queue
+        if queue.stamp != stamp || queue
             .last_offer_at
             .map(|last| now.saturating_duration_since(last) > INPUT_GAP_RESET)
             .unwrap_or(false)
@@ -262,6 +272,7 @@ impl RxOpusIngress {
             self.epoch.fetch_add(1, Ordering::AcqRel);
         }
         queue.last_offer_at = Some(now);
+        queue.stamp = stamp;
         // Audience membership changes without touching `samples`: a departure
         // needs no special handling (it just stops receiving), and a join is
         // staged in `joining` rather than flushing the shared queue -- doing
@@ -380,7 +391,7 @@ fn worker_loop(
     let mut frame = Vec::with_capacity(frame_len);
     let mut recipients = Vec::new();
     loop {
-        let frame_epoch = {
+        let (frame_epoch, stamp) = {
             let (mutex, wake) = &*shared;
             let mut queue = mutex.lock_unpoisoned();
             while queue.samples.len() < frame_len {
@@ -393,9 +404,9 @@ fn worker_loop(
             // never the one that still contains the audio they were staged
             // to avoid.
             queue.take_frame(frame_len, &mut frame, &mut recipients);
-            epoch.load(Ordering::Acquire)
+            (epoch.load(Ordering::Acquire), queue.stamp.clone())
         };
-        if tx_priority.load(Ordering::Acquire) {
+        if tx_priority.load(Ordering::Acquire) || stamp.as_ref().is_some_and(|stamp| !stamp.current()) {
             continue;
         }
         let Some(packet) = encoder.encode(&frame) else {
@@ -415,13 +426,13 @@ fn worker_loop(
                 break;
             }
             if let Some(outbound) = outbound.upgrade() {
-                outbound.enqueue(OutboundMessage::OpusAudioFrame {
+                outbound.enqueue_rx(OutboundMessage::OpusAudioFrame {
                     receiver: 0,
                     sample_rate: RATE_HZ,
                     channels,
                     packet: packet.clone(),
                     sequence: 0,
-                });
+                }, stamp.clone());
             }
         }
     }
@@ -564,6 +575,7 @@ mod tests {
                     recipients: Vec::new(),
                     joining: Vec::new(),
                     last_offer_at: None,
+                    stamp: None,
                 }),
                 Condvar::new(),
             )),
@@ -800,6 +812,7 @@ mod tests {
                     recipients: Vec::new(),
                     joining: Vec::new(),
                     last_offer_at: None,
+                    stamp: None,
                 }),
                 Condvar::new(),
             )),

@@ -122,7 +122,7 @@ pub struct TciClientSnapshot {
     pub full_rate_iq_written_deliveries_total: u64,
     pub full_rate_iq_dropped_deliveries_total: u64,
     pub full_rate_iq_dropped_deliveries_per_sec: u64,
-    pub full_rate_iq_drops_by_reason: [u64; 5],
+    pub full_rate_iq_drops_by_reason: [u64; 6],
     pub full_rate_iq_last_drop_epoch_ms: u64,
     pub full_rate_iq_in_flight: u64,
     pub transport_stall_max_us: [u64; 4],
@@ -522,6 +522,11 @@ impl TciFrontend {
         self.set_tx_media_priority_active(false);
     }
 
+    #[cfg(test)]
+    pub(crate) fn writer_trial_stats(&self) -> Arc<FullRateIqTransportStats> {
+        self.full_rate_iq_stats.clone()
+    }
+
     pub fn client_snapshot(&self) -> TciClientSnapshot {
         let clients = self.clients.lock_unpoisoned();
         let full_rate_iq = self.full_rate_iq_stats.snapshot_and_drain_interval();
@@ -729,12 +734,12 @@ impl TciFrontend {
     }
 
     /// Latest-wins delivery of one row to every client in its group.
-    pub(crate) fn publish_spectrum_row(&self, row: Arc<SpectrumRow>) {
-        self.send_message(OutboundMessage::SpectrumRow {
+    pub(crate) fn publish_spectrum_row(&self, row: Arc<SpectrumRow>, stamp: Option<RxMediaStamp>) {
+        self.send_rx_message(OutboundMessage::SpectrumRow {
             row,
             sequence: 0,
             credit_blocked: false,
-        });
+        }, stamp);
     }
 
     pub(crate) fn publish_observer_capabilities(&self) {
@@ -788,6 +793,10 @@ impl TciFrontend {
     }
 
     pub fn publish_radio_state(&self, model: &RadioModel) {
+        self.publish_radio_state_rx(model, None);
+    }
+
+    pub(crate) fn publish_radio_state_rx(&self, model: &RadioModel, stamp: Option<RxMediaStamp>) {
         self.update_digital_rx_context(model);
         self.publish_observer_capabilities();
         self.send_text(format!("vfo:0,0,{};", model.desired.vfo_a_hz));
@@ -864,10 +873,10 @@ impl TciFrontend {
             "rx_wbfm_deemphasis:0,{};",
             model.desired.rx_wbfm_deemphasis
         ));
-        self.send_text(format!(
+        self.send_rx_message(OutboundMessage::Text(format!(
             "rx_wbfm_stereo:0,{};",
             model.observed.rx_wbfm_stereo_detected
-        ));
+        )), stamp.clone());
         self.send_text(format!(
             "rx_filter_band:0,{},{};",
             model.desired.filter_low_hz, model.desired.filter_high_hz
@@ -1077,7 +1086,7 @@ impl TciFrontend {
             model.desired.tx_low_latency
         ));
         self.send_text("tune:0,false;".to_string());
-        self.publish_telemetry(model);
+        self.publish_telemetry_rx(model, stamp);
     }
 
     fn pa_calibration_messages(model: &RadioModel) -> [String; 2] {
@@ -1219,21 +1228,26 @@ impl TciFrontend {
     }
 
     pub fn publish_telemetry(&self, model: &RadioModel) {
+        self.publish_telemetry_rx(model, None);
+    }
+
+    pub(crate) fn publish_telemetry_rx(&self, model: &RadioModel, stamp: Option<RxMediaStamp>) {
+        let rx_text = |text| self.send_rx_message(OutboundMessage::Text(text), stamp.clone());
         self.send_text(format!(
             "rx_nr_effective:0,{};",
             crate::wdsp::effective_noise_reduction(model.desired.rx_noise_reduction_mode)
         ));
-        self.send_text(format!(
+        rx_text(format!(
             "rx_nnr_model:0,{};",
             model.observed.rx_nnr_model_slot.unwrap_or(-1)
         ));
-        self.send_text(format!(
+        rx_text(format!(
             "rx_wbfm_stereo:0,{};",
             model.observed.rx_wbfm_stereo_detected
         ));
         if let Some(meter_dbm) = model.observed.ddc0_meter_dbm {
-            self.send_text(format!("rx_smeter:0,0,{meter_dbm:.1};"));
-            self.send_text(format!("rx_channel_sensors:0,0,{meter_dbm:.1};"));
+            rx_text(format!("rx_smeter:0,0,{meter_dbm:.1};"));
+            rx_text(format!("rx_channel_sensors:0,0,{meter_dbm:.1};"));
         }
         if let Some(packet) = model.observed.high_priority.as_ref() {
             let fwd_watts =
@@ -1434,15 +1448,19 @@ impl TciFrontend {
     /// the desired display cadence. Direct-XDMA uses this path so the generic
     /// snapshot rate limiter cannot discard most of a full-rate IQ stream.
     pub fn publish_full_rate_iq_frame(&self, sample_rate_hz: u32, iq_samples: &[f32]) -> bool {
+        self.publish_rx_full_rate_iq_frame(sample_rate_hz, iq_samples, None)
+    }
+
+    pub(crate) fn publish_rx_full_rate_iq_frame(&self, sample_rate_hz: u32, iq_samples: &[f32], stamp: Option<RxMediaStamp>) -> bool {
         if !self.is_iq_stream_enabled() {
             return false;
         }
 
-        self.send_message(OutboundMessage::FullRateIqFrame {
+        self.send_rx_message(OutboundMessage::FullRateIqFrame {
             receiver: 0,
             sample_rate: sample_rate_hz,
             iq_samples: iq_samples.to_vec(),
-        }) != 0
+        }, stamp) != 0
     }
 
     pub fn publish_tx_iq_frame(&self, sample_rate_hz: u32, iq_samples: &[f32]) {
@@ -1496,6 +1514,13 @@ impl TciFrontend {
     }
 
     pub fn publish_audio_frame(&self, sample_rate_hz: u32, audio_samples: &[f32], volume_db: f64) {
+        self.publish_rx_audio_frame(sample_rate_hz, audio_samples, volume_db, None);
+    }
+
+    pub(crate) fn publish_rx_audio_frame(&self, sample_rate_hz: u32, audio_samples: &[f32], volume_db: f64, stamp: Option<RxMediaStamp>) {
+        if stamp.as_ref().is_some_and(|stamp| !stamp.current()) {
+            return;
+        }
         #[cfg(feature = "offline-puresignal-owner-adapters")]
         if !self.tx_media_priority_active() {
             if let Some(ingress) = self.digital_ingress.get() {
@@ -1517,6 +1542,7 @@ impl TciFrontend {
                 priority,
                 volume_db,
                 digital,
+                stamp.clone(),
             );
             self.drop_count.fetch_add(drops, Ordering::Relaxed);
         };
@@ -1613,6 +1639,13 @@ impl TciFrontend {
     }
 
     fn send_message(&self, message: OutboundMessage) -> usize {
+        self.send_rx_message(message, None)
+    }
+
+    fn send_rx_message(&self, message: OutboundMessage, stamp: Option<RxMediaStamp>) -> usize {
+        if stamp.as_ref().is_some_and(|stamp| !stamp.current()) {
+            return 0;
+        }
         let tx_media_priority_active = self.tx_media_priority_active();
         let outbounds: Vec<_> = self
             .clients
@@ -1637,7 +1670,7 @@ impl TciFrontend {
                     .expect("outbound message is available")
                     .clone()
             };
-            let drops = outbound.enqueue(queued);
+            let drops = outbound.enqueue_rx(queued, stamp.clone());
             self.drop_count.fetch_add(drops, Ordering::Relaxed);
         }
         recipients
@@ -1662,6 +1695,7 @@ fn enqueue_rx_audio_for_clients(
     tx_media_priority_active: bool,
     volume_db: f64,
     digital: Option<(u64, &[f32])>,
+    stamp: Option<RxMediaStamp>,
 ) -> u64 {
     let opus = RxOpusTransport::current();
     let targets = {
@@ -1747,7 +1781,7 @@ fn enqueue_rx_audio_for_clients(
                     sequence: 0,
                 }
             });
-        drops = drops.saturating_add(outbound.enqueue(message.clone()));
+        drops = drops.saturating_add(outbound.enqueue_rx(message.clone(), stamp.clone()));
     }
     for (stream, channel_groups) in opus_recipients.into_iter().enumerate() {
         for (index, recipients) in channel_groups.into_iter().enumerate() {
@@ -1763,7 +1797,7 @@ fn enqueue_rx_audio_for_clients(
             );
             if !transport
                 .and_then(|transport| transport.profile(channels))
-                .map(|profile| profile.offer(&samples, recipients))
+                .map(|profile| profile.offer_rx(&samples, recipients, stamp.clone()))
                 .unwrap_or(false)
             {
                 drops = drops.saturating_add(count);

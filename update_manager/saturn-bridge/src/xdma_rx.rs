@@ -672,7 +672,6 @@ struct FilledRxBuffer {
     len: usize,
     sequence: u64,
     completed_at: Instant,
-    #[cfg(feature = "managed-puresignal")]
     observed_at: Instant,
     #[cfg(feature = "managed-puresignal")]
     feedback_scope: Option<crate::tx_thread::feedback_owner::Scope>,
@@ -873,7 +872,6 @@ fn run_operational_reader(
             len: read,
             sequence,
             completed_at,
-            #[cfg(feature = "managed-puresignal")]
             observed_at: read_started,
             #[cfg(feature = "managed-puresignal")]
             feedback_scope,
@@ -1286,6 +1284,7 @@ pub(crate) struct OperationalRxSession {
     fifo_monitor_threshold_words: u32,
     fifo_policy: FifoStatusPolicy,
     last_dma_sequence: Option<u64>,
+    pending_source: Option<(u64, Instant)>,
     frequency_hz: u32,
     rx_antenna: u8,
     rx_attenuation_db: u8,
@@ -1300,6 +1299,16 @@ pub(crate) struct OperationalRxRead {
     pub(crate) samples_ready: bool,
     pub(crate) sample_pairs: u64,
     pub(crate) requires_drain: bool,
+    pub(crate) source: Option<OperationalRxSource>,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct OperationalRxSource {
+    pub(crate) first_sequence: u64,
+    pub(crate) sequence: u64,
+    pub(crate) read_started: Instant,
+    pub(crate) completed_at: Instant,
+    pub(crate) discontinuity: bool,
 }
 
 impl OperationalRxSession {
@@ -1375,6 +1384,7 @@ impl OperationalRxSession {
             fifo_monitor_threshold_words: 0,
             fifo_policy,
             last_dma_sequence: None,
+            pending_source: None,
             frequency_hz,
             rx_antenna: rx_antenna.clamp(1, 3),
             rx_attenuation_db: rx_attenuation_db.min(31),
@@ -1658,6 +1668,7 @@ impl OperationalRxSession {
                 samples_ready: false,
                 sample_pairs: 0,
                 requires_drain: false,
+                source: None,
             });
         };
         self.parser
@@ -1682,8 +1693,16 @@ impl OperationalRxSession {
         );
         if discontinuity {
             self.parser.mark_host_discontinuity();
+            self.pending_source = None;
         }
         self.last_dma_sequence = Some(filled.sequence);
+        let mut source = OperationalRxSource {
+            first_sequence: filled.sequence,
+            sequence: filled.sequence,
+            read_started: filled.observed_at,
+            completed_at: filled.completed_at,
+            discontinuity: discontinuity || filled.host_loss_before,
+        };
         let samples_before = self.parser.stats.samples;
         let parse_started = Instant::now();
         #[cfg(feature = "managed-puresignal")]
@@ -1694,6 +1713,7 @@ impl OperationalRxSession {
                     samples_ready: false,
                     sample_pairs: 0,
                     requires_drain: self.pool.ready_len() != 0,
+                    source: Some(source),
                 });
             }
             let requested = managed
@@ -1708,6 +1728,7 @@ impl OperationalRxSession {
                         samples_ready: false,
                         sample_pairs: 0,
                         requires_drain: self.pool.ready_len() != 0,
+                    source: Some(source),
                     });
                 }
                 let scope = stream.scope();
@@ -1742,15 +1763,23 @@ impl OperationalRxSession {
                         samples_ready: false,
                         sample_pairs: 0,
                         requires_drain: self.pool.ready_len() != 0,
+                    source: Some(source),
                     });
                 }
                 return Ok(OperationalRxRead {
                     samples_ready: samples != 0,
                     sample_pairs: samples,
                     requires_drain: self.pool.ready_len() != 0,
+                    source: Some(source),
                 });
             }
         }
+        let pending_source = if self.parser.pending.is_empty() { None } else { self.pending_source };
+        if let Some((sequence, started)) = pending_source {
+            source.first_sequence = sequence;
+            source.read_started = started;
+        }
+        let resyncs_before = self.parser.stats.header_resyncs;
         let parse_result = if let Some(output) = iq_samples.as_deref_mut() {
             self.parser.feed(filled.buffer.as_slice(filled.len), output)
         } else {
@@ -1760,12 +1789,21 @@ impl OperationalRxSession {
             .stats
             .parser_latency
             .record(parse_started.elapsed());
+        self.pending_source = if self.parser.pending.is_empty() {
+            None
+        } else if self.parser.pending.len() > filled.len {
+            pending_source
+        } else {
+            Some((filled.sequence, filled.observed_at))
+        };
+        source.discontinuity |= self.parser.stats.header_resyncs != resyncs_before;
         self.pool.recycle(filled.buffer);
         parse_result?;
         Ok(OperationalRxRead {
             samples_ready: self.parser.stats.samples != samples_before,
             sample_pairs: self.parser.stats.samples.saturating_sub(samples_before),
             requires_drain: self.pool.ready_len() != 0,
+                    source: Some(source),
         })
     }
 
@@ -2758,7 +2796,6 @@ assert 'rf_safe' not in x
             len: 4096,
             sequence: 0,
             completed_at: Instant::now(),
-            #[cfg(feature = "managed-puresignal")]
             observed_at: Instant::now(),
             #[cfg(feature = "managed-puresignal")]
             feedback_scope: None,
@@ -2772,7 +2809,6 @@ assert 'rf_safe' not in x
             len: 8192,
             sequence: 1,
             completed_at: Instant::now(),
-            #[cfg(feature = "managed-puresignal")]
             observed_at: Instant::now(),
             #[cfg(feature = "managed-puresignal")]
             feedback_scope: None,
@@ -2787,7 +2823,6 @@ assert 'rf_safe' not in x
             len: 16_384,
             sequence: 2,
             completed_at: Instant::now(),
-            #[cfg(feature = "managed-puresignal")]
             observed_at: Instant::now(),
             #[cfg(feature = "managed-puresignal")]
             feedback_scope: None,

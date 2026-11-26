@@ -17,7 +17,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use crate::sync_ext::MutexExt;
-use crate::tci::TciFrontend;
+use crate::tci::{RxMediaStamp, TciFrontend};
 use crate::xdma_telemetry::LatencyHistogram;
 
 pub(crate) const SPECTRUM_MIN_FFT_SIZE: u32 = 256;
@@ -99,6 +99,7 @@ pub(crate) struct LatestIqRing {
     head: AtomicU64,
     valid_from: AtomicU64,
     center_hz: AtomicU64,
+    rx_stamp: Mutex<Option<RxMediaStamp>>,
 }
 
 impl LatestIqRing {
@@ -110,6 +111,7 @@ impl LatestIqRing {
             head: AtomicU64::new(0),
             valid_from: AtomicU64::new(0),
             center_hz: AtomicU64::new(center_hz),
+            rx_stamp: Mutex::new(None),
         }
     }
 
@@ -133,6 +135,21 @@ impl LatestIqRing {
         self.center_hz.store(center_hz, Ordering::Release);
         self.valid_from
             .store(self.head.load(Ordering::Relaxed), Ordering::Release);
+    }
+
+    #[cfg(feature = "managed-puresignal")]
+    pub(crate) fn restart_rx(&self, center_hz: u64, stamp: RxMediaStamp) {
+        let mut current = self.rx_stamp.lock_unpoisoned();
+        self.restart(center_hz);
+        *current = Some(stamp);
+    }
+
+    fn snapshot_rx(&self, pairs: usize, out: &mut Vec<f32>) -> Option<(u64, Option<RxMediaStamp>)> {
+        let stamp = self.rx_stamp.lock_unpoisoned();
+        if stamp.as_ref().is_some_and(|stamp| !stamp.current()) {
+            return None;
+        }
+        Some((self.snapshot(pairs, out)?, stamp.clone()))
     }
 
     /// Reader only. Copies the newest `pairs` contiguous pairs into `out` and
@@ -235,8 +252,8 @@ fn run_worker(
                 // Skip missed deadlines instead of bursting to catch up.
                 *due = next_spectrum_deadline(*due, interval, now);
                 let captured_at = Instant::now();
-                match ring.snapshot(fft_size as usize, &mut iq) {
-                    Some(center_hz) => {
+                match ring.snapshot_rx(fft_size as usize, &mut iq) {
+                    Some((center_hz, stamp)) => {
                         let fft = transforms
                             .entry(fft_size)
                             .or_insert_with(|| SpectrumFft::new(fft_size as usize));
@@ -261,7 +278,7 @@ fn run_worker(
                                 as u32,
                             server_ms: captured_at.duration_since(epoch).as_millis() as u32,
                             codes,
-                        }));
+                        }), stamp);
                     }
                     None => {
                         stats.captures_skipped.fetch_add(1, Ordering::Relaxed);
