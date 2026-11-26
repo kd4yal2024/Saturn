@@ -285,5 +285,41 @@ int main(void)
 """)
 
 
+    def test_descriptor_length_contract(self):
+        allocate = function("libxdma.c", "xdma_request_alloc")
+        init = function("libxdma.c", "xdma_init_request")
+        source = (DRIVER / "libxdma.c").read_text()
+        self.assertIn("module_param_cb(desc_blen_max, &desc_blen_ops, &desc_blen_max, 0444)", source)
+        self.assertEqual(init.count("desc_blen_max"), 1)
+        self.assertIn("struct_size", allocate)
+        self.assertLess(init.index("check_add_overflow(count"), init.index("xdma_request_alloc(count)"))
+
+    def test_descriptor_length_boundaries(self):
+        check = function("libxdma.c", "desc_blen_validate")
+        count = function("libxdma.c", "transfer_desc_count")
+        native(r"""
+#include <assert.h>
+#include <errno.h>
+#include <limits.h>
+#define XDMA_DESC_BLEN_MAX ((1U << 28) - 1)
+""" + check + "\n" + count + r"""
+int main(void)
+{
+    unsigned int limit = XDMA_DESC_BLEN_MAX;
+    assert(desc_blen_validate(0) == -EINVAL);
+    assert(desc_blen_validate(1) == 0);
+    assert(desc_blen_validate(limit) == 0);
+    assert(desc_blen_validate(limit + 1) == -EINVAL);
+    assert(desc_blen_validate(UINT_MAX) == -EINVAL);
+    assert(transfer_desc_count(0, limit) == 0);
+    assert(transfer_desc_count(limit, limit) == 1);
+    assert(transfer_desc_count(limit + 1, limit) == 2);
+    assert(transfer_desc_count(UINT_MAX, limit) == 17);
+    assert(transfer_desc_count(UINT_MAX, 1) == UINT_MAX);
+    return 0;
+}
+""")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

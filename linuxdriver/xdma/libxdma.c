@@ -29,6 +29,7 @@
 #include <linux/sched.h>
 #include <uapi/linux/sched/types.h>
 #include <linux/vmalloc.h>
+#include <linux/overflow.h>
 
 #include "libxdma.h"
 #include "libxdma_api.h"
@@ -70,9 +71,36 @@ MODULE_PARM_DESC(
 	"Set 0 to disable credit feature, default is 1 ( credit control enabled)");
 
 unsigned int desc_blen_max = XDMA_DESC_BLEN_MAX;
-module_param(desc_blen_max, uint, 0644);
+
+static int desc_blen_validate(unsigned int value)
+{
+	return value && value <= XDMA_DESC_BLEN_MAX ? 0 : -EINVAL;
+}
+
+static int desc_blen_set(const char *value, const struct kernel_param *param)
+{
+	unsigned int limit;
+	int rv;
+
+	rv = kstrtouint(value, 0, &limit);
+	if (rv)
+		return rv;
+	rv = desc_blen_validate(limit);
+	if (rv)
+		return rv;
+
+	*(unsigned int *)param->arg = limit;
+	return 0;
+}
+
+static const struct kernel_param_ops desc_blen_ops = {
+	.set = desc_blen_set,
+	.get = param_get_uint,
+};
+
+module_param_cb(desc_blen_max, &desc_blen_ops, &desc_blen_max, 0444);
 MODULE_PARM_DESC(desc_blen_max,
-		 "per descriptor max. buffer length, default is (1 << 28) - 1");
+		 "Load-time descriptor length limit (1..268435455 bytes)");
 
 #define XDMA_PERF_NUM_DESC 128
 
@@ -3228,85 +3256,64 @@ static void xdma_request_cb_dump(struct xdma_request_cb *req)
 
 static void xdma_request_free(struct xdma_request_cb *req)
 {
-	if (((unsigned long)req) >= VMALLOC_START &&
-	    ((unsigned long)req) < VMALLOC_END)
-		vfree(req);
-	else
-		kfree(req);
+	kvfree(req);
 }
 
-static struct xdma_request_cb *xdma_request_alloc(unsigned int sdesc_nr)
+static struct xdma_request_cb *xdma_request_alloc(unsigned int count)
 {
 	struct xdma_request_cb *req;
-	unsigned int size = sizeof(struct xdma_request_cb) +
-			    sdesc_nr * sizeof(struct sw_desc);
 
-	req = kzalloc(size, GFP_KERNEL);
-	if (!req) {
-		req = vmalloc(size);
-		if (req)
-			memset(req, 0, size);
-	}
-	if (!req) {
-		pr_info("OOM, %u sw_desc, %u.\n", sdesc_nr, size);
-		return NULL;
-	}
+	return kvzalloc(struct_size(req, sdesc, count), GFP_KERNEL);
+}
 
-	return req;
+static unsigned int transfer_desc_count(unsigned int len, unsigned int limit)
+{
+	return len / limit + (len % limit != 0);
 }
 
 static struct xdma_request_cb *xdma_init_request(struct sg_table *sgt,
 						 u64 ep_addr)
 {
+	const unsigned int limit = desc_blen_max;
 	struct xdma_request_cb *req;
-	struct scatterlist *sg = sgt->sgl;
-	int max = sgt->nents;
-	int extra = 0;
-	int i, j = 0;
+	struct scatterlist *sg;
+	unsigned int count = 0;
+	unsigned int total = 0;
+	unsigned int i, j = 0;
 
-	for (i = 0; i < max; i++, sg = sg_next(sg)) {
+	for_each_sg(sgt->sgl, sg, sgt->nents, i) {
 		unsigned int len = sg_dma_len(sg);
+		unsigned int descriptors = len <= limit ? !!len :
+					   transfer_desc_count(len, limit);
 
-		if (unlikely(len > desc_blen_max))
-			extra += (len + desc_blen_max - 1) / desc_blen_max;
+		if (check_add_overflow(count, descriptors, &count) ||
+		    check_add_overflow(total, len, &total))
+			return NULL;
 	}
 
-	dbg_tfr("ep 0x%llx, desc %u+%u.\n", ep_addr, max, extra);
-
-	max += extra;
-	req = xdma_request_alloc(max);
+	req = xdma_request_alloc(count);
 	if (!req)
 		return NULL;
 
 	req->sgt = sgt;
 	req->ep_addr = ep_addr;
+	req->total_len = total;
 
-	for (i = 0, sg = sgt->sgl; i < sgt->nents; i++, sg = sg_next(sg)) {
-		unsigned int tlen = sg_dma_len(sg);
+	for_each_sg(sgt->sgl, sg, sgt->nents, i) {
+		unsigned int len = sg_dma_len(sg);
 		dma_addr_t addr = sg_dma_address(sg);
 
-		req->total_len += tlen;
-		while (tlen) {
+		while (len) {
+			unsigned int chunk = min(len, limit);
+
 			req->sdesc[j].addr = addr;
-			if (tlen > desc_blen_max) {
-				req->sdesc[j].len = desc_blen_max;
-				addr += desc_blen_max;
-				tlen -= desc_blen_max;
-			} else {
-				req->sdesc[j].len = tlen;
-				tlen = 0;
-			}
+			req->sdesc[j].len = chunk;
 			j++;
+			addr += chunk;
+			len -= chunk;
 		}
 	}
-
-	if (j > max) {
-		pr_err("Cannot transfer more than supported length %d\n",
-		       desc_blen_max);
-		xdma_request_free(req);
-		return NULL;
-	}
-	req->sw_desc_cnt = j;
+	req->sw_desc_cnt = count;
 #ifdef __LIBXDMA_DEBUG__
 	xdma_request_cb_dump(req);
 #endif
