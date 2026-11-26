@@ -474,5 +474,35 @@ int main(void)
 """)
 
 
+    def test_performance_counter_vectors(self):
+        counter = function("libxdma.c", "build_u64")
+        native(r"""
+#include <assert.h>
+#include <stdint.h>
+typedef uint32_t u32;
+typedef uint64_t u64;
+""" + counter + r"""
+int main(void)
+{
+    assert(build_u64(0, 0) == 0);
+    assert(build_u64(0x10000000, 0) == UINT64_C(0x1000000000000000));
+    assert(build_u64(0x80000000, 0x98765432) == UINT64_C(0x8000000098765432));
+    assert(build_u64(UINT32_MAX, UINT32_MAX) == UINT64_MAX);
+    return 0;
+}
+""")
+
+    def test_bar_unwind_and_dma_masks(self):
+        bars = function("libxdma.c", "map_bars")
+        self.assertRegex(bars, r'pr_err\("Failed to identify bars\\n"\);\n\s*goto fail;')
+        masks = function("libxdma.c", "set_dma_mask")
+        self.assertIn("dma_set_mask_and_coherent(&pdev->dev, DMA_BIT_MASK(64))", masks)
+        self.assertIn("dma_set_mask_and_coherent(&pdev->dev, DMA_BIT_MASK(32))", masks)
+
+    def test_no_unused_shared_irq_counter(self):
+        self.assertNotIn("irq_count++", (DRIVER / "libxdma.c").read_text())
+        self.assertNotRegex((DRIVER / "libxdma.h").read_text(), r"int irq_count;")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

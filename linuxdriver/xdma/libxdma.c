@@ -253,9 +253,9 @@ static inline u32 build_u32(u32 hi, u32 lo)
 	return ((hi & 0xFFFFUL) << 16) | (lo & 0xFFFFUL);
 }
 
-static inline u64 build_u64(u64 hi, u64 lo)
+static inline u64 build_u64(u32 hi, u32 lo)
 {
-	return ((hi & 0xFFFFFFFULL) << 32) | (lo & 0xFFFFFFFFULL);
+	return ((u64)hi << 32) | lo;
 }
 
 static void check_nonzero_interrupt_status(struct xdma_dev *xdev)
@@ -1595,7 +1595,6 @@ static irqreturn_t xdma_isr(int irq, void *dev_id)
 		}
 	}
 
-	xdev->irq_count++;
 	return IRQ_HANDLED;
 }
 
@@ -1660,11 +1659,6 @@ static irqreturn_t xdma_channel_irq(int irq, void *dev_id)
 	record_engine_completion_irq(engine);
 	schedule_engine_service(engine);
 
-	/*
-	 * need to protect access here if multiple MSI-X are used for
-	 * user interrupts
-	 */
-	xdev->irq_count++;
 	return IRQ_HANDLED;
 }
 
@@ -1894,7 +1888,7 @@ static int map_bars(struct xdma_dev *xdev, struct pci_dev *dev)
 	rv = identify_bars(xdev, bar_id_list, bar_id_idx, config_bar_pos);
 	if (rv < 0) {
 		pr_err("Failed to identify bars\n");
-		return rv;
+		goto fail;
 	}
 
 	/* successfully mapped all required BAR regions */
@@ -4141,33 +4135,14 @@ static int request_regions(struct xdma_dev *xdev, struct pci_dev *pdev)
 
 static int set_dma_mask(struct pci_dev *pdev)
 {
-	if (!pdev) {
-		pr_err("Invalid pdev\n");
-		return -EINVAL;
-	}
+	if (!dma_set_mask_and_coherent(&pdev->dev, DMA_BIT_MASK(64)))
+		return 0;
 
-	dbg_init("sizeof(dma_addr_t) == %ld\n", sizeof(dma_addr_t));
-	/* 64-bit addressing capability for XDMA? */
-	if (!dma_set_mask(&pdev->dev, DMA_BIT_MASK(64))) {
-		/* query for DMA transfer */
-		/* @see Documentation/DMA-mapping.txt */
-		dbg_init("dma_set_mask()\n");
-		/* use 64-bit DMA */
-		dbg_init("Using a 64-bit DMA mask.\n");
-		/* use 32-bit DMA for descriptors */
-		dma_set_coherent_mask(&pdev->dev, DMA_BIT_MASK(64));
-		/* use 64-bit DMA, 32-bit for consistent */
-	} else if (!dma_set_mask(&pdev->dev, DMA_BIT_MASK(32))) {
-		dbg_init("Could not set 64-bit DMA mask.\n");
-		dma_set_coherent_mask(&pdev->dev, DMA_BIT_MASK(32));
-		/* use 32-bit DMA */
-		dbg_init("Using a 32-bit DMA mask.\n");
-	} else {
-		dbg_init("No suitable DMA possible.\n");
-		return -EINVAL;
-	}
+	if (!dma_set_mask_and_coherent(&pdev->dev, DMA_BIT_MASK(32)))
+		return 0;
 
-	return 0;
+	pr_err("%s: no usable DMA address mask\n", dev_name(&pdev->dev));
+	return -EINVAL;
 }
 
 static int get_engine_channel_id(struct engine_regs *regs)
