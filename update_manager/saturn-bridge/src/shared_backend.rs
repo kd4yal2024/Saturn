@@ -487,16 +487,22 @@ fn run_inner_with_state_store<I: RuntimeIo>(
                                         record_source_gap(&publisher, gap);
                                         pending_gap = Some(gap);
                                         if gap == Gap::P2SequenceReset {
+                                            workers.invalidate();
+                                            publisher.flush();
+                                            epoch = epoch.checked_add(1).expect("RX tuning epoch exhausted");
                                             acquisition_generation = acquisition_generation
                                                 .checked_add(1).expect("RX acquisition generation exhausted");
                                             pending_boundary = true;
+                                            snapshot.observed.ddc0_meter_dbm = None;
+                                            snapshot.observed.rx_nnr_model_slot = None;
+                                            snapshot.observed.rx_wbfm_stereo_detected = false;
                                         }
                                     }
                                     if receiving && !new_epoch
                                         && applied_after.is_none_or(|boundary| observed > boundary)
                                     {
                                         publisher.push(Input {
-                                            stream: Stream { generation: acquisition_generation, ..stream },
+                                            stream: Stream { generation: acquisition_generation, epoch, ..stream },
                                             source: Source::P2 { first: frame.sequence, last: frame.sequence },
                                             observed,
                                             clock: if kernel { ClockStage::P2KernelIngress } else { ClockStage::P2SocketReceive },
