@@ -66,7 +66,10 @@ static void async_io_handler(unsigned long  cb_hndl, int err)
 	struct xdma_io_cb *cb = (struct xdma_io_cb *)cb_hndl;
 	struct cdev_async_io *caio = (struct cdev_async_io *)cb->private;
 	ssize_t numbytes = 0;
-	ssize_t res, res2;
+	ssize_t res;
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 16, 0)
+	ssize_t res2;
+#endif
 	int rv;
 	bool complete = false;
 
@@ -105,7 +108,9 @@ static void async_io_handler(unsigned long  cb_hndl, int err)
 
 	if (caio->cmpl_cnt == caio->req_cnt) {
 		res = caio->res;
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 16, 0)
 		res2 = caio->res2;
+#endif
 		complete = true;
 	}
 	spin_unlock(&caio->lock);
@@ -847,7 +852,6 @@ static long char_sgdma_ioctl(struct file *file, unsigned int cmd,
 		unsigned long arg)
 {
 	struct xdma_cdev *xcdev = (struct xdma_cdev *)file->private_data;
-	struct xdma_dev *xdev;
 	struct xdma_engine *engine;
 
 	int rv = 0;
@@ -856,7 +860,6 @@ static long char_sgdma_ioctl(struct file *file, unsigned int cmd,
 	if (rv < 0)
 		return rv;
 
-	xdev = xcdev->xdev;
 	engine = xcdev->engine;
 
 	switch (cmd) {
