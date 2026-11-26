@@ -537,5 +537,15 @@ int main(void)
         self.assertNotRegex((DRIVER / "libxdma.h").read_text(), r"int irq_count;")
 
 
+    def test_mapped_bar_limits(self):
+        ctrl = function("cdev_ctrl.c", "ctrl_bar_range_valid")
+        mmap = function("cdev_ctrl.c", "bridge_mmap")
+        bars = function("libxdma.c", "map_bars")
+        self.assertIn("min_t(resource_size_t, INT_MAX", ctrl)
+        self.assertLess(mmap.index("vma->vm_pgoff >"), mmap.index("vma->vm_pgoff <<"))
+        self.assertLess(mmap.index("check_add_overflow"), mmap.index("io_remap_pfn_range"))
+        self.assertIn("rv < XDMA_BAR_SIZE || !is_config_bar", bars)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

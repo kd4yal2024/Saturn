@@ -1832,19 +1832,13 @@ static int map_bars(struct xdma_dev *xdev, struct pci_dev *dev)
 
 #ifdef XDMA_CONFIG_BAR_NUM
 	rv = map_single_bar(xdev, dev, XDMA_CONFIG_BAR_NUM);
-	if (rv <= 0) {
-		pr_info("%s, map config bar %d failed, %d.\n",
-			dev_name(&dev->dev), XDMA_CONFIG_BAR_NUM, rv);
-		return -EINVAL;
-	}
-
-	if (is_config_bar(xdev, XDMA_CONFIG_BAR_NUM) == 0) {
-		pr_info("%s, unable to identify config bar %d.\n",
+	if (rv < XDMA_BAR_SIZE || !is_config_bar(xdev, XDMA_CONFIG_BAR_NUM)) {
+		pr_info("%s, unable to map XDMA config BAR %d.\n",
 			dev_name(&dev->dev), XDMA_CONFIG_BAR_NUM);
-		return -EINVAL;
+		rv = -EINVAL;
+		goto fail;
 	}
 	xdev->config_bar_idx = XDMA_CONFIG_BAR_NUM;
-
 	return 0;
 #else
 	int i;
@@ -1894,11 +1888,11 @@ static int map_bars(struct xdma_dev *xdev, struct pci_dev *dev)
 	/* successfully mapped all required BAR regions */
 	return 0;
 
+#endif
 fail:
 	/* unwind; unmap any BARs that we did map */
 	unmap_bars(xdev, dev);
 	return rv;
-#endif
 }
 
 /*

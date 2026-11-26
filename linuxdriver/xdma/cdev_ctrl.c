@@ -20,6 +20,7 @@
 #define pr_fmt(fmt)     KBUILD_MODNAME ":%s: " fmt, __func__
 
 #include <linux/ioctl.h>
+#include <linux/overflow.h>
 #include "version.h"
 #include "xdma_cdev.h"
 #include "cdev_ctrl.h"
@@ -42,7 +43,9 @@ static bool ctrl_bar_range_valid(struct xdma_dev *xdev,
 			!xdev->bar[xcdev->bar])
 		return false;
 
-	bar_len = pci_resource_len(xdev->pdev, xcdev->bar);
+	/* map_single_bar() caps the kernel MMIO mapping at INT_MAX bytes. */
+	bar_len = min_t(resource_size_t, INT_MAX,
+			pci_resource_len(xdev->pdev, xcdev->bar));
 	if (!bar_len || len > bar_len)
 		return false;
 
@@ -222,10 +225,8 @@ int bridge_mmap(struct file *file, struct vm_area_struct *vma)
 {
 	struct xdma_dev *xdev;
 	struct xdma_cdev *xcdev = (struct xdma_cdev *)file->private_data;
-	uint64_t off;				// LVB 21/2/2021: must be 64 bit
-	uint64_t phys;				// LVB 21/2/2021: must be 64 bit
-	uint64_t vsize;				// LVB 21/2/2021: must be 64 bit
-	uint64_t psize;				// LVB 21/2/2021: must be 64 bit
+	u64 off, phys;
+	unsigned long vsize = vma->vm_end - vma->vm_start;
 	resource_size_t bar_len;
 	int rv;
 
@@ -234,30 +235,31 @@ int bridge_mmap(struct file *file, struct vm_area_struct *vma)
 		return rv;
 	xdev = xcdev->xdev;
 
-	off = (uint64_t)vma->vm_pgoff << PAGE_SHIFT;
-	vsize = vma->vm_end - vma->vm_start;
-	bar_len = pci_resource_len(xdev->pdev, xcdev->bar);
-	if (!bar_len || off >= bar_len || vsize > bar_len - off)
+	if (xcdev->bar < 0 || xcdev->bar >= XDMA_BAR_NUM ||
+	    !(pci_resource_flags(xdev->pdev, xcdev->bar) & IORESOURCE_MEM))
 		return -EINVAL;
 
-	/* BAR physical address */
-	phys = pci_resource_start(xdev->pdev, xcdev->bar) + off;
-	/* complete resource */
-	psize = bar_len - off;
+	bar_len = pci_resource_len(xdev->pdev, xcdev->bar);
+	if (!bar_len || vma->vm_pgoff > (bar_len - 1) >> PAGE_SHIFT)
+		return -EINVAL;
+	off = (u64)vma->vm_pgoff << PAGE_SHIFT;
+	if (vsize > bar_len - off ||
+	    check_add_overflow((u64)pci_resource_start(xdev->pdev, xcdev->bar),
+			       off, &phys) ||
+	    !PAGE_ALIGNED(phys))
+		return -EINVAL;
 
 	dbg_sg("mmap(): xcdev = 0x%08lx\n", (unsigned long)xcdev);
 	dbg_sg("mmap(): cdev->bar = %d\n", xcdev->bar);
 	dbg_sg("mmap(): xdev = 0x%p\n", xdev);
 	dbg_sg("mmap(): pci_dev = 0x%08lx\n", (unsigned long)xdev->pdev);
 
-	dbg_sg("off = 0x%lx\n", off);
+	dbg_sg("off = 0x%llx\n", off);
 	dbg_sg("start = 0x%llx\n",
 		(unsigned long long)pci_resource_start(xdev->pdev,
 		xcdev->bar));
-	dbg_sg("phys = 0x%lx\n", phys);
+	dbg_sg("phys = 0x%llx\n", phys);
 
-	if (vsize > psize)
-		return -EINVAL;
 	/*
 	 * pages must not be cached as this would result in cache line sized
 	 * accesses to the end point
@@ -275,7 +277,7 @@ int bridge_mmap(struct file *file, struct vm_area_struct *vma)
 	/* make MMIO accessible to user space */
 	rv = io_remap_pfn_range(vma, vma->vm_start, phys >> PAGE_SHIFT,
 			vsize, vma->vm_page_prot);
-	dbg_sg("vma=0x%p, vma->vm_start=0x%lx, phys=0x%lx, size=%lu = %d\n",
+	dbg_sg("vma=0x%p, vma->vm_start=0x%lx, phys=0x%llx, size=%lu = %d\n",
 		vma, vma->vm_start, phys >> PAGE_SHIFT, vsize, rv);
 
 	if (rv)
