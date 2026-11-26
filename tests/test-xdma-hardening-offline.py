@@ -321,5 +321,75 @@ int main(void)
 """)
 
 
+    def test_irq_offline_synchronization(self):
+        service = function("libxdma.c", "engine_service_run")
+        quiesce = function("libxdma.c", "xdma_device_quiesce_irqs")
+        online = function("libxdma.c", "xdma_device_online")
+        submit = function("libxdma.c", "transfer_queue")
+        self.assertLess(service.index("engine_service(engine"), service.index("engine_interrupts_rearm(engine"))
+        self.assertLess(quiesce.index("XDEV_FLAG_OFFLINE"), quiesce.index("channel_interrupts_disable"))
+        self.assertLess(quiesce.index("irq_teardown"), quiesce.index("completion_service_lock"))
+        self.assertLess(quiesce.index("irq_teardown"), quiesce.index("cancel_work_sync"))
+        self.assertLess(online.index("recovery_required"), online.index("irq_setup"))
+        self.assertLess(online.index("irq_setup"), online.index("xdma_device_flag_clear"))
+        self.assertLess(submit.index("spin_lock_irqsave"), submit.index("XDEV_FLAG_OFFLINE"))
+
+    def test_irq_rearm_decision(self):
+        rearm = function("libxdma.c", "engine_interrupts_rearm")
+        native(r"""
+#include <assert.h>
+#include <pthread.h>
+#include <stdbool.h>
+#define XDEV_FLAG_OFFLINE 1
+#define ENGINE_SHUTDOWN_REQUEST 1
+#define write_register(value, addr, off) record_write(value, addr)
+#define lockdep_assert_held(lock) ((void)(lock))
+#define spin_lock(lock) pthread_mutex_lock(lock)
+#define spin_unlock(lock) pthread_mutex_unlock(lock)
+struct xdma_dev { pthread_mutex_t lock; int flags, msix_enabled, writes; };
+struct registers { int interrupt_enable_mask_w1s; };
+struct xdma_engine {
+    int lock, shutdown, interrupt_enable_mask_value, irq_bitmask;
+    struct xdma_dev *xdev;
+    struct registers *regs;
+};
+static void record_write(int value, int *addr) { *addr += value; }
+static void channel_interrupts_enable(struct xdma_dev *device, int mask)
+{
+    device->writes += mask;
+}
+""" + rearm + r"""
+int main(void)
+{
+    struct xdma_dev device = { .lock = PTHREAD_MUTEX_INITIALIZER };
+    struct registers a = {0}, b = {0};
+    struct xdma_engine first = { .xdev = &device, .regs = &a,
+                                 .irq_bitmask = 1, .interrupt_enable_mask_value = 1 };
+    struct xdma_engine second = { .xdev = &device, .regs = &b,
+                                  .irq_bitmask = 2, .interrupt_enable_mask_value = 1 };
+    for (int msix = 0; msix <= 1; ++msix) {
+        device.msix_enabled = msix;
+        device.flags = 0;
+        device.writes = 0;
+        first.shutdown = ENGINE_SHUTDOWN_REQUEST;
+        engine_interrupts_rearm(&first);
+        engine_interrupts_rearm(&second);
+        assert(device.writes == (msix ? 0 : 2));
+        assert(a.interrupt_enable_mask_w1s == 0);
+        assert(b.interrupt_enable_mask_w1s == msix);
+        device.flags = XDEV_FLAG_OFFLINE;
+        first.shutdown = 0;
+        engine_interrupts_rearm(&first);
+        engine_interrupts_rearm(&second);
+        assert(device.writes == (msix ? 0 : 2));
+        assert(a.interrupt_enable_mask_w1s == 0);
+        assert(b.interrupt_enable_mask_w1s == msix);
+    }
+    pthread_mutex_destroy(&device.lock);
+    return 0;
+}
+""")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

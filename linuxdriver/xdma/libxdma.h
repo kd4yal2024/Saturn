@@ -589,6 +589,8 @@ struct xdma_dev {
 
 	spinlock_t lock;		/* protects concurrent access */
 	unsigned int flags;
+	struct mutex lifecycle_lock;
+	bool recovery_required;		/* guarded by lifecycle_lock */
 
 	/* PCIe BAR management */
 	void __iomem *bar[XDMA_BAR_NUM];	/* addresses for mapped BARs */
@@ -608,6 +610,7 @@ struct xdma_dev {
 	int msix_enabled;	/* flag if msi-x was enabled for the device */
 	struct workqueue_struct *completion_wq;
 	struct task_struct *completion_task;
+	struct mutex completion_service_lock;
 	wait_queue_head_t completion_waitq;
 	atomic_t completion_pending;
 #if KERNEL_VERSION(4, 12, 0) > LINUX_VERSION_CODE
@@ -652,7 +655,7 @@ static inline int xdma_device_flag_test_n_set(struct xdma_dev *xdev,
 		spin_unlock_irqrestore(&xdev->lock, flags);
 		rv = 1;
 	} else
-		xdev->flags |= f;
+		WRITE_ONCE(xdev->flags, xdev->flags | f);
 	spin_unlock_irqrestore(&xdev->lock, flags);
 	return rv;
 }
@@ -662,7 +665,7 @@ static inline void xdma_device_flag_set(struct xdma_dev *xdev, unsigned int f)
 	unsigned long flags;
 
 	spin_lock_irqsave(&xdev->lock, flags);
-	xdev->flags |= f;
+	WRITE_ONCE(xdev->flags, xdev->flags | f);
 	spin_unlock_irqrestore(&xdev->lock, flags);
 }
 
@@ -671,7 +674,7 @@ static inline void xdma_device_flag_clear(struct xdma_dev *xdev, unsigned int f)
 	unsigned long flags;
 
 	spin_lock_irqsave(&xdev->lock, flags);
-	xdev->flags &= ~f;
+	WRITE_ONCE(xdev->flags, xdev->flags & ~f);
 	spin_unlock_irqrestore(&xdev->lock, flags);
 }
 
@@ -681,7 +684,7 @@ u32 read_register(void *iomem);
 struct xdma_dev *xdev_find_by_pdev(struct pci_dev *pdev);
 
 void xdma_device_offline(struct pci_dev *pdev, void *dev_handle);
-void xdma_device_online(struct pci_dev *pdev, void *dev_handle);
+int xdma_device_online(struct pci_dev *pdev, void *dev_handle);
 
 int xdma_performance_submit(struct xdma_dev *xdev, struct xdma_engine *engine);
 struct xdma_transfer *engine_cyclic_stop(struct xdma_engine *engine);

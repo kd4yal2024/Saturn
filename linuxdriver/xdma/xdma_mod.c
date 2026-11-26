@@ -296,7 +296,8 @@ static pci_ers_result_t xdma_slot_reset(struct pci_dev *pdev)
 	pci_set_master(pdev);
 	pci_restore_state(pdev);
 	pci_save_state(pdev);
-	xdma_device_online(pdev, xpdev->xdev);
+	if (xdma_device_online(pdev, xpdev->xdev))
+		return PCI_ERS_RESULT_DISCONNECT;
 
 	return PCI_ERS_RESULT_RECOVERED;
 }

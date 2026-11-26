@@ -206,8 +206,7 @@ long char_ctrl_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 		xdma_device_offline(xdev->pdev, xdev);
 		break;
 	case XDMA_IOCONLINE:
-		xdma_device_online(xdev->pdev, xdev);
-		break;
+		return xdma_device_online(xdev->pdev, xdev);
 	default:
 		pr_err("UNKNOWN ioctl cmd 0x%x.\n", cmd);
 		return -ENOTTY;

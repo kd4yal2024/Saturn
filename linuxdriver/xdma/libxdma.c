@@ -39,11 +39,11 @@
 
 /* Module Parameters */
 static unsigned int poll_mode;
-module_param(poll_mode, uint, 0644);
+module_param(poll_mode, uint, 0444);
 MODULE_PARM_DESC(poll_mode, "Set 1 for hw polling, default is 0 (interrupts)");
 
 static unsigned int interrupt_mode;
-module_param(interrupt_mode, uint, 0644);
+module_param(interrupt_mode, uint, 0444);
 MODULE_PARM_DESC(interrupt_mode, "0 - Auto , 1 - MSI, 2 - Legacy, 3 - MSI-x");
 
 static bool completion_wq_highpri;
@@ -65,7 +65,7 @@ MODULE_PARM_DESC(
 	"Log synchronous DMA transfer stages at or above this latency in microseconds; 0 disables");
 
 static unsigned int enable_credit_mp = 1;
-module_param(enable_credit_mp, uint, 0644);
+module_param(enable_credit_mp, uint, 0444);
 MODULE_PARM_DESC(
 	enable_credit_mp,
 	"Set 0 to disable credit feature, default is 1 ( credit control enabled)");
@@ -1091,8 +1091,9 @@ static int engine_service_resume(struct xdma_engine *engine)
 
 	/* engine stopped? */
 	if (!engine->running) {
-		/* in the case of shutdown, let it finish what's in the Q */
-		if (!list_empty(&engine->transfer_list)) {
+		if (!(engine->shutdown & ENGINE_SHUTDOWN_REQUEST) &&
+		    !(READ_ONCE(engine->xdev->flags) & XDEV_FLAG_OFFLINE) &&
+		    !list_empty(&engine->transfer_list)) {
 			/* (re)start engine */
 			transfer_started = engine_start(engine);
 			if (!transfer_started) {
@@ -1232,6 +1233,29 @@ done:
 	return err_flag ? -1 : 0;
 }
 
+/* Serialize the final IRQ enable with publication of device offline. */
+static void engine_interrupts_rearm(struct xdma_engine *engine)
+{
+	struct xdma_dev *xdev = engine->xdev;
+
+	lockdep_assert_held(&engine->lock);
+	spin_lock(&xdev->lock);
+	if ((xdev->flags & XDEV_FLAG_OFFLINE) ||
+	    (engine->shutdown & ENGINE_SHUTDOWN_REQUEST))
+		goto unlock;
+
+	if (xdev->msix_enabled) {
+		write_register(engine->interrupt_enable_mask_value,
+			       &engine->regs->interrupt_enable_mask_w1s,
+			       (unsigned long)&engine->regs->interrupt_enable_mask_w1s -
+				       (unsigned long)engine->regs);
+	} else {
+		channel_interrupts_enable(xdev, engine->irq_bitmask);
+	}
+unlock:
+	spin_unlock(&xdev->lock);
+}
+
 static void engine_service_run(struct xdma_engine *engine)
 {
 	struct xdma_transfer *transfer;
@@ -1246,6 +1270,9 @@ static void engine_service_run(struct xdma_engine *engine)
 
 	/* lock the engine */
 	spin_lock_irqsave(&engine->lock, flags);
+	if ((engine->shutdown & ENGINE_SHUTDOWN_REQUEST) ||
+	    (READ_ONCE(engine->xdev->flags) & XDEV_FLAG_OFFLINE))
+		goto unlock;
 
 	if (!list_empty(&engine->transfer_list)) {
 		transfer = list_first_entry(&engine->transfer_list,
@@ -1262,16 +1289,7 @@ static void engine_service_run(struct xdma_engine *engine)
 		goto unlock;
 	}
 
-	/* re-enable interrupts for this engine */
-	if (engine->xdev->msix_enabled) {
-		write_register(
-			engine->interrupt_enable_mask_value,
-			&engine->regs->interrupt_enable_mask_w1s,
-			(unsigned long)(&engine->regs
-						 ->interrupt_enable_mask_w1s) -
-				(unsigned long)(&engine->regs));
-	} else
-		channel_interrupts_enable(engine->xdev, engine->irq_bitmask);
+	engine_interrupts_rearm(engine);
 
 	/* unlock the engine */
 unlock:
@@ -1302,6 +1320,7 @@ static int completion_thread_main(void *data)
 		if (kthread_should_stop())
 			break;
 
+		mutex_lock(&xdev->completion_service_lock);
 		pending = (u32)atomic_xchg(&xdev->completion_pending, 0);
 		for (i = 0; i < xdev->h2c_channel_max; i++) {
 			struct xdma_engine *engine = &xdev->engine_h2c[i];
@@ -1315,6 +1334,7 @@ static int completion_thread_main(void *data)
 			if (pending & engine->irq_bitmask)
 				engine_service_run(engine);
 		}
+		mutex_unlock(&xdev->completion_service_lock);
 	}
 
 	return 0;
@@ -1438,13 +1458,18 @@ int engine_service_poll(struct xdma_engine *engine,
 	 * determined before the function is called
 	 */
 
+	if (READ_ONCE(engine->xdev->flags) & XDEV_FLAG_OFFLINE)
+		return 0;
+
 	desc_wb = engine_service_wb_monitor(engine, expected_desc_count);
 	if (!desc_wb)
 		return 0;
 
 	spin_lock_irqsave(&engine->lock, flags);
 	dbg_tfr("%s service.\n", engine->name);
-	rv = engine_service(engine, desc_wb);
+	if (!(engine->shutdown & ENGINE_SHUTDOWN_REQUEST) &&
+	    !(READ_ONCE(engine->xdev->flags) & XDEV_FLAG_OFFLINE))
+		rv = engine_service(engine, desc_wb);
 	spin_unlock_irqrestore(&engine->lock, flags);
 
 	return rv;
@@ -2232,12 +2257,13 @@ static int irq_msi_setup(struct xdma_dev *xdev, struct pci_dev *pdev)
 {
 	int rv;
 
-	xdev->irq_line = (int)pdev->irq;
 	rv = request_irq(pdev->irq, xdma_isr, 0, xdev->mod_name, xdev);
 	if (rv)
 		dbg_init("Couldn't use IRQ#%d, %d\n", pdev->irq, rv);
-	else
+	else {
+		xdev->irq_line = pdev->irq;
 		dbg_init("Using IRQ#%d with 0x%p\n", pdev->irq, xdev);
+	}
 
 	return rv;
 }
@@ -2272,13 +2298,14 @@ static int irq_legacy_setup(struct xdma_dev *xdev, struct pci_dev *pdev)
 		write_register(w, reg + 0x4, 0x20A4);
 	}
 
-	xdev->irq_line = (int)pdev->irq;
 	rv = request_irq(pdev->irq, xdma_isr, IRQF_SHARED, xdev->mod_name,
 			 xdev);
 	if (rv)
 		dbg_init("Couldn't use IRQ#%d, %d\n", pdev->irq, rv);
-	else
+	else {
+		xdev->irq_line = pdev->irq;
 		dbg_init("Using IRQ#%d with 0x%p\n", pdev->irq, xdev);
+	}
 
 	return rv;
 }
@@ -2291,6 +2318,7 @@ static void irq_teardown(struct xdma_dev *xdev)
 	} else if (xdev->irq_line != -1) {
 		dbg_init("Releasing IRQ#%d\n", xdev->irq_line);
 		free_irq(xdev->irq_line, xdev);
+		xdev->irq_line = -1;
 	}
 }
 
@@ -2595,11 +2623,6 @@ static int transfer_queue(struct xdma_engine *engine,
 	dbg_tfr("%s (transfer=0x%p).\n", __func__, transfer);
 
 	xdev = engine->xdev;
-	if (xdma_device_flag_check(xdev, XDEV_FLAG_OFFLINE)) {
-		pr_info("dev 0x%p offline, transfer 0x%p not queued.\n", xdev,
-			transfer);
-		return -EBUSY;
-	}
 
 	/* lock the engine state */
 	spin_lock_irqsave(&engine->lock, flags);
@@ -2608,7 +2631,8 @@ static int transfer_queue(struct xdma_engine *engine,
 	put_cpu();
 
 	/* engine is being shutdown; do not accept new transfers */
-	if (engine->shutdown & ENGINE_SHUTDOWN_REQUEST) {
+	if ((engine->shutdown & ENGINE_SHUTDOWN_REQUEST) ||
+	    xdma_device_flag_check(xdev, XDEV_FLAG_OFFLINE)) {
 		pr_info("engine %s offline, transfer 0x%p not queued.\n",
 			engine->name, transfer);
 		rv = -EBUSY;
@@ -4016,6 +4040,8 @@ static struct xdma_dev *alloc_dev_instance(struct pci_dev *pdev)
 		return NULL;
 	}
 	spin_lock_init(&xdev->lock);
+	mutex_init(&xdev->lifecycle_lock);
+	mutex_init(&xdev->completion_service_lock);
 
 	xdev->magic = MAGIC_DEVICE;
 	xdev->config_bar_idx = -1;
@@ -4429,6 +4455,7 @@ void *xdma_device_open(const char *mname, struct pci_dev *pdev, int *user_max,
 		goto err_msix;
 
 	pci_set_master(pdev);
+	xdma_device_flag_clear(xdev, XDEV_FLAG_OFFLINE);
 	if (!poll_mode)
 		channel_interrupts_enable(xdev, ~0);
 
@@ -4439,7 +4466,6 @@ void *xdma_device_open(const char *mname, struct pci_dev *pdev, int *user_max,
 	*h2c_channel_max = xdev->h2c_channel_max;
 	*c2h_channel_max = xdev->c2h_channel_max;
 
-	xdma_device_flag_clear(xdev, XDEV_FLAG_OFFLINE);
 	return (void *)xdev;
 
 err_msix:
@@ -4470,6 +4496,29 @@ free_xdev:
 	return NULL;
 }
 
+/* IRQ teardown waits out top halves. Only then drain their consumers. */
+static void xdma_device_quiesce_irqs(struct xdma_dev *xdev)
+{
+	int i;
+
+	xdma_device_flag_set(xdev, XDEV_FLAG_OFFLINE);
+	channel_interrupts_disable(xdev, ~0);
+	user_interrupts_disable(xdev, ~0);
+	read_interrupts(xdev);
+	irq_teardown(xdev);
+
+	if (xdev->completion_task) {
+		mutex_lock(&xdev->completion_service_lock);
+		atomic_set(&xdev->completion_pending, 0);
+		mutex_unlock(&xdev->completion_service_lock);
+	}
+
+	for (i = 0; i < xdev->h2c_channel_max; i++)
+		cancel_work_sync(&xdev->engine_h2c[i].work);
+	for (i = 0; i < xdev->c2h_channel_max; i++)
+		cancel_work_sync(&xdev->engine_c2h[i].work);
+}
+
 void xdma_device_close(struct pci_dev *pdev, void *dev_hndl)
 {
 	struct xdma_dev *xdev = (struct xdma_dev *)dev_hndl;
@@ -4489,11 +4538,8 @@ void xdma_device_close(struct pci_dev *pdev, void *dev_hndl)
 		       (unsigned long)xdev->pdev, (unsigned long)pdev);
 	}
 
-	channel_interrupts_disable(xdev, ~0);
-	user_interrupts_disable(xdev, ~0);
-	read_interrupts(xdev);
-
-	irq_teardown(xdev);
+	mutex_lock(&xdev->lifecycle_lock);
+	xdma_device_quiesce_irqs(xdev);
 	disable_msi_msix(xdev, pdev);
 
 	if (xdev->completion_task) {
@@ -4515,130 +4561,108 @@ void xdma_device_close(struct pci_dev *pdev, void *dev_hndl)
 	dbg_init("pci_disable_device 0x%p.\n", pdev);
 	pci_disable_device(pdev);
 
+	mutex_unlock(&xdev->lifecycle_lock);
 	xdev_list_remove(xdev);
 
 	kfree(xdev);
 }
 
-void xdma_device_offline(struct pci_dev *pdev, void *dev_hndl)
+static void engine_request_offline(struct xdma_engine *engine)
 {
-	struct xdma_dev *xdev = (struct xdma_dev *)dev_hndl;
-	struct xdma_engine *engine;
-	int i;
-	int rv;
+	unsigned long flags;
 
-	if (!dev_hndl)
-		return;
-
-	if (debug_check_dev_hndl(__func__, pdev, dev_hndl) < 0)
-		return;
-
-	pr_info("pdev 0x%p, xdev 0x%p.\n", pdev, xdev);
-	xdma_device_flag_set(xdev, XDEV_FLAG_OFFLINE);
-
-	/* wait for all engines to be idle */
-	for (i = 0; i < xdev->h2c_channel_max; i++) {
-		unsigned long flags;
-
-		engine = &xdev->engine_h2c[i];
-
-		if (engine->magic == MAGIC_ENGINE) {
-			spin_lock_irqsave(&engine->lock, flags);
-			engine->shutdown |= ENGINE_SHUTDOWN_REQUEST;
-
-			rv = xdma_engine_stop(engine);
-			if (rv < 0)
-				pr_err("Failed to stop engine\n");
-			spin_unlock_irqrestore(&engine->lock, flags);
-		}
+	spin_lock_irqsave(&engine->lock, flags);
+	engine->shutdown |= ENGINE_SHUTDOWN_REQUEST;
+	if (engine->running || !list_empty(&engine->transfer_list)) {
+		/* A software stop does not certify DMA retirement. */
+		engine->xdev->recovery_required = true;
+		xdma_engine_stop(engine);
 	}
-
-	for (i = 0; i < xdev->c2h_channel_max; i++) {
-		unsigned long flags;
-
-		engine = &xdev->engine_c2h[i];
-		if (engine->magic == MAGIC_ENGINE) {
-			spin_lock_irqsave(&engine->lock, flags);
-			engine->shutdown |= ENGINE_SHUTDOWN_REQUEST;
-
-			rv = xdma_engine_stop(engine);
-			if (rv < 0)
-				pr_err("Failed to stop engine\n");
-			spin_unlock_irqrestore(&engine->lock, flags);
-		}
-	}
-
-	/* turn off interrupts */
-	channel_interrupts_disable(xdev, ~0);
-	user_interrupts_disable(xdev, ~0);
-	read_interrupts(xdev);
-	irq_teardown(xdev);
-
-	pr_info("xdev 0x%p, done.\n", xdev);
+	spin_unlock_irqrestore(&engine->lock, flags);
 }
 
-void xdma_device_online(struct pci_dev *pdev, void *dev_hndl)
+void xdma_device_offline(struct pci_dev *pdev, void *dev_hndl)
 {
-	struct xdma_dev *xdev = (struct xdma_dev *)dev_hndl;
-	struct xdma_engine *engine;
-	unsigned long flags;
+	struct xdma_dev *xdev = dev_hndl;
 	int i;
+
+	if (!xdev || debug_check_dev_hndl(__func__, pdev, xdev) < 0)
+		return;
+
+	mutex_lock(&xdev->lifecycle_lock);
+	if (xdma_device_flag_test_n_set(xdev, XDEV_FLAG_OFFLINE))
+		goto unlock;
+
+	for (i = 0; i < xdev->h2c_channel_max; i++)
+		engine_request_offline(&xdev->engine_h2c[i]);
+	for (i = 0; i < xdev->c2h_channel_max; i++)
+		engine_request_offline(&xdev->engine_c2h[i]);
+
+	xdma_device_quiesce_irqs(xdev);
+unlock:
+	mutex_unlock(&xdev->lifecycle_lock);
+}
+
+static int engine_restore(struct xdma_engine *engine)
+{
+	unsigned long flags;
 	int rv;
 
-	if (!dev_hndl)
-		return;
+	spin_lock_irqsave(&engine->lock, flags);
+	rv = engine_init_regs(engine);
+	if (!rv)
+		engine->shutdown &= ~ENGINE_SHUTDOWN_REQUEST;
+	else
+		pr_err("failed to restore %s registers: %d\n", engine->name, rv);
+	spin_unlock_irqrestore(&engine->lock, flags);
+	return rv;
+}
 
-	if (debug_check_dev_hndl(__func__, pdev, dev_hndl) < 0)
-		return;
+int xdma_device_online(struct pci_dev *pdev, void *dev_hndl)
+{
+	struct xdma_dev *xdev = dev_hndl;
+	int i;
+	int rv = 0;
 
-	pr_info("pdev 0x%p, xdev 0x%p.\n", pdev, xdev);
+	if (!xdev || debug_check_dev_hndl(__func__, pdev, xdev) < 0)
+		return -EINVAL;
+
+	mutex_lock(&xdev->lifecycle_lock);
+	if (!xdma_device_flag_check(xdev, XDEV_FLAG_OFFLINE))
+		goto unlock;
+
+	if (xdev->recovery_required) {
+		pr_err("%s recovery requires proof of DMA retirement\n", dev_name(&pdev->dev));
+		rv = -EBUSY;
+		goto unlock;
+	}
 
 	for (i = 0; i < xdev->h2c_channel_max; i++) {
-		engine = &xdev->engine_h2c[i];
-		if (engine->magic == MAGIC_ENGINE) {
-			rv = engine_init_regs(engine);
-			if (rv) {
-				pr_err("failed to restore %s registers: %d\n",
-				       engine->name, rv);
-				return;
-			}
-			spin_lock_irqsave(&engine->lock, flags);
-			engine->shutdown &= ~ENGINE_SHUTDOWN_REQUEST;
-			spin_unlock_irqrestore(&engine->lock, flags);
-		}
+		rv = engine_restore(&xdev->engine_h2c[i]);
+		if (rv)
+			goto unlock;
 	}
-
 	for (i = 0; i < xdev->c2h_channel_max; i++) {
-		engine = &xdev->engine_c2h[i];
-		if (engine->magic == MAGIC_ENGINE) {
-			rv = engine_init_regs(engine);
-			if (rv) {
-				pr_err("failed to restore %s registers: %d\n",
-				       engine->name, rv);
-				return;
-			}
-			spin_lock_irqsave(&engine->lock, flags);
-			engine->shutdown &= ~ENGINE_SHUTDOWN_REQUEST;
-			spin_unlock_irqrestore(&engine->lock, flags);
-		}
+		rv = engine_restore(&xdev->engine_c2h[i]);
+		if (rv)
+			goto unlock;
 	}
 
-	/* re-write the interrupt table */
-	if (!poll_mode) {
-		rv = irq_setup(xdev, pdev);
-		if (rv) {
-			pr_err("failed to restore interrupts for %s: %d\n",
-			       dev_name(&pdev->dev), rv);
-			return;
-		}
-
-		channel_interrupts_enable(xdev, ~0);
-		user_interrupts_enable(xdev, xdev->mask_irq_user);
-		read_interrupts(xdev);
+	rv = irq_setup(xdev, pdev);
+	if (rv) {
+		pr_err("failed to restore interrupts for %s: %d\n",
+		       dev_name(&pdev->dev), rv);
+		goto unlock;
 	}
 
 	xdma_device_flag_clear(xdev, XDEV_FLAG_OFFLINE);
-	pr_info("xdev 0x%p, done.\n", xdev);
+	if (!poll_mode)
+		channel_interrupts_enable(xdev, ~0);
+	user_interrupts_enable(xdev, xdev->mask_irq_user);
+	read_interrupts(xdev);
+unlock:
+	mutex_unlock(&xdev->lifecycle_lock);
+	return rv;
 }
 
 int xdma_device_restart(struct pci_dev *pdev, void *dev_hndl)
