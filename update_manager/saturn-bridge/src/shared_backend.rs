@@ -410,12 +410,8 @@ fn run_inner_with_state_store<I: RuntimeIo>(
             dsp_key = Some(processing);
             new_epoch |= hardware_changed;
             let mut current = model.lock_unpoisoned();
-            current.observed.ddc0_meter_dbm = None;
-            current.observed.rx_wbfm_stereo_detected = false;
-            current.observed.rx_nnr_model_slot = None;
-            snapshot.observed.rx_nnr_model_slot = None;
-            snapshot.observed.ddc0_meter_dbm = None;
-            snapshot.observed.rx_wbfm_stereo_detected = false;
+            clear_rx_observations(&mut current);
+            clear_rx_observations(&mut snapshot);
         }
         frontend.set_tx_media_priority_active(transmitting);
         let demand = frontend.media_demand();
@@ -493,9 +489,9 @@ fn run_inner_with_state_store<I: RuntimeIo>(
                                             acquisition_generation = acquisition_generation
                                                 .checked_add(1).expect("RX acquisition generation exhausted");
                                             pending_boundary = true;
-                                            snapshot.observed.ddc0_meter_dbm = None;
-                                            snapshot.observed.rx_nnr_model_slot = None;
-                                            snapshot.observed.rx_wbfm_stereo_detected = false;
+                                            let mut current = model.lock_unpoisoned();
+                                            clear_rx_observations(&mut current);
+                                            clear_rx_observations(&mut snapshot);
                                         }
                                     }
                                     if receiving && !new_epoch
@@ -750,6 +746,12 @@ fn run_inner_with_state_store<I: RuntimeIo>(
     }
     Ok(())
 }
+fn clear_rx_observations(model: &mut RadioModel) {
+    model.observed.ddc0_meter_dbm = None;
+    model.observed.rx_nnr_model_slot = None;
+    model.observed.rx_wbfm_stereo_detected = false;
+}
+
 fn record_excluded(publisher: &Publisher, pairs: usize, receiving: bool) {
     let counters = &publisher.history.counters;
     let counter = if receiving { &counters.transition_excluded } else { &counters.tx_excluded };
