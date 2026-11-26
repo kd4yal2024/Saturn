@@ -262,5 +262,28 @@ int main(void)
         self.assertLess(driver_probe.index("xpdev_create_interfaces"), driver_probe.index("smp_store_release"))
 
 
+    def test_interrupt_mask(self):
+        probe = function("xdma_mod.c", "probe_one")
+        self.assertIn("xdma_user_irq_mask(xpdev->user_max)", probe)
+        mask = function("xdma_mod.c", "xdma_user_irq_mask")
+        native(r"""
+#include <assert.h>
+#include <stdint.h>
+#include <limits.h>
+typedef uint32_t u32;
+#define U32_MAX UINT32_MAX
+""" + mask + r"""
+int main(void)
+{
+    assert(xdma_user_irq_mask(-1) == 0);
+    for (int count = 0; count <= 32; ++count)
+        assert(xdma_user_irq_mask(count) == (UINT64_C(1) << count) - 1);
+    assert(xdma_user_irq_mask(33) == 0);
+    assert(xdma_user_irq_mask(INT_MAX) == 0);
+    return 0;
+}
+""")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

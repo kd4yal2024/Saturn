@@ -154,6 +154,13 @@ static struct xdma_pci_dev *xpdev_alloc(struct pci_dev *pdev)
 	return xpdev;
 }
 
+static u32 xdma_user_irq_mask(int count)
+{
+	if (count <= 0 || count > 32)
+		return 0;
+	return U32_MAX >> (32 - count);
+}
+
 static int probe_one(struct pci_dev *pdev, const struct pci_device_id *id)
 {
 	int rv = 0;
@@ -173,7 +180,7 @@ static int probe_one(struct pci_dev *pdev, const struct pci_device_id *id)
 	}
 	xpdev->xdev = hndl;
 
-	if (xpdev->user_max > MAX_USER_IRQ) {
+	if (xpdev->user_max < 0 || xpdev->user_max > MAX_USER_IRQ) {
 		pr_err("Maximum users limit reached\n");
 		rv = -EINVAL;
 		goto err_out;
@@ -195,7 +202,7 @@ static int probe_one(struct pci_dev *pdev, const struct pci_device_id *id)
 		pr_warn("NO engine found!\n");
 
 	if (xpdev->user_max) {
-		u32 mask = (1 << (xpdev->user_max + 1)) - 1;
+		u32 mask = xdma_user_irq_mask(xpdev->user_max);
 
 		rv = xdma_user_isr_enable(hndl, mask);
 		if (rv)
