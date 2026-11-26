@@ -241,5 +241,26 @@ int main(void)
 """)
 
 
+
+    def test_partial_probe_unwind(self):
+        probe = function("libxdma.c", "xdma_device_open")
+        self.assertRegex(probe, r"probe_engines\(xdev\);\n\s*if \(rv\)\n\s*goto err_engines;")
+        self.assertLess(probe.index("remove_engines(xdev)"), probe.index("unmap_bars(xdev"))
+        self.assertLess(probe.index("irq_setup(xdev"), probe.index("pci_set_master(pdev)"))
+
+    def test_character_probe_ownership(self):
+        create = function("xdma_cdev.c", "create_xcdev")
+        destroy = function("xdma_cdev.c", "xpdev_destroy_interfaces")
+        driver_probe = function("xdma_mod.c", "probe_one")
+        char_open = function("xdma_cdev.c", "char_open")
+        self.assertIn("cdev_set_parent", create)
+        self.assertLess(create.index("cdev_add("), create.index("xcdev->registered = true"))
+        self.assertNotIn("unregister_chrdev_region", create)
+        self.assertNotIn("xpdev_flag_test", destroy)
+        self.assertIn("xpdev->major = 0", destroy)
+        self.assertIn("smp_load_acquire", char_open)
+        self.assertLess(driver_probe.index("xpdev_create_interfaces"), driver_probe.index("smp_store_release"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

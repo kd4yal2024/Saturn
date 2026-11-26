@@ -3006,7 +3006,6 @@ fail_engine:
 	return rv;
 }
 
-/* transfer_destroy() - free transfer */
 /* The synchronous caller holds desc_lock across prepare, submit and wait.
  * There is one live reservation per engine. The cyclic test shares storage
  * with this ring and is excluded while that reservation exists.
@@ -4135,8 +4134,6 @@ static int request_regions(struct xdma_dev *xdev, struct pci_dev *pdev)
 	/* could not request all regions? */
 	if (rv) {
 		dbg_init("pci_request_regions() = %d, device in use?\n", rv);
-		/* assume device is in use so do not disable it later */
-		xdev->regions_in_use = 1;
 	} else {
 		xdev->got_regions = 1;
 	}
@@ -4394,9 +4391,6 @@ void *xdma_device_open(const char *mname, struct pci_dev *pdev, int *user_max,
 		pr_info("device %s, error set PCI_EXP_DEVCTL_READRQ: %d.\n",
 			dev_name(&pdev->dev), rv);
 
-	/* enable bus master capability */
-	pci_set_master(pdev);
-
 	rv = request_regions(xdev, pdev);
 	if (rv)
 		goto err_regions;
@@ -4417,7 +4411,7 @@ void *xdma_device_open(const char *mname, struct pci_dev *pdev, int *user_max,
 
 	rv = probe_engines(xdev);
 	if (rv)
-		goto err_mask;
+		goto err_engines;
 
 	rv = enable_msi_msix(xdev, pdev);
 	if (rv < 0)
@@ -4427,6 +4421,7 @@ void *xdma_device_open(const char *mname, struct pci_dev *pdev, int *user_max,
 	if (rv < 0)
 		goto err_msix;
 
+	pci_set_master(pdev);
 	if (!poll_mode)
 		channel_interrupts_enable(xdev, ~0);
 
@@ -4454,8 +4449,7 @@ err_map:
 	if (xdev->got_regions)
 		pci_release_regions(pdev);
 err_regions:
-	if (!xdev->regions_in_use)
-		pci_disable_device(pdev);
+	pci_disable_device(pdev);
 err_enable:
 	xdev_list_remove(xdev);
 free_xdev:
@@ -4511,10 +4505,8 @@ void xdma_device_close(struct pci_dev *pdev, void *dev_hndl)
 		pci_release_regions(pdev);
 	}
 
-	if (!xdev->regions_in_use) {
-		dbg_init("pci_disable_device 0x%p.\n", pdev);
-		pci_disable_device(pdev);
-	}
+	dbg_init("pci_disable_device 0x%p.\n", pdev);
+	pci_disable_device(pdev);
 
 	xdev_list_remove(xdev);
 

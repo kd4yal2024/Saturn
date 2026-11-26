@@ -42,7 +42,6 @@ MODULE_VERSION(DRV_MODULE_VERSION);
 MODULE_LICENSE("Dual BSD/GPL");
 
 /* SECTION: Module global variables */
-static int xpdev_cnt;
 
 static const struct pci_device_id pci_ids[] = {
 	{ PCI_DEVICE(0x10ee, 0x9048), },
@@ -116,6 +115,15 @@ static const struct pci_device_id pci_ids[] = {
 };
 MODULE_DEVICE_TABLE(pci, pci_ids);
 
+static void xpdev_release(struct kobject *kobj)
+{
+	kfree(container_of(kobj, struct xdma_pci_dev, cdev_lifetime));
+}
+
+static const struct kobj_type xpdev_ktype = {
+	.release = xpdev_release,
+};
+
 static void xpdev_free(struct xdma_pci_dev *xpdev)
 {
 	struct xdma_dev *xdev = xpdev->xdev;
@@ -125,9 +133,7 @@ static void xpdev_free(struct xdma_pci_dev *xpdev)
 	xpdev->xdev = NULL;
 	pr_info("xpdev 0x%p, xdev 0x%p xdma_device_close.\n", xpdev, xdev);
 	xdma_device_close(xpdev->pdev, xdev);
-	xpdev_cnt--;
-
-	kfree(xpdev);
+	kobject_put(&xpdev->cdev_lifetime);
 }
 
 static struct xdma_pci_dev *xpdev_alloc(struct pci_dev *pdev)
@@ -144,7 +150,7 @@ static struct xdma_pci_dev *xpdev_alloc(struct pci_dev *pdev)
 	xpdev->h2c_channel_max = XDMA_CHANNEL_NUM_MAX;
 	xpdev->c2h_channel_max = XDMA_CHANNEL_NUM_MAX;
 
-	xpdev_cnt++;
+	kobject_init(&xpdev->cdev_lifetime, &xpdev_ktype);
 	return xpdev;
 }
 
@@ -220,6 +226,7 @@ static int probe_one(struct pci_dev *pdev, const struct pci_device_id *id)
 		goto err_out;
 
 	dev_set_drvdata(&pdev->dev, xpdev);
+	smp_store_release(&xpdev->interfaces_ready, true);
 
 	return 0;
 
