@@ -696,9 +696,11 @@ static int ioctl_do_perf_start(struct xdma_engine *engine, unsigned long arg)
 		return -ENOMEM;
 
 	mutex_lock(&engine->perf_lock);
+	mutex_lock(&engine->desc_lock);
 	spin_lock_irqsave(&engine->lock, flags);
 	if (engine->xdma_perf) {
 		spin_unlock_irqrestore(&engine->lock, flags);
+		mutex_unlock(&engine->desc_lock);
 		mutex_unlock(&engine->perf_lock);
 		kfree(perf);
 		dbg_perf("Performance measurement is already running\n");
@@ -718,6 +720,7 @@ static int ioctl_do_perf_start(struct xdma_engine *engine, unsigned long arg)
 	rv = xdma_performance_submit(xdev, engine);
 	if (rv < 0)
 		goto err_free_perf;
+	mutex_unlock(&engine->desc_lock);
 	mutex_unlock(&engine->perf_lock);
 	return rv;
 
@@ -727,6 +730,7 @@ err_free_perf:
 	if (engine->xdma_perf == perf)
 		engine->xdma_perf = NULL;
 	spin_unlock_irqrestore(&engine->lock, flags);
+	mutex_unlock(&engine->desc_lock);
 	mutex_unlock(&engine->perf_lock);
 	kfree(perf);
 	return rv;

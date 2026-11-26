@@ -587,14 +587,9 @@ static int xdma_engine_stop(struct xdma_engine *engine)
 	return 0;
 }
 
-static int engine_start_mode_config(struct xdma_engine *engine)
+static void engine_start_mode_config(struct xdma_engine *engine)
 {
 	u32 w;
-
-	if (!engine) {
-		pr_err("dma engine NULL\n");
-		return -EINVAL;
-	}
 
 	/* If a perf test is running, enable the engine interrupts */
 	if (engine->xdma_perf) {
@@ -642,7 +637,6 @@ static int engine_start_mode_config(struct xdma_engine *engine)
 	w = read_register(&engine->regs->status);
 	dbg_tfr("ioread32(0x%p) = 0x%08x (dummy read flushes writes).\n",
 		&engine->regs->status, w);
-	return 0;
 }
 
 /**
@@ -694,7 +688,6 @@ static struct xdma_transfer *engine_start(struct xdma_engine *engine)
 {
 	struct xdma_transfer *transfer;
 	u32 w, next_adj;
-	int rv;
 
 	if (!engine) {
 		pr_err("dma engine NULL\n");
@@ -770,17 +763,11 @@ static struct xdma_transfer *engine_start(struct xdma_engine *engine)
 	mmiowb();
 #endif
 
-	rv = engine_start_mode_config(engine);
-	if (rv < 0) {
-		pr_err("Failed to start engine mode config\n");
-		return NULL;
-	}
-
-	rv = engine_status_read(engine, 0, 0);
-	if (rv < 0) {
-		pr_err("Failed to read engine status\n");
-		return NULL;
-	}
+	/* Ordered MMIO publishes the prepared chain at RUN. After this
+	 * point the request is hardware-owned, even if status is unexpected.
+	 */
+	engine_start_mode_config(engine);
+	engine->status = read_register(&engine->regs->status);
 	dbg_tfr("%s engine 0x%p now running\n", engine->name, engine);
 	/* remember the engine is running */
 	engine->running = 1;
@@ -3020,10 +3007,67 @@ fail_engine:
 }
 
 /* transfer_destroy() - free transfer */
-static void transfer_destroy(struct xdma_dev *xdev, struct xdma_transfer *xfer)
+/* The synchronous caller holds desc_lock across prepare, submit and wait.
+ * There is one live reservation per engine. The cyclic test shares storage
+ * with this ring and is excluded while that reservation exists.
+ */
+static int transfer_desc_reserve(struct xdma_engine *engine,
+				 struct xdma_transfer *xfer,
+				 unsigned int requested)
 {
-    /* free descriptors */
-	xdma_desc_done(xfer->desc_virt, xfer->desc_num);
+	unsigned int count;
+
+	lockdep_assert_held(&engine->lock);
+	if (!requested)
+		return -EINVAL;
+	if (engine->desc_used || engine->xdma_perf)
+		return -EBUSY;
+
+	count = min_t(unsigned int, requested,
+		      XDMA_TRANSFER_MAX_DESC - engine->desc_idx);
+	xfer->desc_index = engine->desc_idx;
+	xfer->desc_num = count;
+	xfer->desc_reserved = true;
+	engine->desc_idx = (engine->desc_idx + count) % XDMA_TRANSFER_MAX_DESC;
+	engine->desc_used = count;
+	return count;
+}
+
+static void transfer_desc_release_locked(struct xdma_engine *engine,
+					 struct xdma_transfer *xfer,
+					 bool rollback)
+{
+	lockdep_assert_held(&engine->lock);
+	if (!xfer->desc_reserved)
+		return;
+
+	if (WARN_ON_ONCE(engine->desc_used != xfer->desc_num))
+		return;
+
+	if (rollback)
+		engine->desc_idx = xfer->desc_index;
+	engine->desc_used = 0;
+	xfer->desc_reserved = false;
+}
+
+static void transfer_desc_release(struct xdma_engine *engine,
+				  struct xdma_transfer *xfer, bool rollback)
+{
+	unsigned long flags;
+
+	spin_lock_irqsave(&engine->lock, flags);
+	if (xfer->desc_reserved) {
+		xdma_desc_done(xfer->desc_virt, xfer->desc_num);
+		transfer_desc_release_locked(engine, xfer, rollback);
+	}
+	spin_unlock_irqrestore(&engine->lock, flags);
+}
+
+static void transfer_destroy(struct xdma_engine *engine, struct xdma_transfer *xfer)
+{
+	struct xdma_dev *xdev = engine->xdev;
+
+	transfer_desc_release(engine, xfer, false);
 
 	if (xfer->last_in_request && (xfer->flags & XFER_FLAG_NEED_UNMAP)) {
 		struct sg_table *sgt = xfer->sgt;
@@ -3078,9 +3122,8 @@ static int transfer_build(struct xdma_engine *engine,
 static int transfer_init(struct xdma_engine *engine,
 			struct xdma_request_cb *req, struct xdma_transfer *xfer)
 {
-	unsigned int desc_max = min_t(unsigned int,
-				req->sw_desc_cnt - req->sw_desc_idx,
-				XDMA_TRANSFER_MAX_DESC);
+	int desc_max;
+	int rv;
 	int i = 0;
 	int last = 0;
 	u32 control;
@@ -3090,6 +3133,13 @@ static int transfer_init(struct xdma_engine *engine,
 
 	/* lock the engine state */
 	spin_lock_irqsave(&engine->lock, flags);
+	desc_max = transfer_desc_reserve(engine, xfer,
+					 req->sw_desc_cnt - req->sw_desc_idx);
+	if (desc_max < 0) {
+		rv = desc_max;
+		goto unlock;
+	}
+
 	/* initialize wait queue */
 #if HAS_SWAKE_UP
 	init_swait_queue_head(&xfer->wq);
@@ -3099,20 +3149,19 @@ static int transfer_init(struct xdma_engine *engine,
 
 	/* remember direction of transfer */
 	xfer->dir = engine->dir;
-	xfer->desc_virt = engine->desc + engine->desc_idx;
-	xfer->res_virt = engine->cyclic_result + engine->desc_idx;
+	xfer->desc_virt = engine->desc + xfer->desc_index;
+	if (engine->cyclic_result)
+		xfer->res_virt = engine->cyclic_result + xfer->desc_index;
 	xfer->desc_bus = engine->desc_bus +
-			(sizeof(struct xdma_desc) * engine->desc_idx);
+			(sizeof(struct xdma_desc) * xfer->desc_index);
 	xfer->res_bus = engine->cyclic_result_bus +
-			(sizeof(struct xdma_result) * engine->desc_idx);
-	xfer->desc_index = engine->desc_idx;
+			(sizeof(struct xdma_result) * xfer->desc_index);
 
-	/* Need to handle desc_used >= XDMA_TRANSFER_MAX_DESC */
-
-	if ((engine->desc_idx + desc_max) >= XDMA_TRANSFER_MAX_DESC)
-		desc_max = XDMA_TRANSFER_MAX_DESC - engine->desc_idx;
-
-	transfer_desc_init(xfer, desc_max);
+	rv = transfer_desc_init(xfer, desc_max);
+	if (rv) {
+		transfer_desc_release_locked(engine, xfer, true);
+		goto unlock;
+	}
 
 	dbg_sg("xfer= %p transfer->desc_bus = 0x%llx.\n",
 		xfer, (u64)xfer->desc_bus);
@@ -3136,11 +3185,6 @@ static int transfer_init(struct xdma_engine *engine,
 	} else
 		xfer->desc_cmpl_th = desc_max;
 
-	xfer->desc_num = desc_max;
-	engine->desc_idx = (engine->desc_idx + desc_max) %
-					XDMA_TRANSFER_MAX_DESC;
-	engine->desc_used += desc_max;
-
 	/* fill in adjacent numbers */
 	for (i = 0; i < xfer->desc_num; i++) {
 		u32 next_adj = xdma_get_next_adj(xfer->desc_num - i - 1,
@@ -3150,8 +3194,9 @@ static int transfer_init(struct xdma_engine *engine,
 		xdma_desc_adjacent(xfer->desc_virt + i, next_adj);
 	}
 
+unlock:
 	spin_unlock_irqrestore(&engine->lock, flags);
-	return 0;
+	return rv;
 }
 
 #ifdef __LIBXDMA_DEBUG__
@@ -3394,6 +3439,7 @@ ssize_t xdma_xfer_submit(void *dev_hndl, int channel, bool write, u64 ep_addr,
 			WRITE_ONCE(xfer->submitted_ns, ktime_get_ns());
 		rv = transfer_queue(engine, xfer);
 		if (rv < 0) {
+			transfer_desc_release(engine, xfer, true);
 			mutex_unlock(&engine->desc_lock);
 			pr_info("unable to submit %s, %d.\n", engine->name, rv);
 			goto unmap_sgl;
@@ -3498,8 +3544,7 @@ ssize_t xdma_xfer_submit(void *dev_hndl, int channel, bool write, u64 ep_addr,
 			break;
 		}
 
-		engine->desc_used -= xfer->desc_num;
-		transfer_destroy(xdev, xfer);
+		transfer_destroy(engine, xfer);
 
 		/* use multiple transfers per request if we could not fit
 		 * all data within single descriptor chain.
@@ -3628,8 +3673,7 @@ ssize_t xdma_xfer_completion(void *cb_hndl, void *dev_hndl, int channel,
 			break;
 		}
 
-		transfer_destroy(xdev, xfer);
-		engine->desc_used -= xfer->desc_num;
+		transfer_destroy(engine, xfer);
 
 		tfer_idx++;
 

@@ -444,6 +444,7 @@ struct xdma_transfer {
 	int desc_adjacent;		/* adjacent descriptors at desc_bus */
 	int desc_num;			/* number of descriptors in transfer */
 	int desc_index;			/* index for 1st desc. in transfer */
+	bool desc_reserved;		/* owns the synchronous ring reservation */
 	int desc_cmpl;			/* completed descriptors */
 	int desc_cmpl_th;		/* completed descriptor threshold */
 	enum dma_data_direction dir;
