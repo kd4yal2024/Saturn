@@ -31,6 +31,7 @@
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0)
 #include <linux/uio.h>
 #endif
+#include <linux/overflow.h>
 #include "libxdma_api.h"
 #include "xdma_cdev.h"
 #include "cdev_sgdma.h"
@@ -226,42 +227,22 @@ static int check_transfer_align(struct xdma_engine *engine,
  * inspired by vhost_scsi_map_to_sgl()
  * Returns the number of scatterlist entries used or -errno on error.
  */
-static inline void xdma_io_cb_release(struct xdma_io_cb *cb)
-{
-	int i;
-
-	for (i = 0; i < cb->pages_nr; i++)
-		put_page(cb->pages[i]);
-
-	sg_free_table(&cb->sgt);
-	kfree(cb->pages);
-
-	memset(cb, 0, sizeof(*cb));
-}
-
 static void char_sgdma_unmap_user_buf(struct xdma_io_cb *cb, bool write)
 {
-	int i;
+	unsigned int i;
 
 	sg_free_table(&cb->sgt);
-
-	if (!cb->pages || !cb->pages_nr)
-		return;
+	memset(&cb->sgt, 0, sizeof(cb->sgt));
 
 	for (i = 0; i < cb->pages_nr; i++) {
-		if (cb->pages[i]) {
-			if (!write)
-				set_page_dirty_lock(cb->pages[i]);
-			put_page(cb->pages[i]);
-		} else
-			break;
+		if (!write)
+			set_page_dirty_lock(cb->pages[i]);
+		put_page(cb->pages[i]);
 	}
-
-	if (i != cb->pages_nr)
-		pr_info("sgl pages %d/%u.\n", i, cb->pages_nr);
 
 	kfree(cb->pages);
 	cb->pages = NULL;
+	cb->pages_nr = 0;
 }
 
 static int char_sgdma_map_user_buf_to_sgl(struct xdma_io_cb *cb, bool write)
@@ -270,17 +251,19 @@ static int char_sgdma_map_user_buf_to_sgl(struct xdma_io_cb *cb, bool write)
 	unsigned long len = cb->len;
 	void __user *buf = cb->buf;
 	struct scatterlist *sg;
-	unsigned int pages_nr = (((unsigned long)buf + len + PAGE_SIZE - 1) -
-				 ((unsigned long)buf & PAGE_MASK))
-				>> PAGE_SHIFT;
+	unsigned long span;
+	int pages_nr;
 	int i;
 	int rv;
-	int gup_write = write ? 0 : 1;
+	int gup_write = write ? 0 : FOLL_WRITE;
 
-	if (pages_nr == 0)
+	if (!len || check_add_overflow(len, offset_in_page(buf), &span) ||
+	    ((span - 1) >> PAGE_SHIFT) >= INT_MAX)
 		return -EINVAL;
+	pages_nr = ((span - 1) >> PAGE_SHIFT) + 1;
 
 	if (sg_alloc_table(sgt, pages_nr, GFP_KERNEL)) {
+		memset(sgt, 0, sizeof(*sgt));
 		pr_err("sgl OOM.\n");
 		return -ENOMEM;
 	}
@@ -300,11 +283,11 @@ static int char_sgdma_map_user_buf_to_sgl(struct xdma_io_cb *cb, bool write)
 			pages_nr, rv);
 		goto err_out;
 	}
-	/* Less pages pinned than wanted */
+	/* Record every acquired reference before any further failure. */
+	cb->pages_nr = rv;
 	if (rv != pages_nr) {
 		pr_err("unable to pin down all %u user pages, %d.\n",
 			pages_nr, rv);
-		cb->pages_nr = rv;
 		rv = -EFAULT;
 		goto err_out;
 	}
@@ -314,7 +297,6 @@ static int char_sgdma_map_user_buf_to_sgl(struct xdma_io_cb *cb, bool write)
 			pr_err("duplicate pages, %d, %d.\n",
 				i - 1, i);
 			rv = -EFAULT;
-			cb->pages_nr = pages_nr;
 			goto err_out;
 		}
 	}
@@ -337,11 +319,11 @@ static int char_sgdma_map_user_buf_to_sgl(struct xdma_io_cb *cb, bool write)
 		rv = -EINVAL;
 		goto err_out;
 	}
-	cb->pages_nr = pages_nr;
 	return 0;
 
 err_out:
-	char_sgdma_unmap_user_buf(cb, write);
+	/* No DMA was submitted, so none of these pages needs dirtying. */
+	char_sgdma_unmap_user_buf(cb, true);
 
 	return rv;
 }
@@ -377,6 +359,9 @@ static ssize_t char_sgdma_read_write(struct file *file, const char __user *buf,
 			write, engine->dir);
 		return -EINVAL;
 	}
+
+	if (!count)
+		return 0;
 
 	rv = check_transfer_align(engine, buf, count, *pos, 1);
 	if (rv) {

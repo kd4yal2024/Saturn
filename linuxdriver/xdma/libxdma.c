@@ -3323,6 +3323,7 @@ ssize_t xdma_xfer_submit(void *dev_hndl, int channel, bool write, u64 ep_addr,
 	ssize_t done = 0;
 	struct scatterlist *sg = sgt->sgl;
 	int nents;
+	bool mapped = false;
 	enum dma_data_direction dir = write ? DMA_TO_DEVICE : DMA_FROM_DEVICE;
 	struct xdma_request_cb *req = NULL;
 
@@ -3379,6 +3380,7 @@ ssize_t xdma_xfer_submit(void *dev_hndl, int channel, bool write, u64 ep_addr,
 			return -EIO;
 		}
 		sgt->nents = nents;
+		mapped = true;
 	} else {
 		if (!sgt->nents) {
 			pr_err("sg table has invalid number of entries 0x%p.\n",
@@ -3418,15 +3420,7 @@ ssize_t xdma_xfer_submit(void *dev_hndl, int channel, bool write, u64 ep_addr,
 		}
 		xfer = &req->tfer[0];
 
-		if (!dma_mapped)
-			xfer->flags = XFER_FLAG_NEED_UNMAP;
-
-		/* last transfer for the given request? */
 		nents -= xfer->desc_num;
-		if (!nents) {
-			xfer->last_in_request = 1;
-			xfer->sgt = sgt;
-		}
 
 		dbg_tfr("xfer, %u, ep 0x%llx, done %lu, sg %u/%u.\n", xfer->len,
 			req->ep_addr, done, req->sw_desc_idx, req->sw_desc_cnt);
@@ -3544,7 +3538,7 @@ ssize_t xdma_xfer_submit(void *dev_hndl, int channel, bool write, u64 ep_addr,
 			break;
 		}
 
-		transfer_destroy(engine, xfer);
+		transfer_desc_release(engine, xfer, false);
 
 		/* use multiple transfers per request if we could not fit
 		 * all data within single descriptor chain.
@@ -3559,7 +3553,7 @@ ssize_t xdma_xfer_submit(void *dev_hndl, int channel, bool write, u64 ep_addr,
 	mutex_unlock(&engine->desc_lock);
 
 unmap_sgl:
-	if (!dma_mapped && sgt->nents) {
+	if (mapped) {
 		dma_unmap_sg(&xdev->pdev->dev, sgt->sgl, sgt->orig_nents, dir);
 		sgt->nents = 0;
 	}

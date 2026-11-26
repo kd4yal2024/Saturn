@@ -119,5 +119,127 @@ int main(void)
 """)
 
 
+    def test_synchronous_mapping_owner(self):
+        submit = function("libxdma.c", "xdma_xfer_submit")
+        self.assertIn("if (mapped)", submit)
+        self.assertEqual(submit.count("dma_unmap_sg("), 1)
+        self.assertIn("sgt->orig_nents, dir", submit)
+        self.assertNotIn("XFER_FLAG_NEED_UNMAP", submit)
+
+    def test_page_acquisition_cleanup(self):
+        cleanup = function("cdev_sgdma.c", "char_sgdma_unmap_user_buf")
+        prepare = function("cdev_sgdma.c", "char_sgdma_map_user_buf_to_sgl")
+        native(r"""
+#include <assert.h>
+#include <stdbool.h>
+#include <errno.h>
+#include <limits.h>
+#include <stdlib.h>
+#include <string.h>
+#define __user
+#define GFP_KERNEL 0
+#define PAGE_SHIFT 12
+#define PAGE_SIZE (1UL << PAGE_SHIFT)
+#define PAGE_MASK (~(PAGE_SIZE - 1))
+#define FOLL_WRITE 1
+#define pr_err(...) ((void)0)
+#define pr_info(...) ((void)0)
+#define offset_in_page(buffer) ((unsigned long)(buffer) & (PAGE_SIZE - 1))
+#define check_add_overflow(a, b, c) __builtin_add_overflow(a, b, c)
+#define min_t(type, a, b) ((type)(a) < (type)(b) ? (type)(a) : (type)(b))
+struct page { unsigned int held, dirty; };
+struct scatterlist { struct page *page; };
+struct sg_table { struct scatterlist *sgl; };
+struct xdma_io_cb {
+    struct page **pages;
+    struct sg_table sgt;
+    unsigned int pages_nr;
+    void *buf;
+    unsigned long len;
+};
+static struct page pages[4];
+static unsigned int tables, arrays, flushes;
+static int sg_error, array_error, acquired, duplicate;
+static int sg_alloc_table(struct sg_table *table, unsigned int count, int flags)
+{
+    (void)flags;
+    if (sg_error) return -ENOMEM;
+    table->sgl = calloc(count, sizeof(*table->sgl));
+    assert(table->sgl);
+    ++tables;
+    return 0;
+}
+static void sg_free_table(struct sg_table *table)
+{
+    if (table->sgl) {
+        assert(tables-- == 1);
+        free(table->sgl);
+        table->sgl = NULL;
+    }
+}
+static void *kcalloc(size_t count, size_t size, int flags)
+{
+    (void)flags;
+    if (array_error) return NULL;
+    ++arrays;
+    return calloc(count, size);
+}
+static void kfree(void *ptr)
+{
+    if (ptr) {
+        assert(arrays-- == 1);
+        free(ptr);
+    }
+}
+static int get_user_pages_fast(unsigned long start, int count, int flags,
+                               struct page **result)
+{
+    (void)start; (void)count; (void)flags;
+    for (int i = 0; i < acquired; ++i) {
+        result[i] = &pages[duplicate ? 0 : i];
+        ++result[i]->held;
+    }
+    return acquired;
+}
+static void put_page(struct page *page) { assert(page->held-- > 0); }
+static void set_page_dirty_lock(struct page *page) { ++page->dirty; }
+static void flush_dcache_page(struct page *page) { assert(page->held); ++flushes; }
+static struct scatterlist *sg_next(struct scatterlist *sg) { return sg + 1; }
+static void sg_set_page(struct scatterlist *sg, struct page *page,
+                        unsigned int size, unsigned int offset)
+{
+    assert(size && offset + size <= PAGE_SIZE);
+    sg->page = page;
+}
+""" + cleanup + "\n" + prepare + r"""
+int main(void)
+{
+    struct xdma_io_cb request = { .buf = (void *)0x1000, .len = PAGE_SIZE * 2 };
+    const int expected[] = { -ENOMEM, -ENOMEM, -EFAULT, -EFAULT, -EFAULT, -EFAULT, 0 };
+    for (unsigned int i = 0; i < sizeof(expected) / sizeof(expected[0]); ++i) {
+        sg_error = i == 0;
+        array_error = i == 1;
+        acquired = i == 2 ? -EFAULT : i == 3 ? 0 : i == 4 ? 1 : 2;
+        duplicate = i == 5;
+        assert(char_sgdma_map_user_buf_to_sgl(&request, false) == expected[i]);
+        if (expected[i] == 0) {
+            assert(request.pages_nr == 2 && flushes == 2);
+            char_sgdma_unmap_user_buf(&request, false);
+            assert(pages[0].dirty == 1 && pages[1].dirty == 1);
+        }
+        assert(!request.pages && !request.pages_nr && !request.sgt.sgl);
+        char_sgdma_unmap_user_buf(&request, false);
+        assert(!tables && !arrays && !pages[0].held && !pages[1].held);
+    }
+    request.len = 0;
+    assert(char_sgdma_map_user_buf_to_sgl(&request, true) == -EINVAL);
+    request.buf = (void *)0x1001;
+    request.len = ULONG_MAX;
+    assert(char_sgdma_map_user_buf_to_sgl(&request, true) == -EINVAL);
+    return 0;
+}
+""")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
