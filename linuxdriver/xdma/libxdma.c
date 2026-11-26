@@ -1396,11 +1396,12 @@ static u32 engine_service_wb_monitor(struct xdma_engine *engine,
 	 */
 
 	timeout = jiffies + (POLL_TIMEOUT_SECONDS * HZ);
-	while (expected_wb != 0) {
-		desc_wb = wb_data->completed_desc_count;
+	while (expected_wb &&
+	       !(READ_ONCE(engine->xdev->flags) & XDEV_FLAG_OFFLINE)) {
+		desc_wb = READ_ONCE(wb_data->completed_desc_count);
 
 		if (desc_wb)
-			wb_data->completed_desc_count = 0;
+			WRITE_ONCE(wb_data->completed_desc_count, 0);
 
 		if (desc_wb & WB_ERR_MASK)
 			break;
@@ -3035,9 +3036,18 @@ static int engine_init(struct xdma_engine *engine, struct xdma_dev *xdev,
 	if (rv)
 		goto fail_engine;
 
+	if (poll_mode) {
+		rv = xdma_thread_add_work(engine);
+		if (rv)
+			goto fail_resource;
+	}
+
 	rv = engine_init_regs(engine);
-	if (rv)
+	if (rv) {
+		if (poll_mode)
+			xdma_thread_remove_work(engine);
 		goto fail_resource;
+	}
 
 	/* Publish the engine only after all resources and registers are ready. */
 	if (dir == DMA_TO_DEVICE)
@@ -3045,9 +3055,6 @@ static int engine_init(struct xdma_engine *engine, struct xdma_dev *xdev,
 	else
 		xdev->mask_irq_c2h |= engine->irq_bitmask;
 	xdev->engines_num++;
-
-	if (poll_mode)
-		xdma_thread_add_work(engine);
 
 	return 0;
 
@@ -3469,8 +3476,7 @@ ssize_t xdma_xfer_submit(void *dev_hndl, int channel, bool write, u64 ep_addr,
 			goto unmap_sgl;
 		}
 
-		if (engine->cmplthp)
-			xdma_kthread_wakeup(engine->cmplthp);
+		xdma_thread_wake_engine(engine);
 
 		if (timeout_ms > 0)
 			xlx_wait_event_interruptible_timeout(xfer->wq,
@@ -4513,10 +4519,14 @@ static void xdma_device_quiesce_irqs(struct xdma_dev *xdev)
 		mutex_unlock(&xdev->completion_service_lock);
 	}
 
-	for (i = 0; i < xdev->h2c_channel_max; i++)
+	for (i = 0; i < xdev->h2c_channel_max; i++) {
 		cancel_work_sync(&xdev->engine_h2c[i].work);
-	for (i = 0; i < xdev->c2h_channel_max; i++)
+		xdma_thread_flush_work(&xdev->engine_h2c[i]);
+	}
+	for (i = 0; i < xdev->c2h_channel_max; i++) {
 		cancel_work_sync(&xdev->engine_c2h[i].work);
+		xdma_thread_flush_work(&xdev->engine_c2h[i]);
+	}
 }
 
 void xdma_device_close(struct pci_dev *pdev, void *dev_hndl)

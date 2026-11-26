@@ -391,5 +391,18 @@ int main(void)
 """)
 
 
+    def test_poll_worker_lifetime(self):
+        wake = function("xdma_thread.c", "xdma_thread_wake_engine")
+        remove = function("xdma_thread.c", "xdma_thread_remove_work")
+        main = function("xdma_thread.c", "xthread_main")
+        submit = function("libxdma.c", "xdma_xfer_submit")
+        self.assertLess(wake.index("spin_lock_irqsave"), wake.index("thread = engine->cmplthp"))
+        self.assertLess(remove.index("WRITE_ONCE(engine->cmplthp, NULL)"), remove.index("mutex_lock"))
+        self.assertIn("mutex_lock(&thp->work_lock)", main)
+        self.assertIn("atomic_xchg(&thp->scheduled, 0)", main)
+        self.assertIn("xdma_thread_wake_engine(engine)", submit)
+        self.assertNotIn("engine->cmplthp", submit)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

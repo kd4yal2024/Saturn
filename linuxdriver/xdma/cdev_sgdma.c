@@ -502,8 +502,7 @@ static ssize_t __maybe_unused cdev_aio_write(struct kiocb *iocb, const struct io
 	}
 
 	caio->req_cnt = submitted;
-	if (engine->cmplthp)
-		xdma_kthread_wakeup(engine->cmplthp);
+	xdma_thread_wake_engine(engine);
 
 	return -EIOCBQUEUED;
 
@@ -514,8 +513,7 @@ submit_error:
 	}
 
 	caio->req_cnt = submitted;
-	if (engine->cmplthp)
-		xdma_kthread_wakeup(engine->cmplthp);
+	xdma_thread_wake_engine(engine);
 
 	return -EIOCBQUEUED;
 }
@@ -606,8 +604,7 @@ static ssize_t __maybe_unused cdev_aio_read(struct kiocb *iocb, const struct iov
 	}
 
 	caio->req_cnt = submitted;
-	if (engine->cmplthp)
-		xdma_kthread_wakeup(engine->cmplthp);
+	xdma_thread_wake_engine(engine);
 
 	return -EIOCBQUEUED;
 
@@ -618,8 +615,7 @@ submit_error:
 	}
 
 	caio->req_cnt = submitted;
-	if (engine->cmplthp)
-		xdma_kthread_wakeup(engine->cmplthp);
+	xdma_thread_wake_engine(engine);
 
 	return -EIOCBQUEUED;
 }
