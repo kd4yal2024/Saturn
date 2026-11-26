@@ -102,7 +102,9 @@ fn a_viewer_session_declared_at_once_is_last_told_viewer() {
         return;
     }
     let mut replay = Replay::start();
-    replay.wait_ready(Duration::from_secs(120));
+    // Match the other native replay fixtures. Cold FFTW planning can exceed
+    // two minutes on a busy host, before the role-order test starts.
+    replay.wait_ready(Duration::from_secs(300));
 
     let stop = Arc::new(AtomicBool::new(false));
     let busy: Vec<_> = (0..std::thread::available_parallelism()

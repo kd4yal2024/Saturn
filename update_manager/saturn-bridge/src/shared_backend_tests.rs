@@ -1864,7 +1864,10 @@ fn exercise_with_state(direct: bool, case: Case, persistent: bool) {
         &mut io,
         persistent.then(|| store.clone()),
     );
-    assert!(io.joined.load(Ordering::Acquire));
+    assert!(
+        io.joined.load(Ordering::Acquire),
+        "runtime returned before join for {case:?} (direct={direct}): {result:?}"
+    );
     if case == Case::SatpPairing {
         unsafe {
             if let Some(old) = previous_satp_status {

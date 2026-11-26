@@ -541,6 +541,44 @@ mod tests {
     }
 
     #[test]
+    fn concurrent_replay_reads_do_not_hold_slots_across_sinks() {
+        let mut publisher = Publisher::with_blocks(2).unwrap();
+        publisher.push(input(0), &[1.0; BLOCK_FLOATS]);
+        let history = publisher.history.clone();
+        let (started, suspended) = mpsc::channel();
+        let (resume, resumed) = mpsc::channel();
+        let old = thread::spawn(move || {
+            history
+                .replay(0..BLOCK_PAIRS as u64, |_, samples| {
+                    started.send(()).unwrap();
+                    resumed.recv().unwrap();
+                    assert!(samples.iter().all(|&sample| sample == 1.0));
+                })
+                .unwrap();
+        });
+        suspended.recv_timeout(Duration::from_secs(1)).unwrap();
+        publisher.push(input(1), &[2.0; BLOCK_FLOATS]);
+        publisher.push(input(2), &[3.0; BLOCK_FLOATS]);
+        let first = (2 * BLOCK_PAIRS) as u64;
+        publisher
+            .history
+            .replay(first..first + BLOCK_PAIRS as u64, |_, samples| {
+                assert!(samples.iter().all(|&sample| sample == 3.0));
+            })
+            .unwrap();
+        assert_eq!(
+            publisher
+                .history
+                .counters
+                .publication_drops
+                .load(Ordering::Relaxed),
+            0
+        );
+        resume.send(()).unwrap();
+        old.join().unwrap();
+    }
+
+    #[test]
     fn replay_is_bit_exact_across_wrap_and_preserves_source_and_epoch_boundaries() {
         let mut tx = Publisher::with_blocks(3).unwrap();
         tx.push(input(0), &[1.0; BLOCK_FLOATS]);
