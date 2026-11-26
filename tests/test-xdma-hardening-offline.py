@@ -15,7 +15,7 @@ DRIVER = ROOT / "linuxdriver" / "xdma"
 
 def function(file, name):
     source = (DRIVER / file).read_text()
-    start = re.search(rf"^\w[^;\n]*\b{name}\([^;]*?\n\{{", source, re.M)
+    start = re.search(rf"^\w[^;\n]*(?:\n[ \t]*)?\b{name}\([^;]*?\n\{{", source, re.M)
     if start is None:
         raise AssertionError(f"{name} definition missing")
     end = source.index("\n}", start.end())
