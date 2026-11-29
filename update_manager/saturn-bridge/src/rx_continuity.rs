@@ -155,13 +155,16 @@ impl History {
         &self,
         id: u64,
         scratch: &mut [f32; BLOCK_FLOATS],
+        first_requested_pair: u64,
     ) -> Result<Option<Frame>, ReplayError> {
         let slot = match self.slot(id).try_lock() {
             Ok(slot) => slot,
             Err(TryLockError::WouldBlock) => return Err(ReplayError::Busy),
             Err(TryLockError::Poisoned(error)) => error.into_inner(),
         };
-        let Some(frame) = slot.frame.filter(|frame| frame.id == id) else {
+        let Some(frame) = slot.frame.filter(|frame| {
+            frame.id == id && frame.end() > first_requested_pair
+        }) else {
             return Ok(None);
         };
         scratch[..frame.pairs * 2].copy_from_slice(&slot.iq[..frame.pairs * 2]);
@@ -202,13 +205,14 @@ impl History {
         }
         let mut scratch = [0.0; BLOCK_FLOATS];
         let mut expected = range.start;
-        for id in self.bounds() {
-            let Some(mut frame) = self.copy(id, &mut scratch)? else {
+        let bounds = self.bounds();
+        let first = self.replay_start_block(&bounds, expected);
+        for id in first..bounds.end {
+            // The slot header and payload share the same lock. Old headers
+            // locate the range without copying any of their IQ payload.
+            let Some(mut frame) = self.copy(id, &mut scratch, expected)? else {
                 continue;
             };
-            if frame.end() <= expected {
-                continue;
-            }
             if frame.first_pair > expected {
                 return Err(ReplayError::Unavailable {
                     first_pair: expected,
@@ -233,6 +237,20 @@ impl History {
             first_pair: expected,
             end_pair: range.end,
         })
+    }
+
+    fn replay_start_block(&self, bounds: &Range<u64>, first_pair: u64) -> u64 {
+        let oldest = self.slot(bounds.start).try_lock().ok()
+            .and_then(|slot| slot.frame.filter(|frame| frame.id == bounds.start));
+        let Some(oldest) = oldest else {
+            return bounds.start;
+        };
+        // Each block (including a failed publication) accounts for at most
+        // BLOCK_PAIRS accepted pairs. A short block only makes this estimate
+        // more conservative. The exact bounds and gaps are still checked under
+        // each requested slot's lock.
+        let whole_blocks = first_pair.saturating_sub(oldest.first_pair) / BLOCK_PAIRS as u64;
+        bounds.start.saturating_add(whole_blocks).min(bounds.end)
     }
 }
 
@@ -426,7 +444,7 @@ impl Cursor {
         let bounds = history.bounds();
         self.next = self.next.max(bounds.start);
         while self.next < bounds.end {
-            match history.copy(self.next, scratch) {
+            match history.copy(self.next, scratch, 0) {
                 Err(_) => return None,
                 Ok(Some(frame)) => {
                     self.next += 1;
