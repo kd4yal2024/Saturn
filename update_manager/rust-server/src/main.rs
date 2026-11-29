@@ -96,7 +96,7 @@ use std::{
     fs,
     io::Read,
     net::SocketAddr,
-    os::unix::fs::PermissionsExt,
+    os::unix::fs::{MetadataExt, PermissionsExt},
     path::{Path, PathBuf},
     sync::{Arc, Mutex, OnceLock, RwLock},
     time::{Duration, SystemTime, UNIX_EPOCH},
@@ -128,7 +128,10 @@ struct AppliancePowerRequest {
 }
 
 fn sha256_file_hex(path: &Path) -> std::io::Result<String> {
-    let mut file = fs::File::open(path)?;
+    sha256_open_file(&mut fs::File::open(path)?)
+}
+
+fn sha256_open_file(file: &mut fs::File) -> std::io::Result<String> {
     let mut digest = Sha256::new();
     let mut buffer = [0u8; 64 * 1024];
     loop {
@@ -139,6 +142,72 @@ fn sha256_file_hex(path: &Path) -> std::io::Result<String> {
         digest.update(&buffer[..count]);
     }
     Ok(format!("{:x}", digest.finalize()))
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct ExecutableIdentity {
+    device: u64,
+    inode: u64,
+    len: u64,
+    modified: (i64, i64),
+    changed: (i64, i64),
+}
+
+impl From<fs::Metadata> for ExecutableIdentity {
+    fn from(value: fs::Metadata) -> Self {
+        Self {
+            device: value.dev(),
+            inode: value.ino(),
+            len: value.len(),
+            modified: (value.mtime(), value.mtime_nsec()),
+            changed: (value.ctime(), value.ctime_nsec()),
+        }
+    }
+}
+
+#[derive(Default)]
+struct ExecutableHashCache(Mutex<Option<(ExecutableIdentity, String)>>);
+
+impl ExecutableHashCache {
+    fn hash(&self, path: &Path) -> std::io::Result<String> {
+        // Resolve /proc/PID/exe through this descriptor. A pathname replaced
+        // on disk can refer to a different inode than the running process.
+        let mut file = fs::File::open(path)?;
+        let identity = ExecutableIdentity::from(file.metadata()?);
+        let mut previous = self.0.lock_unpoisoned();
+        if let Some((_, hash)) = previous.as_ref().filter(|(cached, _)| *cached == identity) {
+            return Ok(hash.clone());
+        }
+        let hash = sha256_open_file(&mut file)?;
+        if identity != file.metadata()?.into() {
+            return Err(std::io::Error::other("executable changed while hashing"));
+        }
+        *previous = Some((identity, hash.clone()));
+        Ok(hash)
+    }
+}
+
+fn perf_service_pids(output: &str) -> [Option<u32>; 2] {
+    let mut pids = [None; 2];
+    for unit in output.split("\n\n") {
+        let mut index = None;
+        let mut pid = None;
+        for line in unit.lines() {
+            if let Some(name) = line.strip_prefix("Id=") {
+                index = match name {
+                    "p2app.service" => Some(0),
+                    "saturn-bridge.service" => Some(1),
+                    _ => None,
+                };
+            } else if let Some(value) = line.strip_prefix("MainPID=") {
+                pid = value.parse::<u32>().ok().filter(|pid| *pid != 0);
+            }
+        }
+        if let Some(index) = index {
+            pids[index] = pid;
+        }
+    }
+    pids
 }
 
 fn p23_exec_path_from_systemd(value: &str) -> Option<PathBuf> {
@@ -3837,19 +3906,6 @@ async fn get_p23_perf(State(_state): State<AppState>) -> Response {
         100
     }
 
-    async fn systemctl_value(args: &[&str]) -> Option<String> {
-        let out = Command::new("systemctl").args(args).output().await.ok()?;
-        if !out.status.success() {
-            return None;
-        }
-        let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
-        if s.is_empty() {
-            None
-        } else {
-            Some(s)
-        }
-    }
-
     fn p23_workload_info(main_pid: Option<u32>) -> serde_json::Value {
         let deploy_root = PathBuf::from("/opt/saturn-go/p23-apps");
         let deploy_p2 = deploy_root.join("p2app");
@@ -4152,15 +4208,18 @@ async fn get_p23_perf(State(_state): State<AppState>) -> Response {
         })
     }
 
-    let p2_pid = systemctl_value(&["show", "-p", "MainPID", "--value", "p2app.service"])
+    let [p2_pid, bridge_pid] = Command::new("systemctl")
+        .args([
+            "show", "-p", "Id", "-p", "MainPID", "p2app.service", "saturn-bridge.service",
+        ])
+        .output()
         .await
-        .and_then(|s| s.parse::<u32>().ok())
-        .filter(|v| *v > 0);
-    let bridge_pid =
-        systemctl_value(&["show", "-p", "MainPID", "--value", "saturn-bridge.service"])
-            .await
-            .and_then(|s| s.parse::<u32>().ok())
-            .filter(|v| *v > 0);
+        .ok()
+        .map_or([None; 2], |output| {
+            // systemctl can report one missing unit while still returning
+            // usable properties for the other one.
+            perf_service_pids(&String::from_utf8_lossy(&output.stdout))
+        });
     let (service_name, main_pid, backend) = if let Some(pid) = p2_pid {
         ("p2app.service", Some(pid), "p2")
     } else if let Some(pid) = bridge_pid {
@@ -4235,10 +4294,13 @@ async fn get_p23_perf(State(_state): State<AppState>) -> Response {
             "schedstat": parse_proc_schedstat(pid),
         }))
     });
-    let running_exe_sha256 = main_pid
-        .and_then(|pid| fs::read_link(format!("/proc/{pid}/exe")).ok())
-        .as_deref()
-        .and_then(|path| sha256_file_hex(path).ok());
+    static HASH_CACHE: OnceLock<ExecutableHashCache> = OnceLock::new();
+    let running_exe_sha256 = main_pid.and_then(|pid| {
+        HASH_CACHE
+            .get_or_init(ExecutableHashCache::default)
+            .hash(Path::new(&format!("/proc/{pid}/exe")))
+            .ok()
+    });
 
     let collected_at_ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -5406,6 +5468,7 @@ async fn disk_imaging_disabled() -> Response {
 
 #[cfg(test)]
 mod tests {
+
     use super::{
         append_script_run_log_line, begin_script_run_log, bind_addr_is_loopback,
         bridge_perf_file_telemetry, disk_imaging_disabled, environment_value,
@@ -5426,6 +5489,66 @@ mod tests {
         DEFAULT_SCRIPT_DEADLINE_SECS, DEFAULT_UPDATE_SCRIPT_DEADLINE_SECS,
         MAX_SCRIPT_DEADLINE_SECS, RUN_LOG_MAX_BYTES, RUN_LOG_MAX_LINES,
     };
+
+    #[test]
+    fn perf_service_pids_handles_missing_units_and_property_order() {
+        assert_eq!(
+            super::perf_service_pids("MainPID=21\nId=saturn-bridge.service\n\nId=p2app.service\nMainPID=0\n"),
+            [None, Some(21)],
+        );
+        assert_eq!(
+            super::perf_service_pids("Id=p2app.service\nMainPID=41\n"),
+            [Some(41), None],
+        );
+    }
+
+    #[test]
+    fn perf_executable_hash_tracks_contents_and_inode_replacement() {
+        let dir = std::env::temp_dir().join(format!(
+            "saturn-executable-hash-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos(),
+        ));
+        std::fs::create_dir(&dir).unwrap();
+        let path = dir.join("running");
+        std::fs::write(&path, b"original").unwrap();
+        let cache = super::ExecutableHashCache::default();
+        let original = cache.hash(&path).unwrap();
+        assert_eq!(cache.hash(&path).unwrap(), original);
+        std::fs::write(&path, b"changed in place").unwrap();
+        let changed = cache.hash(&path).unwrap();
+        assert_ne!(changed, original);
+        let replacement = dir.join("replacement");
+        std::fs::write(&replacement, b"replacement file").unwrap();
+        std::fs::rename(replacement, &path).unwrap();
+        let replaced = cache.hash(&path).unwrap();
+        assert_ne!(replaced, changed);
+        assert_eq!(replaced, super::sha256_file_hex(&path).unwrap());
+        std::fs::remove_file(path).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+    }
+
+    #[test]
+    #[ignore = "isolated executable hash A/B benchmark"]
+    fn perf_executable_hash_ab() {
+        let path = std::path::PathBuf::from(std::env::var_os("SATURN_PERF_EXECUTABLE").unwrap());
+        let cache = super::ExecutableHashCache::default();
+        let expected = super::sha256_file_hex(&path).unwrap();
+        assert_eq!(cache.hash(&path).unwrap(), expected);
+        for trial in 0..5 {
+            for cached in if trial % 2 == 0 { [false, true] } else { [true, false] } {
+                let start = std::time::Instant::now();
+                for _ in 0..25 {
+                    let hash = if cached { cache.hash(&path) } else { super::sha256_file_hex(&path) };
+                    assert_eq!(hash.unwrap(), expected);
+                }
+                println!(
+                    "executable_hash_ab trial={trial} cached={cached} calls=25 elapsed_us={}",
+                    start.elapsed().as_micros(),
+                );
+            }
+        }
+    }
 
     async fn consume_request_body(_body: Bytes) -> StatusCode {
         StatusCode::NO_CONTENT
