@@ -1,0 +1,28 @@
+reference=44df99a985df4d828df761c2173183e339e5d29b
+instrumented_reference=e1faa05d9720882ce92d7540a7856b6e531057e5
+candidate=91de4e0ef1fd9ac9a09462ee4e6bf85635b14831
+wdsp_revision=e69de50d1d702216098019013899ad87534c64e0
+native_arm_cpu=cortex-a72
+2026-11-29T19:31:12Z
+rustc 1.98.1 (48a229cea 2026-09-01)
+binary: rustc
+commit-hash: 48a229ceaefd4985c50990b14116b6d856af0985
+commit-date: 2026-09-01
+host: x86_64-unknown-linux-gnu
+release: 1.98.1
+LLVM version: 22.1.8
+cargo 1.98.1 (797e8a9bc 2026-08-05)
+v22.23.2
+Google Chrome 153.0.8010.52
+Linux 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64
+005115ba03a36dff29edf75149da52f23e90fde47bb1400c95349cc64a004b62  /home/jd/builds/saturn-performance-02/saturn-bridge-x86_64-final
+e4e552573e5701e9fd957fc58ebfa145129539bef1e123d09330969ef42892ee  /home/jd/builds/saturn-performance-02/saturn-bridge-aarch64-final
+ff12c4c3559fd89cee8c1ba9579ae7c91c4e23a229a436396127441000a1a409  /home/jd/builds/saturn-performance-02/trace-reference-tests
+3e4239ec501bc86cfe1e5a17094f6fcf3d4dbcae41558357cd48c2a03ab47474  /home/jd/builds/saturn-performance-02/replay-range-copy-tests
+fad8f6849ffda50884cb00fd60670309b86a07f15b72b26a8575e1fa9ed26621  /home/jd/builds/saturn-performance-02/browser-reference-tests
+33f4d7dcee01c88abcedfb7a90aa56804c423d96dbf64c99b72c2e8c5eaf26d3  /home/jd/builds/saturn-performance-02/browser-candidate-tests
+179458d50781ab4f1e1effc977bdab6a0f20af118e1d91410142780e27a7389f  /home/jd/builds/saturn-performance-01/host-final-tests
+447c032a79b44d5bc5ea92576a9dc3cf11fd7aaaca493f30468a348e074384e0  /home/jd/builds/xdma-hardening-native-bridge/wdsp-x86_64/libwdsp.a
+2b144f675b9fb6671b147a09c6a410a351090e685711043cf801810e5e922b3f  /home/jd/builds/xdma-hardening-native-bridge/wdsp-arm64-debian-binutils/libwdsp.a
+906d4308b0d42063305c0c8bbfb6913824c23203b2804cfd1fff8e8da87bdd27  /home/jd/builds/saturn-performance-02/replay-full-copy-tests
+feedd90ac0552f126d4381e0bbf6fa19a0ffd066aba4545e257beb0b08baf610  /home/jd/builds/saturn-performance-02/continuous-passband-tests

@@ -1,0 +1,66 @@
+{
+  "workletSha256": "ca4e197672c54641403ba3cda6106655f1eb4b86f32492abe8ae8508ad2d2cda",
+  "scope": "Same-process native socket timestamps replayed through the original Worklet on a virtual render clock. Tag audio bypasses decoding and acoustic output.",
+  "bufferCapMs": 120,
+  "results": [
+    {
+      "log": "/home/jd/builds/saturn-performance-02/deferred-resume-controls/run.log",
+      "backend": "p2",
+      "workload": "controls",
+      "durationMs": 6000,
+      "packets": 268,
+      "impairedAudioMs": 2560,
+      "gapsMs": [
+        58.666666666666664,
+        61.333333333333336,
+        78.66666666666667,
+        60,
+        81.33333333333333,
+        60,
+        61.333333333333336,
+        78.66666666666667,
+        60,
+        61.333333333333336
+      ],
+      "renderedGapMs": 661.3333333333334,
+      "missingPcmMs": 26.666666666666668,
+      "underruns": 10,
+      "primingMs": 45.333333333333336,
+      "overflows": 0,
+      "interarrivalMs": {
+        "p50": 21.465,
+        "p95": 41.793,
+        "p99": 41.944,
+        "max": 42.02
+      }
+    },
+    {
+      "log": "/home/jd/builds/saturn-performance-02/deferred-resume-controls/run.log",
+      "backend": "xdma",
+      "workload": "controls",
+      "durationMs": 6000,
+      "packets": 280,
+      "impairedAudioMs": 2800,
+      "gapsMs": [
+        60,
+        61.333333333333336,
+        58.666666666666664,
+        60,
+        60,
+        60,
+        64
+      ],
+      "renderedGapMs": 424,
+      "missingPcmMs": 13.333333333333334,
+      "underruns": 7,
+      "primingMs": 42.666666666666664,
+      "overflows": 0,
+      "interarrivalMs": {
+        "p50": 20.526,
+        "p95": 39.766,
+        "p99": 42.204,
+        "max": 44.108
+      }
+    }
+  ]
+}

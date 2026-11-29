@@ -1,0 +1,29 @@
+
+running 1 test
+test shared_backend::runtime_tests::actual_run_inner_continuity_stalls_and_exact_replay_both_backends ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 849 filtered out; finished in 6.67s
+
+
+running 1 test
+test shared_backend::runtime_tests::actual_run_inner_band_recall_80m_40m_roundtrip_both_backends ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 849 filtered out; finished in 1.75s
+
+
+running 1 test
+test shared_backend::runtime_tests::actual_run_inner_acquisition_error_restores_and_joins_both_backends ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 849 filtered out; finished in 2.98s
+
+
+running 1 test
+test shared_backend::runtime_tests::actual_run_inner_preserves_receive_settings_both_backends ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 849 filtered out; finished in 2.77s
+
+
+running 1 test
+test shared_backend::runtime_tests::actual_run_inner_rear_ptt_release_rearm_both_backends ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 849 filtered out; finished in 2.74s

@@ -1,0 +1,168 @@
+{
+  "workletSha256": "ca4e197672c54641403ba3cda6106655f1eb4b86f32492abe8ae8508ad2d2cda",
+  "scope": "Same-process native socket timestamps replayed through the original Worklet on a virtual render clock. Tag audio bypasses decoding and acoustic output.",
+  "bufferCapMs": 120,
+  "results": [
+    {
+      "log": "/home/jd/builds/saturn-performance-02/trace-reference-controls-opus/run.log",
+      "backend": "p2",
+      "workload": "controls",
+      "durationMs": 6000,
+      "packets": 268,
+      "impairedAudioMs": 2560,
+      "gapsMs": [
+        61.333333333333336,
+        78.66666666666667,
+        60,
+        81.33333333333333,
+        80,
+        60,
+        78.66666666666667,
+        60,
+        81.33333333333333
+      ],
+      "renderedGapMs": 641.3333333333334,
+      "missingPcmMs": 22.666666666666668,
+      "underruns": 9,
+      "primingMs": 45.333333333333336,
+      "overflows": 0,
+      "interarrivalMs": {
+        "p50": 21.443,
+        "p95": 41.075,
+        "p99": 42.096,
+        "max": 42.193
+      }
+    },
+    {
+      "log": "/home/jd/builds/saturn-performance-02/trace-reference-controls-opus/run.log",
+      "backend": "xdma",
+      "workload": "controls",
+      "durationMs": 6000,
+      "packets": 280,
+      "impairedAudioMs": 2800,
+      "gapsMs": [
+        82.66666666666667,
+        77.33333333333333,
+        57.333333333333336,
+        62.666666666666664,
+        77.33333333333333,
+        60
+      ],
+      "renderedGapMs": 417.3333333333333,
+      "missingPcmMs": 17.333333333333332,
+      "underruns": 6,
+      "primingMs": 45.333333333333336,
+      "overflows": 0,
+      "interarrivalMs": {
+        "p50": 20.491,
+        "p95": 38.846,
+        "p99": 43.969,
+        "max": 44.254
+      }
+    },
+    {
+      "log": "/home/jd/builds/saturn-performance-02/trace-reference-normal-opus/run.log",
+      "backend": "p2",
+      "workload": "normal",
+      "durationMs": 6000,
+      "packets": 300,
+      "impairedAudioMs": 3200,
+      "gapsMs": [],
+      "renderedGapMs": 0,
+      "missingPcmMs": 0,
+      "underruns": 0,
+      "primingMs": 48,
+      "overflows": 0,
+      "interarrivalMs": {
+        "p50": 20.574,
+        "p95": 29.226,
+        "p99": 30.3,
+        "max": 31.25
+      }
+    },
+    {
+      "log": "/home/jd/builds/saturn-performance-02/trace-reference-normal-opus/run.log",
+      "backend": "xdma",
+      "workload": "normal",
+      "durationMs": 6000,
+      "packets": 300,
+      "impairedAudioMs": 3200,
+      "gapsMs": [],
+      "renderedGapMs": 0,
+      "missingPcmMs": 0,
+      "underruns": 0,
+      "primingMs": 42.666666666666664,
+      "overflows": 0,
+      "interarrivalMs": {
+        "p50": 20.649,
+        "p95": 26.952,
+        "p99": 28.008,
+        "max": 31.21
+      }
+    },
+    {
+      "log": "/home/jd/builds/saturn-performance-02/trace-reference-underproduction-opus/run.log",
+      "backend": "p2",
+      "workload": "underproduction",
+      "durationMs": 6000,
+      "packets": 193,
+      "impairedAudioMs": 1040,
+      "gapsMs": [
+        190.66666666666666,
+        222.66666666666666,
+        204,
+        214.66666666666666,
+        196,
+        220,
+        206.66666666666666,
+        214.66666666666666,
+        193.33333333333334,
+        217.33333333333334,
+        84
+      ],
+      "renderedGapMs": 2164,
+      "missingPcmMs": 254.66666666666666,
+      "underruns": 11,
+      "primingMs": 42.666666666666664,
+      "overflows": 0,
+      "interarrivalMs": {
+        "p50": 21.585,
+        "p95": 67.629,
+        "p99": 67.89,
+        "max": 68.036
+      }
+    },
+    {
+      "log": "/home/jd/builds/saturn-performance-02/trace-reference-underproduction-opus/run.log",
+      "backend": "xdma",
+      "workload": "underproduction",
+      "durationMs": 6000,
+      "packets": 193,
+      "impairedAudioMs": 1040,
+      "gapsMs": [
+        201.33333333333334,
+        214.66666666666666,
+        212,
+        220,
+        196,
+        204,
+        214.66666666666666,
+        214.66666666666666,
+        201.33333333333334,
+        206.66666666666666,
+        73.33333333333333
+      ],
+      "renderedGapMs": 2158.6666666666665,
+      "missingPcmMs": 265.3333333333333,
+      "underruns": 11,
+      "primingMs": 45.333333333333336,
+      "overflows": 0,
+      "interarrivalMs": {
+        "p50": 21.585,
+        "p95": 67.597,
+        "p99": 67.862,
+        "max": 68.765
+      }
+    }
+  ]
+}

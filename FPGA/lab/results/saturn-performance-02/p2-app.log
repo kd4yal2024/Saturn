@@ -1,0 +1,158 @@
+make: Entering directory '/home/jd/worktrees/saturn-performance-02/sw_projects/P2_app'
+libgpiod detected: 0.0.0
+building with g2panel.c
+gcc -Wall -Wextra -Wno-unused-function -O2 -g -D_GNU_SOURCE -Wformat-security -fstack-protector-strong -D_FORTIFY_SOURCE=2  -I. tests/controller_lease_test.c controller_lease.c -lpthread -o tests/controller_lease_test
+./tests/controller_lease_test
+controller lease tests passed
+rm -f tests/controller_lease_test
+gcc -Wall -Wextra -Wno-unused-function -O2 -g -D_GNU_SOURCE -Wformat-security -fstack-protector-strong -D_FORTIFY_SOURCE=2  -DTEST_DUC -ffunction-sections -fdata-sections -Wl,--gc-sections \
+	tests/protocol2_stream_restart_test.c controller_lease.c protocol2_control.c \
+	../common/p23_perf_telemetry.c -lpthread -o tests/duc_stream_restart_test
+./tests/duc_stream_restart_test
+spinning up DUC I/Q ingress thread with port 0, pid=1768873
+real ingress fast-restart, stale/duplicate and controller isolation tests passed
+gcc -Wall -Wextra -Wno-unused-function -O2 -g -D_GNU_SOURCE -Wformat-security -fstack-protector-strong -D_FORTIFY_SOURCE=2  -ffunction-sections -fdata-sections -Wl,--gc-sections \
+	tests/protocol2_stream_restart_test.c controller_lease.c protocol2_control.c \
+	../common/p23_perf_telemetry.c -lpthread -o tests/speaker_stream_restart_test
+./tests/speaker_stream_restart_test
+spinning up speaker audio thread with port 0, pid=1768898
+real ingress fast-restart, stale/duplicate and controller isolation tests passed
+rm -f tests/duc_stream_restart_test tests/speaker_stream_restart_test
+gcc -Wall -Wextra -Wno-unused-function -O2 -g -D_GNU_SOURCE -Wformat-security -fstack-protector-strong -D_FORTIFY_SOURCE=2  -I. -I../common tests/protocol2_status_loop_test.c \
+	protocol2_control.c -lpthread -o tests/protocol2_status_loop_test
+./tests/protocol2_status_loop_test
+spinning up outgoing high priority with port 0, pid=1768917
+starting outgoing high priority data
+shutting down outgoing high priority thread
+spinning up outgoing high priority with port 0, pid=1768917
+starting outgoing high priority data
+shutting down outgoing high priority thread
+spinning up outgoing high priority with port 0, pid=1768917
+starting outgoing high priority data
+shutting down outgoing high priority thread
+spinning up outgoing high priority with port 0, pid=1768917
+starting outgoing high priority data
+shutting down outgoing high priority thread
+spinning up outgoing high priority with port 0, pid=1768917
+starting outgoing high priority data
+shutting down outgoing high priority thread
+spinning up outgoing high priority with port 0, pid=1768917
+starting outgoing high priority data
+shutting down outgoing high priority thread
+spinning up outgoing high priority with port 0, pid=1768917
+starting outgoing high priority data
+shutting down outgoing high priority thread
+protocol2 status loop tests passed (synthetic time, no hardware)
+rm -f tests/protocol2_status_loop_test
+gcc -Wall -Wextra -Wno-unused-function -O2 -g -D_GNU_SOURCE -Wformat-security -fstack-protector-strong -D_FORTIFY_SOURCE=2  -I. tests/protocol2_control_test.c protocol2_control.c -o tests/protocol2_control_test
+./tests/protocol2_control_test
+protocol2 control tests passed
+rm -f tests/protocol2_control_test
+gcc -Wall -Wextra -Wno-unused-function -O2 -g -D_GNU_SOURCE -Wformat-security -fstack-protector-strong -D_FORTIFY_SOURCE=2  -I. tests/protocol2_command_test.c protocol2_command.c -o tests/protocol2_command_test
+./tests/protocol2_command_test
+protocol2 command boundary tests passed
+rm -f tests/protocol2_command_test
+gcc -Wall -Wextra -Wno-unused-function -O2 -g -D_GNU_SOURCE -Wformat-security -fstack-protector-strong -D_FORTIFY_SOURCE=2  -I. tests/protocol2_high_priority_test.c protocol2_command.c -o tests/protocol2_high_priority_test
+./tests/protocol2_high_priority_test
+protocol2 high-priority boundary tests passed
+rm -f tests/protocol2_high_priority_test
+gcc -Wall -Wextra -Wno-unused-function -O2 -g -D_GNU_SOURCE -Wformat-security -fstack-protector-strong -D_FORTIFY_SOURCE=2  -I. -I../common tests/fpga_fifo_v29_test.c \
+	../common/fpga_fifo_v29.c ../common/p23_perf_telemetry.c -lpthread -o tests/fpga_fifo_v29_test
+./tests/fpga_fifo_v29_test
+fpga_fifo_v29 tests passed
+rm -f tests/fpga_fifo_v29_test
+gcc -Wall -Wextra -Wno-unused-function -O2 -g -D_GNU_SOURCE -Wformat-security -fstack-protector-strong -D_FORTIFY_SOURCE=2  -I. -I../common tests/fpga_adc_v30_test.c \
+	../common/fpga_adc_v30.c ../common/p23_perf_telemetry.c -lpthread -o tests/fpga_adc_v30_test
+./tests/fpga_adc_v30_test
+fpga_adc_v30 tests passed
+rm -f tests/fpga_adc_v30_test
+gcc -Wall -Wextra -Wno-unused-function -O2 -g -D_GNU_SOURCE -Wformat-security -fstack-protector-strong -D_FORTIFY_SOURCE=2  -I. -I../common tests/fpga_rx_counter_v31_test.c \
+	../common/fpga_rx_counter_v31.c ../common/p23_perf_telemetry.c -lpthread -o tests/fpga_rx_counter_v31_test
+./tests/fpga_rx_counter_v31_test
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 one-use trial arm spent before polling
+p2app: RXC1 polling refused: no durable one-use trial arm
+p2app: RXC1 polling refused: no durable one-use trial arm
+RXC1 checked acquisition tests passed
+rm -f tests/fpga_rx_counter_v31_test
+gcc -Wall -Wextra -Wno-unused-function -O2 -g -D_GNU_SOURCE -Wformat-security -fstack-protector-strong -D_FORTIFY_SOURCE=2  -I. -I../common tests/hwaccess_checked_test.c \
+	../common/hwaccess.c -o tests/hwaccess_checked_test
+./tests/hwaccess_checked_test
+hwaccess checked-access tests passed
+rm -f tests/hwaccess_checked_test
+gcc -Wall -Wextra -Wno-unused-function -O2 -g -D_GNU_SOURCE -Wformat-security -fstack-protector-strong -D_FORTIFY_SOURCE=2  -I. -I../common tests/speaker_pacing_diagnostics_test.c \
+	../common/p23_perf_telemetry.c -lpthread -o tests/speaker_pacing_diagnostics_test
+./tests/speaker_pacing_diagnostics_test
+speaker pacing diagnostics tests passed
+rm -f tests/speaker_pacing_diagnostics_test
+make: Leaving directory '/home/jd/worktrees/saturn-performance-02/sw_projects/P2_app'

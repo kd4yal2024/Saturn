@@ -1,0 +1,1239 @@
+{
+  "workload": "controls",
+  "host": [
+    "Linux",
+    "Apache",
+    "6.18.58.1-microsoft-standard-WSL2",
+    "#1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026",
+    "x86_64"
+  ],
+  "online_cpus": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "clock_ticks_per_sec": 100,
+  "arms": {
+    "reference": {
+      "path": "/home/jd/builds/saturn-performance-02/trace-reference-tests",
+      "sha256": "ff12c4c3559fd89cee8c1ba9579ae7c91c4e23a229a436396127441000a1a409"
+    },
+    "candidate": {
+      "path": "/home/jd/builds/saturn-performance-02/replay-range-copy-tests",
+      "sha256": "3e4239ec501bc86cfe1e5a17094f6fcf3d4dbcae41558357cd48c2a03ab47474"
+    }
+  },
+  "summary": {
+    "p2": {
+      "underruns": {
+        "reference_mean": 9,
+        "candidate_mean": 1,
+        "reference_stdev": 0.6666666666666666,
+        "candidate_stdev": 0.0,
+        "reduction": 0.8888888888888888,
+        "paired_bootstrap_95_reduction": [
+          0.8837209302325582,
+          0.8936170212765957
+        ]
+      },
+      "renderedGapMs": {
+        "reference_mean": 645.6,
+        "candidate_mean": 54.8,
+        "reference_stdev": 20.08180799494105,
+        "candidate_stdev": 5.200189930054669,
+        "reduction": 0.9151177199504337,
+        "paired_bootstrap_95_reduction": [
+          0.9101077893024202,
+          0.9195567412271701
+        ]
+      },
+      "missingPcmMs": {
+        "reference_mean": 26.133333333333333,
+        "candidate_mean": 2.2666666666666666,
+        "reference_stdev": 4.62734758571391,
+        "candidate_stdev": 1.2649110640673518,
+        "reduction": 0.9132653061224489,
+        "paired_bootstrap_95_reduction": [
+          0.8764044943820225,
+          0.9411764705882353
+        ]
+      }
+    },
+    "xdma": {
+      "underruns": {
+        "reference_mean": 6.4,
+        "candidate_mean": 0,
+        "reference_stdev": 1.0749676997731399,
+        "candidate_stdev": 0.0,
+        "reduction": 1.0,
+        "paired_bootstrap_95_reduction": [
+          1.0,
+          1.0
+        ]
+      },
+      "renderedGapMs": {
+        "reference_mean": 414.93333333333334,
+        "candidate_mean": 0,
+        "reference_stdev": 61.34235038386843,
+        "candidate_stdev": 0.0,
+        "reduction": 1.0,
+        "paired_bootstrap_95_reduction": [
+          1.0,
+          1.0
+        ]
+      },
+      "missingPcmMs": {
+        "reference_mean": 23.733333333333334,
+        "candidate_mean": 0,
+        "reference_stdev": 3.8643671323171835,
+        "candidate_stdev": 0.0,
+        "reduction": 1.0,
+        "paired_bootstrap_95_reduction": [
+          1.0,
+          1.0
+        ]
+      }
+    }
+  },
+  "pairs": {
+    "p2": [
+      {
+        "pair": 1,
+        "order": [
+          "reference",
+          "candidate"
+        ],
+        "reference": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/01-reference/run.log",
+          "backend": "p2",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 268,
+          "impairedAudioMs": 2560,
+          "gapsMs": [
+            61.333333333333336,
+            58.666666666666664,
+            81.33333333333333,
+            57.333333333333336,
+            61.333333333333336,
+            61.333333333333336,
+            58.666666666666664,
+            61.333333333333336,
+            81.33333333333333,
+            80
+          ],
+          "renderedGapMs": 662.6666666666666,
+          "missingPcmMs": 33.333333333333336,
+          "underruns": 10,
+          "primingMs": 45.333333333333336,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.925,
+            "p95": 40.76,
+            "p99": 42.793,
+            "max": 42.943
+          }
+        },
+        "candidate": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/01-candidate/run.log",
+          "backend": "p2",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 298,
+          "impairedAudioMs": 3160,
+          "gapsMs": [
+            66.66666666666667
+          ],
+          "renderedGapMs": 66.66666666666667,
+          "missingPcmMs": 2.6666666666666665,
+          "underruns": 1,
+          "primingMs": 42.666666666666664,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.607,
+            "p95": 27.211,
+            "p99": 30.147,
+            "max": 30.263
+          }
+        }
+      },
+      {
+        "pair": 2,
+        "order": [
+          "candidate",
+          "reference"
+        ],
+        "reference": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/02-reference/run.log",
+          "backend": "p2",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 268,
+          "impairedAudioMs": 2560,
+          "gapsMs": [
+            81.33333333333333,
+            60,
+            78.66666666666667,
+            60,
+            61.333333333333336,
+            78.66666666666667,
+            62.666666666666664,
+            78.66666666666667,
+            60
+          ],
+          "renderedGapMs": 621.3333333333334,
+          "missingPcmMs": 21.333333333333332,
+          "underruns": 9,
+          "primingMs": 45.333333333333336,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 21.47,
+            "p95": 41.056,
+            "p99": 42.142,
+            "max": 42.931
+          }
+        },
+        "candidate": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/02-candidate/run.log",
+          "backend": "p2",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 298,
+          "impairedAudioMs": 3160,
+          "gapsMs": [
+            52
+          ],
+          "renderedGapMs": 52,
+          "missingPcmMs": 4,
+          "underruns": 1,
+          "primingMs": 45.333333333333336,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.654,
+            "p95": 27.263,
+            "p99": 31.34,
+            "max": 31.562
+          }
+        }
+      },
+      {
+        "pair": 3,
+        "order": [
+          "reference",
+          "candidate"
+        ],
+        "reference": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/03-reference/run.log",
+          "backend": "p2",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 268,
+          "impairedAudioMs": 2560,
+          "gapsMs": [
+            81.33333333333333,
+            60,
+            78.66666666666667,
+            60,
+            81.33333333333333,
+            80,
+            80,
+            60,
+            58.666666666666664
+          ],
+          "renderedGapMs": 640,
+          "missingPcmMs": 26.666666666666668,
+          "underruns": 9,
+          "primingMs": 45.333333333333336,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 21.411,
+            "p95": 41.889,
+            "p99": 42.03,
+            "max": 42.222
+          }
+        },
+        "candidate": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/03-candidate/run.log",
+          "backend": "p2",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 297,
+          "impairedAudioMs": 3140,
+          "gapsMs": [
+            49.333333333333336
+          ],
+          "renderedGapMs": 49.333333333333336,
+          "missingPcmMs": 1.3333333333333333,
+          "underruns": 1,
+          "primingMs": 48,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.605,
+            "p95": 28.008,
+            "p99": 31.395,
+            "max": 32.437
+          }
+        }
+      },
+      {
+        "pair": 4,
+        "order": [
+          "candidate",
+          "reference"
+        ],
+        "reference": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/04-reference/run.log",
+          "backend": "p2",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 268,
+          "impairedAudioMs": 2560,
+          "gapsMs": [
+            64,
+            81.33333333333333,
+            81.33333333333333,
+            78.66666666666667,
+            80,
+            80,
+            80,
+            77.33333333333333
+          ],
+          "renderedGapMs": 622.6666666666666,
+          "missingPcmMs": 20,
+          "underruns": 8,
+          "primingMs": 42.666666666666664,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 21.477,
+            "p95": 41.225,
+            "p99": 42.193,
+            "max": 44.327
+          }
+        },
+        "candidate": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/04-candidate/run.log",
+          "backend": "p2",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 298,
+          "impairedAudioMs": 3160,
+          "gapsMs": [
+            54.666666666666664
+          ],
+          "renderedGapMs": 54.666666666666664,
+          "missingPcmMs": 1.3333333333333333,
+          "underruns": 1,
+          "primingMs": 42.666666666666664,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.798,
+            "p95": 29.236,
+            "p99": 31.406,
+            "max": 32.554
+          }
+        }
+      },
+      {
+        "pair": 5,
+        "order": [
+          "reference",
+          "candidate"
+        ],
+        "reference": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/05-reference/run.log",
+          "backend": "p2",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 268,
+          "impairedAudioMs": 2560,
+          "gapsMs": [
+            78.66666666666667,
+            80,
+            80,
+            80,
+            80,
+            60,
+            78.66666666666667,
+            60,
+            61.333333333333336
+          ],
+          "renderedGapMs": 658.6666666666666,
+          "missingPcmMs": 24,
+          "underruns": 9,
+          "primingMs": 48,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 21.447,
+            "p95": 41.865,
+            "p99": 42.064,
+            "max": 42.195
+          }
+        },
+        "candidate": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/05-candidate/run.log",
+          "backend": "p2",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 297,
+          "impairedAudioMs": 3140,
+          "gapsMs": [
+            54.666666666666664
+          ],
+          "renderedGapMs": 54.666666666666664,
+          "missingPcmMs": 1.3333333333333333,
+          "underruns": 1,
+          "primingMs": 48,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.521,
+            "p95": 27.914,
+            "p99": 31.294,
+            "max": 32.316
+          }
+        }
+      },
+      {
+        "pair": 6,
+        "order": [
+          "candidate",
+          "reference"
+        ],
+        "reference": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/06-reference/run.log",
+          "backend": "p2",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 268,
+          "impairedAudioMs": 2560,
+          "gapsMs": [
+            81.33333333333333,
+            77.33333333333333,
+            62.666666666666664,
+            81.33333333333333,
+            80,
+            77.33333333333333,
+            60,
+            81.33333333333333,
+            58.666666666666664
+          ],
+          "renderedGapMs": 660,
+          "missingPcmMs": 30.666666666666668,
+          "underruns": 9,
+          "primingMs": 45.333333333333336,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 21.441,
+            "p95": 41.771,
+            "p99": 41.999,
+            "max": 42.028
+          }
+        },
+        "candidate": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/06-candidate/run.log",
+          "backend": "p2",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 297,
+          "impairedAudioMs": 3140,
+          "gapsMs": [
+            49.333333333333336
+          ],
+          "renderedGapMs": 49.333333333333336,
+          "missingPcmMs": 1.3333333333333333,
+          "underruns": 1,
+          "primingMs": 48,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 21.397,
+            "p95": 27.903,
+            "p99": 30.151,
+            "max": 32.315
+          }
+        }
+      },
+      {
+        "pair": 7,
+        "order": [
+          "reference",
+          "candidate"
+        ],
+        "reference": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/07-reference/run.log",
+          "backend": "p2",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 268,
+          "impairedAudioMs": 2560,
+          "gapsMs": [
+            78.66666666666667,
+            62.666666666666664,
+            78.66666666666667,
+            60,
+            81.33333333333333,
+            80,
+            80,
+            80,
+            69.33333333333333
+          ],
+          "renderedGapMs": 670.6666666666666,
+          "missingPcmMs": 28,
+          "underruns": 9,
+          "primingMs": 45.333333333333336,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 21.456,
+            "p95": 40.919,
+            "p99": 42.07,
+            "max": 42.12
+          }
+        },
+        "candidate": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/07-candidate/run.log",
+          "backend": "p2",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 297,
+          "impairedAudioMs": 3140,
+          "gapsMs": [
+            54.666666666666664
+          ],
+          "renderedGapMs": 54.666666666666664,
+          "missingPcmMs": 1.3333333333333333,
+          "underruns": 1,
+          "primingMs": 42.666666666666664,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.857,
+            "p95": 27.846,
+            "p99": 30.13,
+            "max": 30.183
+          }
+        }
+      },
+      {
+        "pair": 8,
+        "order": [
+          "candidate",
+          "reference"
+        ],
+        "reference": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/08-reference/run.log",
+          "backend": "p2",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 268,
+          "impairedAudioMs": 2560,
+          "gapsMs": [
+            64,
+            78.66666666666667,
+            60,
+            61.333333333333336,
+            78.66666666666667,
+            60,
+            58.666666666666664,
+            61.333333333333336,
+            81.33333333333333,
+            60
+          ],
+          "renderedGapMs": 664,
+          "missingPcmMs": 29.333333333333332,
+          "underruns": 10,
+          "primingMs": 42.666666666666664,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 21.422,
+            "p95": 41.661,
+            "p99": 42.019,
+            "max": 42.132
+          }
+        },
+        "candidate": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/08-candidate/run.log",
+          "backend": "p2",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 297,
+          "impairedAudioMs": 3140,
+          "gapsMs": [
+            52
+          ],
+          "renderedGapMs": 52,
+          "missingPcmMs": 1.3333333333333333,
+          "underruns": 1,
+          "primingMs": 42.666666666666664,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 21.416,
+            "p95": 27.86,
+            "p99": 30.178,
+            "max": 32.364
+          }
+        }
+      },
+      {
+        "pair": 9,
+        "order": [
+          "reference",
+          "candidate"
+        ],
+        "reference": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/09-reference/run.log",
+          "backend": "p2",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 268,
+          "impairedAudioMs": 2560,
+          "gapsMs": [
+            78.66666666666667,
+            80,
+            80,
+            60,
+            78.66666666666667,
+            60,
+            58.666666666666664,
+            64,
+            78.66666666666667
+          ],
+          "renderedGapMs": 638.6666666666666,
+          "missingPcmMs": 20,
+          "underruns": 9,
+          "primingMs": 48,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 21.477,
+            "p95": 40.972,
+            "p99": 42.067,
+            "max": 42.307
+          }
+        },
+        "candidate": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/09-candidate/run.log",
+          "backend": "p2",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 297,
+          "impairedAudioMs": 3140,
+          "gapsMs": [
+            60
+          ],
+          "renderedGapMs": 60,
+          "missingPcmMs": 4,
+          "underruns": 1,
+          "primingMs": 45.333333333333336,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.583,
+            "p95": 28.987,
+            "p99": 30.538,
+            "max": 31.284
+          }
+        }
+      },
+      {
+        "pair": 10,
+        "order": [
+          "candidate",
+          "reference"
+        ],
+        "reference": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/10-reference/run.log",
+          "backend": "p2",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 269,
+          "impairedAudioMs": 2580,
+          "gapsMs": [
+            78.66666666666667,
+            80,
+            80,
+            60,
+            81.33333333333333,
+            81.33333333333333,
+            81.33333333333333,
+            74.66666666666667
+          ],
+          "renderedGapMs": 617.3333333333334,
+          "missingPcmMs": 28,
+          "underruns": 8,
+          "primingMs": 48,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 21.417,
+            "p95": 41.745,
+            "p99": 41.939,
+            "max": 42.033
+          }
+        },
+        "candidate": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/10-candidate/run.log",
+          "backend": "p2",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 297,
+          "impairedAudioMs": 3140,
+          "gapsMs": [
+            54.666666666666664
+          ],
+          "renderedGapMs": 54.666666666666664,
+          "missingPcmMs": 4,
+          "underruns": 1,
+          "primingMs": 45.333333333333336,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.544,
+            "p95": 28.999,
+            "p99": 30.131,
+            "max": 32.173
+          }
+        }
+      }
+    ],
+    "xdma": [
+      {
+        "pair": 1,
+        "order": [
+          "reference",
+          "candidate"
+        ],
+        "reference": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/01-reference/run.log",
+          "backend": "xdma",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 276,
+          "impairedAudioMs": 2720,
+          "gapsMs": [
+            78.66666666666667,
+            57.333333333333336,
+            60,
+            61.333333333333336,
+            60,
+            58.666666666666664,
+            61.333333333333336,
+            58.666666666666664
+          ],
+          "renderedGapMs": 496,
+          "missingPcmMs": 18.666666666666668,
+          "underruns": 8,
+          "primingMs": 48,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.629,
+            "p95": 40.087,
+            "p99": 42.68,
+            "max": 44.36
+          }
+        },
+        "candidate": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/01-candidate/run.log",
+          "backend": "xdma",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 300,
+          "impairedAudioMs": 3200,
+          "gapsMs": [],
+          "renderedGapMs": 0,
+          "missingPcmMs": 0,
+          "underruns": 0,
+          "primingMs": 45.333333333333336,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.754,
+            "p95": 29.288,
+            "p99": 30.856,
+            "max": 32.397
+          }
+        }
+      },
+      {
+        "pair": 2,
+        "order": [
+          "candidate",
+          "reference"
+        ],
+        "reference": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/02-reference/run.log",
+          "backend": "xdma",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 276,
+          "impairedAudioMs": 2720,
+          "gapsMs": [
+            58.666666666666664,
+            61.333333333333336,
+            62.666666666666664,
+            60,
+            57.333333333333336,
+            62.666666666666664,
+            61.333333333333336,
+            57.333333333333336
+          ],
+          "renderedGapMs": 481.3333333333333,
+          "missingPcmMs": 20,
+          "underruns": 8,
+          "primingMs": 42.666666666666664,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.63,
+            "p95": 39.983,
+            "p99": 43.179,
+            "max": 46.499
+          }
+        },
+        "candidate": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/02-candidate/run.log",
+          "backend": "xdma",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 300,
+          "impairedAudioMs": 3200,
+          "gapsMs": [],
+          "renderedGapMs": 0,
+          "missingPcmMs": 0,
+          "underruns": 0,
+          "primingMs": 42.666666666666664,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.649,
+            "p95": 28.067,
+            "p99": 31.445,
+            "max": 32.386
+          }
+        }
+      },
+      {
+        "pair": 3,
+        "order": [
+          "reference",
+          "candidate"
+        ],
+        "reference": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/03-reference/run.log",
+          "backend": "xdma",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 280,
+          "impairedAudioMs": 2800,
+          "gapsMs": [
+            78.66666666666667,
+            58.666666666666664,
+            62.666666666666664,
+            58.666666666666664,
+            58.666666666666664,
+            61.333333333333336
+          ],
+          "renderedGapMs": 378.6666666666667,
+          "missingPcmMs": 21.333333333333332,
+          "underruns": 6,
+          "primingMs": 45.333333333333336,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.509,
+            "p95": 39.798,
+            "p99": 42.019,
+            "max": 44.065
+          }
+        },
+        "candidate": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/03-candidate/run.log",
+          "backend": "xdma",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 300,
+          "impairedAudioMs": 3200,
+          "gapsMs": [],
+          "renderedGapMs": 0,
+          "missingPcmMs": 0,
+          "underruns": 0,
+          "primingMs": 42.666666666666664,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.69,
+            "p95": 27.367,
+            "p99": 30.536,
+            "max": 31.571
+          }
+        }
+      },
+      {
+        "pair": 4,
+        "order": [
+          "candidate",
+          "reference"
+        ],
+        "reference": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/04-reference/run.log",
+          "backend": "xdma",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 278,
+          "impairedAudioMs": 2760,
+          "gapsMs": [
+            78.66666666666667,
+            80,
+            81.33333333333333,
+            74.66666666666667,
+            62.666666666666664,
+            57.333333333333336
+          ],
+          "renderedGapMs": 434.6666666666667,
+          "missingPcmMs": 26.666666666666668,
+          "underruns": 6,
+          "primingMs": 48,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.538,
+            "p95": 39.869,
+            "p99": 42.172,
+            "max": 44.102
+          }
+        },
+        "candidate": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/04-candidate/run.log",
+          "backend": "xdma",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 300,
+          "impairedAudioMs": 3200,
+          "gapsMs": [],
+          "renderedGapMs": 0,
+          "missingPcmMs": 0,
+          "underruns": 0,
+          "primingMs": 45.333333333333336,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.497,
+            "p95": 27.989,
+            "p99": 30.147,
+            "max": 31.281
+          }
+        }
+      },
+      {
+        "pair": 5,
+        "order": [
+          "reference",
+          "candidate"
+        ],
+        "reference": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/05-reference/run.log",
+          "backend": "xdma",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 282,
+          "impairedAudioMs": 2840,
+          "gapsMs": [
+            76,
+            58.666666666666664,
+            60,
+            61.333333333333336,
+            78.66666666666667
+          ],
+          "renderedGapMs": 334.6666666666667,
+          "missingPcmMs": 28,
+          "underruns": 5,
+          "primingMs": 48,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.493,
+            "p95": 39.748,
+            "p99": 42.088,
+            "max": 43.061
+          }
+        },
+        "candidate": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/05-candidate/run.log",
+          "backend": "xdma",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 300,
+          "impairedAudioMs": 3200,
+          "gapsMs": [],
+          "renderedGapMs": 0,
+          "missingPcmMs": 0,
+          "underruns": 0,
+          "primingMs": 48,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.504,
+            "p95": 28.021,
+            "p99": 31.122,
+            "max": 31.227
+          }
+        }
+      },
+      {
+        "pair": 6,
+        "order": [
+          "candidate",
+          "reference"
+        ],
+        "reference": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/06-reference/run.log",
+          "backend": "xdma",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 282,
+          "impairedAudioMs": 2840,
+          "gapsMs": [
+            72,
+            61.333333333333336,
+            60,
+            80,
+            58.666666666666664
+          ],
+          "renderedGapMs": 332,
+          "missingPcmMs": 28,
+          "underruns": 5,
+          "primingMs": 50.666666666666664,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.568,
+            "p95": 37.678,
+            "p99": 41.842,
+            "max": 42.093
+          }
+        },
+        "candidate": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/06-candidate/run.log",
+          "backend": "xdma",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 300,
+          "impairedAudioMs": 3200,
+          "gapsMs": [],
+          "renderedGapMs": 0,
+          "missingPcmMs": 0,
+          "underruns": 0,
+          "primingMs": 45.333333333333336,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.536,
+            "p95": 25.875,
+            "p99": 31.75,
+            "max": 34.458
+          }
+        }
+      },
+      {
+        "pair": 7,
+        "order": [
+          "reference",
+          "candidate"
+        ],
+        "reference": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/07-reference/run.log",
+          "backend": "xdma",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 278,
+          "impairedAudioMs": 2760,
+          "gapsMs": [
+            76,
+            62.666666666666664,
+            78.66666666666667,
+            57.333333333333336,
+            62.666666666666664,
+            57.333333333333336,
+            61.333333333333336
+          ],
+          "renderedGapMs": 456,
+          "missingPcmMs": 29.333333333333332,
+          "underruns": 7,
+          "primingMs": 48,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.465,
+            "p95": 39.866,
+            "p99": 43.173,
+            "max": 46.416
+          }
+        },
+        "candidate": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/07-candidate/run.log",
+          "backend": "xdma",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 300,
+          "impairedAudioMs": 3200,
+          "gapsMs": [],
+          "renderedGapMs": 0,
+          "missingPcmMs": 0,
+          "underruns": 0,
+          "primingMs": 45.333333333333336,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.477,
+            "p95": 27.002,
+            "p99": 29.259,
+            "max": 30.236
+          }
+        }
+      },
+      {
+        "pair": 8,
+        "order": [
+          "candidate",
+          "reference"
+        ],
+        "reference": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/08-reference/run.log",
+          "backend": "xdma",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 282,
+          "impairedAudioMs": 2840,
+          "gapsMs": [
+            61.333333333333336,
+            62.666666666666664,
+            78.66666666666667,
+            57.333333333333336,
+            62.666666666666664,
+            58.666666666666664
+          ],
+          "renderedGapMs": 381.3333333333333,
+          "missingPcmMs": 21.333333333333332,
+          "underruns": 6,
+          "primingMs": 42.666666666666664,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.495,
+            "p95": 38.808,
+            "p99": 42.066,
+            "max": 46.264
+          }
+        },
+        "candidate": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/08-candidate/run.log",
+          "backend": "xdma",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 300,
+          "impairedAudioMs": 3200,
+          "gapsMs": [],
+          "renderedGapMs": 0,
+          "missingPcmMs": 0,
+          "underruns": 0,
+          "primingMs": 45.333333333333336,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.473,
+            "p95": 27.967,
+            "p99": 30.171,
+            "max": 31.256
+          }
+        }
+      },
+      {
+        "pair": 9,
+        "order": [
+          "reference",
+          "candidate"
+        ],
+        "reference": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/09-reference/run.log",
+          "backend": "xdma",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 281,
+          "impairedAudioMs": 2820,
+          "gapsMs": [
+            77.33333333333333,
+            60,
+            62.666666666666664,
+            57.333333333333336,
+            61.333333333333336,
+            60
+          ],
+          "renderedGapMs": 378.6666666666667,
+          "missingPcmMs": 21.333333333333332,
+          "underruns": 6,
+          "primingMs": 45.333333333333336,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.524,
+            "p95": 39.687,
+            "p99": 42.167,
+            "max": 44.17
+          }
+        },
+        "candidate": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/09-candidate/run.log",
+          "backend": "xdma",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 300,
+          "impairedAudioMs": 3200,
+          "gapsMs": [],
+          "renderedGapMs": 0,
+          "missingPcmMs": 0,
+          "underruns": 0,
+          "primingMs": 48,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.489,
+            "p95": 28.012,
+            "p99": 31.314,
+            "max": 32.363
+          }
+        }
+      },
+      {
+        "pair": 10,
+        "order": [
+          "candidate",
+          "reference"
+        ],
+        "reference": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/10-reference/run.log",
+          "backend": "xdma",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 277,
+          "impairedAudioMs": 2740,
+          "gapsMs": [
+            78.66666666666667,
+            78.66666666666667,
+            78.66666666666667,
+            61.333333333333336,
+            57.333333333333336,
+            61.333333333333336,
+            60
+          ],
+          "renderedGapMs": 476,
+          "missingPcmMs": 22.666666666666668,
+          "underruns": 7,
+          "primingMs": 48,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.492,
+            "p95": 39.853,
+            "p99": 43.164,
+            "max": 44.185
+          }
+        },
+        "candidate": {
+          "log": "/home/jd/builds/saturn-performance-02/final-controls-paired10/10-candidate/run.log",
+          "backend": "xdma",
+          "workload": "controls",
+          "durationMs": 6000,
+          "packets": 300,
+          "impairedAudioMs": 3200,
+          "gapsMs": [],
+          "renderedGapMs": 0,
+          "missingPcmMs": 0,
+          "underruns": 0,
+          "primingMs": 45.333333333333336,
+          "overflows": 0,
+          "interarrivalMs": {
+            "p50": 20.514,
+            "p95": 29.099,
+            "p99": 31.258,
+            "max": 32.225
+          }
+        }
+      }
+    ]
+  }
+}

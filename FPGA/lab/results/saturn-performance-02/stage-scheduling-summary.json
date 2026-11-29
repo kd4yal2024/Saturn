@@ -1,0 +1,1523 @@
+{
+  "trace_durations": [
+    {
+      "trace": "/home/jd/builds/saturn-performance-02/browser-reference/rx-audio-1767694-P2.json",
+      "schema": "saturn-rx-audio-host-v1",
+      "pid": 1767694,
+      "backend": "P2",
+      "clock": "host monotonic microseconds from session trace start",
+      "iq_position_scope": "latest input block anchor, no filter group-delay correction",
+      "trace_contention_drops": 0,
+      "fixture_marker": {
+        "stage": "fixture_first_passband_change",
+        "at_us": 1631319,
+        "duration_us": 0,
+        "epoch": 0,
+        "iq_position": 0,
+        "detail": 0,
+        "tid": 1767716
+      },
+      "first_dsp_skip": null,
+      "opus_reset_discarded_frames_in_trace": 1472,
+      "opus_reset_discarded_frames_after_marker": 1472,
+      "duration_us_by_stage": {
+        "dsp_config": {
+          "count": 6,
+          "p50": 2344,
+          "p95": 4832,
+          "p99": 4832,
+          "max": 4832
+        },
+        "dsp_wake": {
+          "count": 1105,
+          "p50": 2062,
+          "p95": 2084,
+          "p99": 2113,
+          "max": 2170
+        },
+        "iq_publish": {
+          "count": 538,
+          "p50": 2494,
+          "p95": 3120,
+          "p99": 3141,
+          "max": 3156
+        },
+        "dsp_read": {
+          "count": 463,
+          "p50": 2523,
+          "p95": 3169,
+          "p99": 4595,
+          "max": 5735
+        },
+        "dsp_process": {
+          "count": 463,
+          "p50": 32,
+          "p95": 86,
+          "p99": 121,
+          "max": 174
+        },
+        "wdsp_exchange": {
+          "count": 230,
+          "p50": 15,
+          "p95": 22,
+          "p99": 38,
+          "max": 95
+        },
+        "pcm_produced": {
+          "count": 230,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "opus_reset": {
+          "count": 3,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "opus_offer": {
+          "count": 230,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "opus_encoded": {
+          "count": 59,
+          "p50": 129,
+          "p95": 208,
+          "p99": 351,
+          "max": 351
+        },
+        "audio_queue": {
+          "count": 59,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "audio_write_complete": {
+          "count": 59,
+          "p50": 1258,
+          "p95": 9436,
+          "p99": 9593,
+          "max": 9593
+        },
+        "fixture_first_passband_change": {
+          "count": 1,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "dsp_gap_reset": {
+          "count": 2,
+          "p50": 2297,
+          "p95": 2307,
+          "p99": 2307,
+          "max": 2307
+        }
+      }
+    },
+    {
+      "trace": "/home/jd/builds/saturn-performance-02/browser-reference/rx-audio-1767694-Xdma.json",
+      "schema": "saturn-rx-audio-host-v1",
+      "pid": 1767694,
+      "backend": "Xdma",
+      "clock": "host monotonic microseconds from session trace start",
+      "iq_position_scope": "latest input block anchor, no filter group-delay correction",
+      "trace_contention_drops": 1,
+      "fixture_marker": {
+        "stage": "fixture_first_passband_change",
+        "at_us": 1475892,
+        "duration_us": 0,
+        "epoch": 0,
+        "iq_position": 0,
+        "detail": 0,
+        "tid": 1767774
+      },
+      "first_dsp_skip": null,
+      "opus_reset_discarded_frames_in_trace": 1600,
+      "opus_reset_discarded_frames_after_marker": 768,
+      "duration_us_by_stage": {
+        "dsp_config": {
+          "count": 5,
+          "p50": 2332,
+          "p95": 4816,
+          "p99": 4816,
+          "max": 4816
+        },
+        "dsp_wake": {
+          "count": 1089,
+          "p50": 2062,
+          "p95": 2096,
+          "p99": 2132,
+          "max": 2375
+        },
+        "iq_publish": {
+          "count": 521,
+          "p50": 77,
+          "p95": 98,
+          "p99": 147,
+          "max": 181
+        },
+        "dsp_read": {
+          "count": 463,
+          "p50": 104,
+          "p95": 158,
+          "p99": 2437,
+          "max": 4937
+        },
+        "dsp_process": {
+          "count": 463,
+          "p50": 46,
+          "p95": 83,
+          "p99": 123,
+          "max": 145
+        },
+        "wdsp_exchange": {
+          "count": 231,
+          "p50": 14,
+          "p95": 20,
+          "p99": 41,
+          "max": 55
+        },
+        "pcm_produced": {
+          "count": 231,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "opus_reset": {
+          "count": 3,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "opus_offer": {
+          "count": 231,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "opus_encoded": {
+          "count": 60,
+          "p50": 122,
+          "p95": 166,
+          "p99": 206,
+          "max": 206
+        },
+        "audio_queue": {
+          "count": 60,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "audio_write_complete": {
+          "count": 60,
+          "p50": 1625,
+          "p95": 8400,
+          "p99": 9600,
+          "max": 9600
+        },
+        "fixture_first_passband_change": {
+          "count": 1,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "dsp_gap_reset": {
+          "count": 2,
+          "p50": 2273,
+          "p95": 2281,
+          "p99": 2281,
+          "max": 2281
+        }
+      }
+    },
+    {
+      "trace": "/home/jd/builds/saturn-performance-02/browser-final/rx-audio-1778922-P2.json",
+      "schema": "saturn-rx-audio-host-v1",
+      "pid": 1778922,
+      "backend": "P2",
+      "clock": "host monotonic microseconds from session trace start",
+      "iq_position_scope": "latest input block anchor, no filter group-delay correction",
+      "trace_contention_drops": 0,
+      "fixture_marker": {
+        "stage": "fixture_first_passband_change",
+        "at_us": 1576813,
+        "duration_us": 0,
+        "epoch": 0,
+        "iq_position": 0,
+        "detail": 0,
+        "tid": 1778975
+      },
+      "first_dsp_skip": null,
+      "opus_reset_discarded_frames_in_trace": 0,
+      "opus_reset_discarded_frames_after_marker": 0,
+      "duration_us_by_stage": {
+        "dsp_config": {
+          "count": 6,
+          "p50": 24,
+          "p95": 2499,
+          "p99": 2499,
+          "max": 2499
+        },
+        "dsp_wake": {
+          "count": 1070,
+          "p50": 2062,
+          "p95": 2078,
+          "p99": 2106,
+          "max": 2126
+        },
+        "iq_publish": {
+          "count": 514,
+          "p50": 2494,
+          "p95": 3118,
+          "p99": 3129,
+          "max": 3187
+        },
+        "dsp_read": {
+          "count": 462,
+          "p50": 2520,
+          "p95": 3151,
+          "p99": 4607,
+          "max": 5281
+        },
+        "dsp_process": {
+          "count": 462,
+          "p50": 39,
+          "p95": 73,
+          "p99": 115,
+          "max": 166
+        },
+        "wdsp_exchange": {
+          "count": 231,
+          "p50": 13,
+          "p95": 17,
+          "p99": 38,
+          "max": 120
+        },
+        "pcm_produced": {
+          "count": 231,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "opus_reset": {
+          "count": 1,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "opus_offer": {
+          "count": 231,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "opus_encoded": {
+          "count": 61,
+          "p50": 123,
+          "p95": 186,
+          "p99": 321,
+          "max": 321
+        },
+        "audio_queue": {
+          "count": 61,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "audio_write_complete": {
+          "count": 61,
+          "p50": 1401,
+          "p95": 8732,
+          "p99": 10774,
+          "max": 10774
+        },
+        "fixture_first_passband_change": {
+          "count": 1,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        }
+      }
+    },
+    {
+      "trace": "/home/jd/builds/saturn-performance-02/browser-final/rx-audio-1778922-Xdma.json",
+      "schema": "saturn-rx-audio-host-v1",
+      "pid": 1778922,
+      "backend": "Xdma",
+      "clock": "host monotonic microseconds from session trace start",
+      "iq_position_scope": "latest input block anchor, no filter group-delay correction",
+      "trace_contention_drops": 0,
+      "fixture_marker": {
+        "stage": "fixture_first_passband_change",
+        "at_us": 1481179,
+        "duration_us": 0,
+        "epoch": 0,
+        "iq_position": 0,
+        "detail": 0,
+        "tid": 1779027
+      },
+      "first_dsp_skip": null,
+      "opus_reset_discarded_frames_in_trace": 832,
+      "opus_reset_discarded_frames_after_marker": 0,
+      "duration_us_by_stage": {
+        "dsp_config": {
+          "count": 5,
+          "p50": 2278,
+          "p95": 2382,
+          "p99": 2382,
+          "max": 2382
+        },
+        "dsp_wake": {
+          "count": 1099,
+          "p50": 2061,
+          "p95": 2093,
+          "p99": 2124,
+          "max": 2179
+        },
+        "iq_publish": {
+          "count": 521,
+          "p50": 75,
+          "p95": 99,
+          "p99": 134,
+          "max": 184
+        },
+        "dsp_read": {
+          "count": 463,
+          "p50": 99,
+          "p95": 148,
+          "p99": 2179,
+          "max": 2382
+        },
+        "dsp_process": {
+          "count": 463,
+          "p50": 45,
+          "p95": 77,
+          "p99": 117,
+          "max": 146
+        },
+        "wdsp_exchange": {
+          "count": 231,
+          "p50": 14,
+          "p95": 19,
+          "p99": 37,
+          "max": 64
+        },
+        "pcm_produced": {
+          "count": 231,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "opus_reset": {
+          "count": 1,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "opus_offer": {
+          "count": 231,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "opus_encoded": {
+          "count": 61,
+          "p50": 121,
+          "p95": 148,
+          "p99": 190,
+          "max": 190
+        },
+        "audio_queue": {
+          "count": 61,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "audio_write_complete": {
+          "count": 61,
+          "p50": 1271,
+          "p95": 8466,
+          "p99": 9669,
+          "max": 9669
+        },
+        "fixture_first_passband_change": {
+          "count": 1,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        }
+      }
+    },
+    {
+      "trace": "/home/jd/builds/saturn-performance-02/trace-reference-underproduction-opus/rx-audio-1761055-P2.json",
+      "schema": "saturn-rx-audio-host-v1",
+      "pid": 1761055,
+      "backend": "P2",
+      "clock": "host monotonic microseconds from session trace start",
+      "iq_position_scope": "latest input block anchor, no filter group-delay correction",
+      "trace_contention_drops": 0,
+      "fixture_marker": null,
+      "first_dsp_skip": {
+        "stage": "dsp_skip",
+        "at_us": 1745085,
+        "duration_us": 0,
+        "epoch": 1,
+        "iq_position": 518144,
+        "detail": 33792,
+        "tid": 1761060
+      },
+      "opus_reset_discarded_frames_in_trace": 0,
+      "opus_reset_discarded_frames_after_marker": null,
+      "duration_us_by_stage": {
+        "dsp_config": {
+          "count": 4,
+          "p50": 2,
+          "p95": 2377,
+          "p99": 2377,
+          "max": 2377
+        },
+        "dsp_wake": {
+          "count": 961,
+          "p50": 2062,
+          "p95": 2098,
+          "p99": 2122,
+          "max": 2742
+        },
+        "iq_publish": {
+          "count": 716,
+          "p50": 2492,
+          "p95": 3124,
+          "p99": 3157,
+          "max": 4414
+        },
+        "dsp_read": {
+          "count": 474,
+          "p50": 2527,
+          "p95": 59572,
+          "p99": 81001,
+          "max": 82890
+        },
+        "dsp_process": {
+          "count": 473,
+          "p50": 45,
+          "p95": 16143,
+          "p99": 16197,
+          "max": 16236
+        },
+        "wdsp_exchange": {
+          "count": 237,
+          "p50": 13,
+          "p95": 17,
+          "p99": 22,
+          "max": 44
+        },
+        "pcm_produced": {
+          "count": 236,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "opus_reset": {
+          "count": 1,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "opus_offer": {
+          "count": 236,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "opus_encoded": {
+          "count": 62,
+          "p50": 118,
+          "p95": 161,
+          "p99": 350,
+          "max": 350
+        },
+        "audio_queue": {
+          "count": 62,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "audio_write_complete": {
+          "count": 62,
+          "p50": 1358,
+          "p95": 9199,
+          "p99": 9974,
+          "max": 9974
+        },
+        "injected_exchange_delay": {
+          "count": 41,
+          "p50": 16073,
+          "p95": 16154,
+          "p99": 16157,
+          "max": 16157
+        },
+        "dsp_skip": {
+          "count": 5,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "dsp_gap_reset": {
+          "count": 5,
+          "p50": 2311,
+          "p95": 2366,
+          "p99": 2366,
+          "max": 2366
+        }
+      }
+    },
+    {
+      "trace": "/home/jd/builds/saturn-performance-02/trace-reference-underproduction-opus/rx-audio-1761055-Xdma.json",
+      "schema": "saturn-rx-audio-host-v1",
+      "pid": 1761055,
+      "backend": "Xdma",
+      "clock": "host monotonic microseconds from session trace start",
+      "iq_position_scope": "latest input block anchor, no filter group-delay correction",
+      "trace_contention_drops": 0,
+      "fixture_marker": null,
+      "first_dsp_skip": {
+        "stage": "dsp_skip",
+        "at_us": 1608005,
+        "duration_us": 0,
+        "epoch": 1,
+        "iq_position": 506880,
+        "detail": 33792,
+        "tid": 1761103
+      },
+      "opus_reset_discarded_frames_in_trace": 832,
+      "opus_reset_discarded_frames_after_marker": null,
+      "duration_us_by_stage": {
+        "dsp_config": {
+          "count": 3,
+          "p50": 21,
+          "p95": 2840,
+          "p99": 2840,
+          "max": 2840
+        },
+        "dsp_wake": {
+          "count": 957,
+          "p50": 2062,
+          "p95": 2100,
+          "p99": 2134,
+          "max": 2349
+        },
+        "iq_publish": {
+          "count": 703,
+          "p50": 70,
+          "p95": 88,
+          "p99": 106,
+          "max": 195
+        },
+        "dsp_read": {
+          "count": 472,
+          "p50": 95,
+          "p95": 57259,
+          "p99": 77890,
+          "max": 80194
+        },
+        "dsp_process": {
+          "count": 471,
+          "p50": 37,
+          "p95": 16143,
+          "p99": 16169,
+          "max": 16228
+        },
+        "wdsp_exchange": {
+          "count": 236,
+          "p50": 13,
+          "p95": 17,
+          "p99": 31,
+          "max": 41
+        },
+        "pcm_produced": {
+          "count": 235,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "opus_reset": {
+          "count": 1,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "opus_offer": {
+          "count": 235,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "opus_encoded": {
+          "count": 62,
+          "p50": 121,
+          "p95": 153,
+          "p99": 334,
+          "max": 334
+        },
+        "audio_queue": {
+          "count": 62,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "audio_write_complete": {
+          "count": 62,
+          "p50": 1658,
+          "p95": 10103,
+          "p99": 10845,
+          "max": 10845
+        },
+        "injected_exchange_delay": {
+          "count": 41,
+          "p50": 16067,
+          "p95": 16099,
+          "p99": 16150,
+          "max": 16150
+        },
+        "dsp_skip": {
+          "count": 5,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "dsp_gap_reset": {
+          "count": 5,
+          "p50": 2284,
+          "p95": 2367,
+          "p99": 2367,
+          "max": 2367
+        }
+      }
+    }
+  ],
+  "scheduler": [
+    {
+      "sample": "/home/jd/builds/saturn-performance-02/final-controls-paired10/01-reference/schedstat.jsonl",
+      "threads": [
+        {
+          "tid": 1774010,
+          "name": "shared_backend:",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 13511624821,
+          "runtime_ns": 1627614048,
+          "runnable_wait_ns": 4113731,
+          "involuntary": 14,
+          "sampled_migrations": 39,
+          "max_wait_increment_ns": 616313,
+          "cpu_percent_of_one_core": 12.04602754711139
+        },
+        {
+          "tid": 1774015,
+          "name": "saturn-rx-dsp",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6661148774,
+          "runtime_ns": 357885412,
+          "runnable_wait_ns": 3126036,
+          "involuntary": 5,
+          "sampled_migrations": 23,
+          "max_wait_increment_ns": 468467,
+          "cpu_percent_of_one_core": 5.372728100547901
+        },
+        {
+          "tid": 1775375,
+          "name": "saturn-rx-dsp",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6648939622,
+          "runtime_ns": 295464957,
+          "runnable_wait_ns": 694815,
+          "involuntary": 0,
+          "sampled_migrations": 16,
+          "max_wait_increment_ns": 89113,
+          "cpu_percent_of_one_core": 4.4437906462914185
+        },
+        {
+          "tid": 1774222,
+          "name": "saturn-shared-t",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6458844988,
+          "runtime_ns": 275067023,
+          "runnable_wait_ns": 957126,
+          "involuntary": 3,
+          "sampled_migrations": 25,
+          "max_wait_increment_ns": 266018,
+          "cpu_percent_of_one_core": 4.258764895442634
+        },
+        {
+          "tid": 1774167,
+          "name": "Wchan0",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6458844988,
+          "runtime_ns": 222754658,
+          "runnable_wait_ns": 2257851,
+          "involuntary": 25,
+          "sampled_migrations": 21,
+          "max_wait_increment_ns": 783099,
+          "cpu_percent_of_one_core": 3.448831151914309
+        },
+        {
+          "tid": 1775385,
+          "name": "Wchan0",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6246051721,
+          "runtime_ns": 193008351,
+          "runnable_wait_ns": 681448,
+          "involuntary": 0,
+          "sampled_migrations": 14,
+          "max_wait_increment_ns": 416210,
+          "cpu_percent_of_one_core": 3.0900856992759445
+        },
+        {
+          "tid": 1774322,
+          "name": "shared_backend:",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6054975088,
+          "runtime_ns": 162882566,
+          "runnable_wait_ns": 2357141,
+          "involuntary": 16,
+          "sampled_migrations": 24,
+          "max_wait_increment_ns": 419372,
+          "cpu_percent_of_one_core": 2.6900617035205876
+        },
+        {
+          "tid": 1775437,
+          "name": "shared_backend:",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 5842982390,
+          "runtime_ns": 144895177,
+          "runnable_wait_ns": 902764,
+          "involuntary": 1,
+          "sampled_migrations": 19,
+          "max_wait_increment_ns": 383031,
+          "cpu_percent_of_one_core": 2.4798153978348716
+        },
+        {
+          "tid": 1774324,
+          "name": "rx-opus",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 12905451135,
+          "runtime_ns": 136102632,
+          "runnable_wait_ns": 1662425,
+          "involuntary": 10,
+          "sampled_migrations": 37,
+          "max_wait_increment_ns": 323716,
+          "cpu_percent_of_one_core": 1.0546135162286987
+        },
+        {
+          "tid": 1774287,
+          "name": "shared_backend:",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6257291160,
+          "runtime_ns": 127506374,
+          "runnable_wait_ns": 2987408,
+          "involuntary": 1,
+          "sampled_migrations": 24,
+          "max_wait_increment_ns": 476768,
+          "cpu_percent_of_one_core": 2.037724803587372
+        },
+        {
+          "tid": 1775397,
+          "name": "saturn-shared-t",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6246051721,
+          "runtime_ns": 118892585,
+          "runnable_wait_ns": 610987,
+          "involuntary": 12,
+          "sampled_migrations": 20,
+          "max_wait_increment_ns": 281554,
+          "cpu_percent_of_one_core": 1.9034838376420802
+        },
+        {
+          "tid": 1775409,
+          "name": "shared_backend:",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6044553614,
+          "runtime_ns": 105311766,
+          "runnable_wait_ns": 1637451,
+          "involuntary": 1,
+          "sampled_migrations": 22,
+          "max_wait_increment_ns": 389566,
+          "cpu_percent_of_one_core": 1.7422587791443156
+        },
+        {
+          "tid": 1774221,
+          "name": "saturn-rx-displ",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6458844988,
+          "runtime_ns": 75343126,
+          "runnable_wait_ns": 6595888,
+          "involuntary": 1,
+          "sampled_migrations": 17,
+          "max_wait_increment_ns": 1740934,
+          "cpu_percent_of_one_core": 1.1665108256968746
+        },
+        {
+          "tid": 1775396,
+          "name": "saturn-rx-displ",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6246051721,
+          "runtime_ns": 59457379,
+          "runnable_wait_ns": 1054348,
+          "involuntary": 0,
+          "sampled_migrations": 23,
+          "max_wait_increment_ns": 131069,
+          "cpu_percent_of_one_core": 0.9519194149497181
+        },
+        {
+          "tid": 1774309,
+          "name": "PURESIGNAL",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6055708611,
+          "runtime_ns": 46700240,
+          "runnable_wait_ns": 3727895,
+          "involuntary": 0,
+          "sampled_migrations": 23,
+          "max_wait_increment_ns": 564756,
+          "cpu_percent_of_one_core": 0.7711771321884695
+        },
+        {
+          "tid": 1775414,
+          "name": "PURESIGNAL",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6044553614,
+          "runtime_ns": 37829648,
+          "runnable_wait_ns": 2142136,
+          "involuntary": 0,
+          "sampled_migrations": 18,
+          "max_wait_increment_ns": 280589,
+          "cpu_percent_of_one_core": 0.6258468435515476
+        },
+        {
+          "tid": 1774017,
+          "name": "Wflush0",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6661148774,
+          "runtime_ns": 31597291,
+          "runnable_wait_ns": 906158,
+          "involuntary": 20,
+          "sampled_migrations": 14,
+          "max_wait_increment_ns": 306222,
+          "cpu_percent_of_one_core": 0.4743519784955339
+        },
+        {
+          "tid": 1775376,
+          "name": "Wflush0",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6648939622,
+          "runtime_ns": 24939763,
+          "runnable_wait_ns": 385825,
+          "involuntary": 0,
+          "sampled_migrations": 12,
+          "max_wait_increment_ns": 234013,
+          "cpu_percent_of_one_core": 0.3750938407904827
+        },
+        {
+          "tid": 1774011,
+          "name": "shared_backend:",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6661148774,
+          "runtime_ns": 6123233,
+          "runnable_wait_ns": 310822,
+          "involuntary": 0,
+          "sampled_migrations": 9,
+          "max_wait_increment_ns": 239697,
+          "cpu_percent_of_one_core": 0.09192457949446184
+        },
+        {
+          "tid": 1774012,
+          "name": "display-spectru",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6661148774,
+          "runtime_ns": 5647146,
+          "runnable_wait_ns": 392027,
+          "involuntary": 1,
+          "sampled_migrations": 20,
+          "max_wait_increment_ns": 160383,
+          "cpu_percent_of_one_core": 0.08477735885500881
+        },
+        {
+          "tid": 1775372,
+          "name": "display-spectru",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6648939622,
+          "runtime_ns": 5288791,
+          "runnable_wait_ns": 46198,
+          "involuntary": 0,
+          "sampled_migrations": 17,
+          "max_wait_increment_ns": 14930,
+          "cpu_percent_of_one_core": 0.07954337534515214
+        },
+        {
+          "tid": 1775370,
+          "name": "shared_backend:",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6648939622,
+          "runtime_ns": 5092313,
+          "runnable_wait_ns": 68889,
+          "involuntary": 0,
+          "sampled_migrations": 19,
+          "max_wait_increment_ns": 26562,
+          "cpu_percent_of_one_core": 0.07658834775925116
+        },
+        {
+          "tid": 1774014,
+          "name": "rx-trace-export",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6459566225,
+          "runtime_ns": 1753644,
+          "runnable_wait_ns": 244326,
+          "involuntary": 0,
+          "sampled_migrations": 14,
+          "max_wait_increment_ns": 108166,
+          "cpu_percent_of_one_core": 0.027148014880828936
+        },
+        {
+          "tid": 1775374,
+          "name": "rx-trace-export",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6447610031,
+          "runtime_ns": 1619629,
+          "runnable_wait_ns": 25994,
+          "involuntary": 0,
+          "sampled_migrations": 11,
+          "max_wait_increment_ns": 17319,
+          "cpu_percent_of_one_core": 0.0251198349809131
+        },
+        {
+          "tid": 1774009,
+          "name": "trace-reference",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 13712013663,
+          "runtime_ns": 1302243,
+          "runnable_wait_ns": 0,
+          "involuntary": 0,
+          "sampled_migrations": 0,
+          "max_wait_increment_ns": 0,
+          "cpu_percent_of_one_core": 0.009497095262630355
+        },
+        {
+          "tid": 1774304,
+          "name": "Wflush1",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6055708611,
+          "runtime_ns": 0,
+          "runnable_wait_ns": 0,
+          "involuntary": 0,
+          "sampled_migrations": 0,
+          "max_wait_increment_ns": 0,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "tid": 1774311,
+          "name": "Wchan1",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6055708611,
+          "runtime_ns": 0,
+          "runnable_wait_ns": 0,
+          "involuntary": 0,
+          "sampled_migrations": 0,
+          "max_wait_increment_ns": 0,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "tid": 1774323,
+          "name": "rx-opus",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 12905451135,
+          "runtime_ns": 0,
+          "runnable_wait_ns": 0,
+          "involuntary": 0,
+          "sampled_migrations": 0,
+          "max_wait_increment_ns": 0,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "tid": 1775412,
+          "name": "Wflush1",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6044553614,
+          "runtime_ns": 0,
+          "runnable_wait_ns": 0,
+          "involuntary": 0,
+          "sampled_migrations": 0,
+          "max_wait_increment_ns": 0,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "tid": 1775415,
+          "name": "Wchan1",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6044553614,
+          "runtime_ns": 0,
+          "runnable_wait_ns": 0,
+          "involuntary": 0,
+          "sampled_migrations": 0,
+          "max_wait_increment_ns": 0,
+          "cpu_percent_of_one_core": 0.0
+        }
+      ]
+    },
+    {
+      "sample": "/home/jd/builds/saturn-performance-02/final-controls-paired10/01-candidate/schedstat.jsonl",
+      "threads": [
+        {
+          "tid": 1776051,
+          "name": "shared_backend:",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 13322459053,
+          "runtime_ns": 1721851916,
+          "runnable_wait_ns": 2383712,
+          "involuntary": 6,
+          "sampled_migrations": 35,
+          "max_wait_increment_ns": 230275,
+          "cpu_percent_of_one_core": 12.924430160753747
+        },
+        {
+          "tid": 1776330,
+          "name": "saturn-rx-dsp",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6474457403,
+          "runtime_ns": 403725310,
+          "runnable_wait_ns": 1989403,
+          "involuntary": 2,
+          "sampled_migrations": 17,
+          "max_wait_increment_ns": 594380,
+          "cpu_percent_of_one_core": 6.235662463590078
+        },
+        {
+          "tid": 1776055,
+          "name": "saturn-rx-dsp",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6646703082,
+          "runtime_ns": 288240640,
+          "runnable_wait_ns": 777527,
+          "involuntary": 1,
+          "sampled_migrations": 22,
+          "max_wait_increment_ns": 218407,
+          "cpu_percent_of_one_core": 4.336595699311245
+        },
+        {
+          "tid": 1776332,
+          "name": "Wchan0",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6474457403,
+          "runtime_ns": 268322595,
+          "runnable_wait_ns": 2051300,
+          "involuntary": 1,
+          "sampled_migrations": 22,
+          "max_wait_increment_ns": 1118560,
+          "cpu_percent_of_one_core": 4.144325590522385
+        },
+        {
+          "tid": 1776059,
+          "name": "saturn-shared-t",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6445784926,
+          "runtime_ns": 222471742,
+          "runnable_wait_ns": 576461,
+          "involuntary": 4,
+          "sampled_migrations": 22,
+          "max_wait_increment_ns": 147660,
+          "cpu_percent_of_one_core": 3.4514298034150697
+        },
+        {
+          "tid": 1776342,
+          "name": "shared_backend:",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6072011673,
+          "runtime_ns": 205317653,
+          "runnable_wait_ns": 1167798,
+          "involuntary": 0,
+          "sampled_migrations": 19,
+          "max_wait_increment_ns": 133508,
+          "cpu_percent_of_one_core": 3.381377771603635
+        },
+        {
+          "tid": 1776057,
+          "name": "Wchan0",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6445784926,
+          "runtime_ns": 190941224,
+          "runnable_wait_ns": 3585978,
+          "involuntary": 2,
+          "sampled_migrations": 19,
+          "max_wait_increment_ns": 3182133,
+          "cpu_percent_of_one_core": 2.962264893912472
+        },
+        {
+          "tid": 1776338,
+          "name": "shared_backend:",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6273462208,
+          "runtime_ns": 158546888,
+          "runnable_wait_ns": 4588504,
+          "involuntary": 0,
+          "sampled_migrations": 19,
+          "max_wait_increment_ns": 2231493,
+          "cpu_percent_of_one_core": 2.5272629808436395
+        },
+        {
+          "tid": 1776069,
+          "name": "rx-opus",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 12920493233,
+          "runtime_ns": 151274456,
+          "runnable_wait_ns": 2709019,
+          "involuntary": 1,
+          "sampled_migrations": 37,
+          "max_wait_increment_ns": 944969,
+          "cpu_percent_of_one_core": 1.1708102258328081
+        },
+        {
+          "tid": 1776067,
+          "name": "shared_backend:",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6244737262,
+          "runtime_ns": 135805272,
+          "runnable_wait_ns": 458415,
+          "involuntary": 0,
+          "sampled_migrations": 17,
+          "max_wait_increment_ns": 116689,
+          "cpu_percent_of_one_core": 2.1747155453023126
+        },
+        {
+          "tid": 1776334,
+          "name": "saturn-shared-t",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6273462208,
+          "runtime_ns": 107086553,
+          "runnable_wait_ns": 1303206,
+          "involuntary": 0,
+          "sampled_migrations": 21,
+          "max_wait_increment_ns": 652551,
+          "cpu_percent_of_one_core": 1.706976936330976
+        },
+        {
+          "tid": 1776063,
+          "name": "shared_backend:",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6244737262,
+          "runtime_ns": 97624205,
+          "runnable_wait_ns": 1029783,
+          "involuntary": 1,
+          "sampled_migrations": 24,
+          "max_wait_increment_ns": 164030,
+          "cpu_percent_of_one_core": 1.56330364119649
+        },
+        {
+          "tid": 1776333,
+          "name": "saturn-rx-displ",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6273462208,
+          "runtime_ns": 86460205,
+          "runnable_wait_ns": 2637013,
+          "involuntary": 0,
+          "sampled_migrations": 14,
+          "max_wait_increment_ns": 449029,
+          "cpu_percent_of_one_core": 1.3781896205534614
+        },
+        {
+          "tid": 1776340,
+          "name": "PURESIGNAL",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6070680772,
+          "runtime_ns": 57144048,
+          "runnable_wait_ns": 6762632,
+          "involuntary": 0,
+          "sampled_migrations": 14,
+          "max_wait_increment_ns": 1034099,
+          "cpu_percent_of_one_core": 0.9413120232506272
+        },
+        {
+          "tid": 1776058,
+          "name": "saturn-rx-displ",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6445784926,
+          "runtime_ns": 52971107,
+          "runnable_wait_ns": 1785717,
+          "involuntary": 0,
+          "sampled_migrations": 24,
+          "max_wait_increment_ns": 712336,
+          "cpu_percent_of_one_core": 0.8217945154566579
+        },
+        {
+          "tid": 1776065,
+          "name": "PURESIGNAL",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6043424783,
+          "runtime_ns": 34340014,
+          "runnable_wait_ns": 1246788,
+          "involuntary": 0,
+          "sampled_migrations": 20,
+          "max_wait_increment_ns": 318969,
+          "cpu_percent_of_one_core": 0.5682210870994471
+        },
+        {
+          "tid": 1776328,
+          "name": "display-spectru",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6474457403,
+          "runtime_ns": 6745776,
+          "runnable_wait_ns": 90149,
+          "involuntary": 0,
+          "sampled_migrations": 17,
+          "max_wait_increment_ns": 38234,
+          "cpu_percent_of_one_core": 0.1041905997693997
+        },
+        {
+          "tid": 1776327,
+          "name": "shared_backend:",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6474457403,
+          "runtime_ns": 5143070,
+          "runnable_wait_ns": 47963,
+          "involuntary": 0,
+          "sampled_migrations": 15,
+          "max_wait_increment_ns": 33140,
+          "cpu_percent_of_one_core": 0.07943630917421607
+        },
+        {
+          "tid": 1776052,
+          "name": "shared_backend:",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6646703082,
+          "runtime_ns": 4841823,
+          "runnable_wait_ns": 62511,
+          "involuntary": 0,
+          "sampled_migrations": 11,
+          "max_wait_increment_ns": 18857,
+          "cpu_percent_of_one_core": 0.07284548354675549
+        },
+        {
+          "tid": 1776053,
+          "name": "display-spectru",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6646703082,
+          "runtime_ns": 4314829,
+          "runnable_wait_ns": 23758,
+          "involuntary": 0,
+          "sampled_migrations": 18,
+          "max_wait_increment_ns": 7668,
+          "cpu_percent_of_one_core": 0.06491683089748705
+        },
+        {
+          "tid": 1776329,
+          "name": "rx-trace-export",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6271675967,
+          "runtime_ns": 1986491,
+          "runnable_wait_ns": 452965,
+          "involuntary": 0,
+          "sampled_migrations": 14,
+          "max_wait_increment_ns": 281040,
+          "cpu_percent_of_one_core": 0.03167400564781123
+        },
+        {
+          "tid": 1776050,
+          "name": "replay-range-co",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 13522764126,
+          "runtime_ns": 1890373,
+          "runnable_wait_ns": 0,
+          "involuntary": 0,
+          "sampled_migrations": 0,
+          "max_wait_increment_ns": 0,
+          "cpu_percent_of_one_core": 0.013979190810297507
+        },
+        {
+          "tid": 1776054,
+          "name": "rx-trace-export",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6243888181,
+          "runtime_ns": 1322649,
+          "runnable_wait_ns": 24383,
+          "involuntary": 0,
+          "sampled_migrations": 12,
+          "max_wait_increment_ns": 14212,
+          "cpu_percent_of_one_core": 0.021183098762479265
+        },
+        {
+          "tid": 1776056,
+          "name": "Wflush0",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6646703082,
+          "runtime_ns": 761384,
+          "runnable_wait_ns": 84048,
+          "involuntary": 0,
+          "sampled_migrations": 0,
+          "max_wait_increment_ns": 84048,
+          "cpu_percent_of_one_core": 0.011455062616862055
+        },
+        {
+          "tid": 1776331,
+          "name": "Wflush0",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6474457403,
+          "runtime_ns": 742776,
+          "runnable_wait_ns": 0,
+          "involuntary": 0,
+          "sampled_migrations": 2,
+          "max_wait_increment_ns": 0,
+          "cpu_percent_of_one_core": 0.0114724053888412
+        },
+        {
+          "tid": 1776064,
+          "name": "Wflush1",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6043424783,
+          "runtime_ns": 0,
+          "runnable_wait_ns": 0,
+          "involuntary": 0,
+          "sampled_migrations": 0,
+          "max_wait_increment_ns": 0,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "tid": 1776066,
+          "name": "Wchan1",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6043424783,
+          "runtime_ns": 0,
+          "runnable_wait_ns": 0,
+          "involuntary": 0,
+          "sampled_migrations": 0,
+          "max_wait_increment_ns": 0,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "tid": 1776068,
+          "name": "rx-opus",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 12920493233,
+          "runtime_ns": 0,
+          "runnable_wait_ns": 0,
+          "involuntary": 0,
+          "sampled_migrations": 0,
+          "max_wait_increment_ns": 0,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "tid": 1776339,
+          "name": "Wflush1",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6070680772,
+          "runtime_ns": 0,
+          "runnable_wait_ns": 0,
+          "involuntary": 0,
+          "sampled_migrations": 0,
+          "max_wait_increment_ns": 0,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "tid": 1776341,
+          "name": "Wchan1",
+          "policy": 0,
+          "priority": 0,
+          "observed_ns": 6070680772,
+          "runtime_ns": 0,
+          "runnable_wait_ns": 0,
+          "involuntary": 0,
+          "sampled_migrations": 0,
+          "max_wait_increment_ns": 0,
+          "cpu_percent_of_one_core": 0.0
+        }
+      ]
+    }
+  ],
+  "scheduler_scope": "Sampled thread counters. Wait increments include the full observed interval, and migrations count CPU changes between samples."
+}

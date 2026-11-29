@@ -1,0 +1,12 @@
+mixed_workload backend=p2 fft_bins=16384 interval_ms=100 rows=27 settled_rows=18 viewer_audio=1110 exact_replay_checks=120
+mixed_workload backend=xdma fft_bins=16384 interval_ms=100 rows=27 settled_rows=18 viewer_audio=1123 exact_replay_checks=120
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 849 filtered out; finished in 13.55s
+	Maximum resident set size (kbytes): 296520
+mixed_workload backend=p2 fft_bins=16384 interval_ms=100 rows=27 settled_rows=18 viewer_audio=1111 exact_replay_checks=120
+mixed_workload backend=xdma fft_bins=16384 interval_ms=100 rows=27 settled_rows=18 viewer_audio=1122 exact_replay_checks=120
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 849 filtered out; finished in 13.55s
+	Maximum resident set size (kbytes): 332552
+mixed_workload backend=p2 fft_bins=16384 interval_ms=100 rows=27 settled_rows=18 viewer_audio=1110 exact_replay_checks=120
+mixed_workload backend=xdma fft_bins=16384 interval_ms=100 rows=27 settled_rows=18 viewer_audio=1121 exact_replay_checks=120
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 849 filtered out; finished in 13.55s
+	Maximum resident set size (kbytes): 332052
