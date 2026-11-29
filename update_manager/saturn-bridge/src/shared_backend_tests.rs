@@ -873,7 +873,7 @@ impl RuntimeIo for Io {
                         if case == Case::Continuity {
                             if let Ok(workload) = std::env::var("SATURN_FIXTURE_AUDIO_WORKLOAD") {
                                 measure_audio_workload(history.as_ref().unwrap(),
-                                    client.as_mut().unwrap(), &perf_path, direct, &workload);
+                                    client.as_mut().unwrap(), &perf_path, direct, &workload, address);
                             } else {
                                 verify_continuity_stalls(
                                     history.as_ref().unwrap(), &writer, &telemetry_front,
@@ -2402,16 +2402,44 @@ fn fill_continuity_fixture(samples: &mut [u8], stride: usize) {
 }
 
 fn measure_audio_workload(
-    history: &crate::rx_continuity::History,
+    history: &Arc<crate::rx_continuity::History>,
     client: &mut Client,
     perf: &std::path::Path,
     direct: bool,
     workload: &str,
+    address: std::net::SocketAddr,
 ) {
     let backend = if direct { "xdma" } else { "p2" };
-    assert!(matches!(workload, "normal" | "underproduction" | "controls"));
+    assert!(matches!(workload, "normal" | "underproduction" | "controls" | "mixed"));
+    let mut viewer = (workload == "mixed").then(|| {
+        let mut viewer = Client::open_unpaired(address);
+        viewer.ack_spectrum_fft = Some(16_384);
+        viewer.text("saturn_display:spectrum,16384,100;iq_start:0;audio_start:0;");
+        viewer
+    });
     let drops = history.counters.publication_drops.load(Ordering::Acquire);
     let start = Instant::now();
+    let replay_worker = viewer.as_ref().map(|_| {
+        let history = history.clone();
+        thread::spawn(move || {
+            let mut successful_reads = 0;
+            while start.elapsed() < Duration::from_secs(6) {
+                let bounds = history.retained_bounds().unwrap();
+                let first = bounds.end - 24_576;
+                let result = history.replay(first..first + 8192, |_, data| {
+                    for sample in data.chunks_exact(2) {
+                        assert_eq!(sample[0].to_bits(), (0x12_34_56 as f32 / 8_388_608.).to_bits());
+                        assert_eq!(sample[1].to_bits(), (-0x10_54_33 as f32 / 8_388_608.).to_bits());
+                    }
+                });
+                if result.is_ok() {
+                    successful_reads += 1;
+                }
+                thread::sleep(Duration::from_millis(50));
+            }
+            successful_reads
+        })
+    });
     client.opus_arrivals = Some(Vec::with_capacity(360));
     client.capture_opus_payload = std::env::var_os("SATURN_FIXTURE_OPUS_CAPTURE").is_some();
     let mut step = 0;
@@ -2422,7 +2450,7 @@ fn measure_audio_workload(
         if workload == "underproduction" {
             history.test_exchange_delay_ms.store(if impaired { 16 } else { 0 }, Ordering::Release);
         }
-        if workload == "controls" && impaired && elapsed.as_millis() >= 1000 + step * 100 {
+        if matches!(workload, "controls" | "mixed") && impaired && elapsed.as_millis() >= 1000 + step * 100 {
             if step == 0 && client.capture_opus_payload {
                 if let Some(trace) = &history.audio_trace {
                     trace.record("fixture_first_passband_change", Instant::now(), Duration::ZERO,
@@ -2431,9 +2459,20 @@ fn measure_audio_workload(
             }
             let hilimit = if step % 2 == 0 { 2500 } else { 2800 };
             client.text(&format!("rx_filter_band:0,250,{hilimit};"));
+            if workload == "mixed" && step % 8 == 0 {
+                let (hz, agc, nr) = if step % 16 == 0 {
+                    (7_201_000, "fast", "NR2")
+                } else {
+                    (7_200_000, "medium", "OFF")
+                };
+                client.text(&format!("vfo:0,0,{hz};agc_mode:0,{agc};rx_nr_mode:0,{nr};"));
+            }
             step += 1;
         }
         client.drain();
+        if let Some(viewer) = viewer.as_mut() {
+            viewer.drain();
+        }
         thread::sleep(Duration::from_millis(1));
     }
     history.test_exchange_delay_ms.store(0, Ordering::Release);
@@ -2442,6 +2481,13 @@ fn measure_audio_workload(
     assert_eq!(history.counters.publication_drops.load(Ordering::Acquire), drops);
     if let Some(trace) = &history.audio_trace {
         trace.finish_fixture();
+    }
+    if let (Some(viewer), Some(replay_worker)) = (viewer, replay_worker) {
+        let checks = replay_worker.join().unwrap();
+        assert!(viewer.spectrum_frames >= 40 && viewer.audio_frames >= 800 && checks >= 80,
+            "mixed workload lost media or replay coverage");
+        println!("mixed_workload backend={backend} fft_bins=16384 interval_ms=100 rows={} viewer_audio={} exact_replay_checks={checks}",
+            viewer.spectrum_frames, viewer.audio_frames);
     }
     if client.capture_opus_payload {
         use std::fmt::Write;
