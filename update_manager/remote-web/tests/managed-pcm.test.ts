@@ -519,7 +519,7 @@ describe('selectable managed PCM controller', () => {
   });
   it('defaults off and cannot authorize TX or advertise a codec', () => {
     const send = vi.fn();
-    const s = new ManagedPcmSession({now: () => 0, capture: vi.fn(), changed: vi.fn()});
+    const s = new ManagedPcmSession({now: () => 0, capture: vi.fn<ManagedCaptureFactory>(), changed: vi.fn()});
     s.connect(send, vi.fn()); expect(send).not.toHaveBeenCalled(); expect(s.arm('tci')).toBe(false);
     expect(s.status().selected).toBe(false);
   });

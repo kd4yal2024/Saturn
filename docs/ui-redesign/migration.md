@@ -24,7 +24,7 @@ reserved for hardware QA; this offline evidence does not claim those actions ran
 and Settings after the owner requested it. The signal, power, SWR, ALC, compression,
 microphone, and L/R audio meter readouts remain available.
 
-## Display (62)
+## Display (66)
 
 Spectrum, waterfall and 3D view behaviour
 
@@ -49,6 +49,10 @@ Spectrum, waterfall and 3D view behaviour
 | Stay awake | localStorage `saturn.remote.keepScreenAwake` | main screen, pinnable | Display → route to the original control | wired | parameter documented; no DOM handler to exercise |
 | Waterfall history | id `terrain-status` | main screen, pinnable | Display → route to the original control | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
 | Band edge markers | id `display-show-band-edges` | main screen, pinnable | Display → route to the original control | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
+| Ham / SWL band segments | id `display-show-band-segments` | main screen, pinnable | Display → route to the original control | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
+| SWL station labels | id `display-show-swl-stations` | main screen, pinnable | Display → route to the original control | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
+| Scheduled now (UTC) | id `display-swl-now-only` | main screen, pinnable | Display → route to the original control | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
+| SWL schedule source | id `swl-schedule-status` | Settings only | Display → route to the original control | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
 | Terrain diagnostics | id `terrain-diagnostics-enabled` | Settings only | Display → route to the original control | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
 | Transceiver clarity | id `display-transceiver-clarity` | Settings only | Display → legacy display panel | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
 | Undo appearance change | id `display-appearance-undo` | Settings only | Display → legacy display panel | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
@@ -107,7 +111,7 @@ S-meter, TX meters and meter details
 | TX meter mode | id `tx-meter-mode` | main screen, pinnable | Meter → legacy tx panel | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
 | Meter peak hold | id `instrument-meter-peak-btn` | main screen, pinnable | Meter → legacy display panel | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
 
-## Receive (38)
+## Receive (39)
 
 RX audio, DSP and filtering — **live radio state**: no restore-defaults here.
 
@@ -127,6 +131,7 @@ RX audio, DSP and filtering — **live radio state**: no restore-defaults here.
 | Noise blanker | id `mobile-nb-btn` | main screen, pinnable | Receive → route to the original control | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
 | Filter low cut | id `filter-low` | main screen, default | Receive → route to the original control | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
 | Filter high cut | id `filter-high` | main screen, default | Receive → route to the original control | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
+| Center RX filter | id `rx-filter-center-btn` | main screen, default | Receive → route to the original control | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
 | Passband overlay | id `filter-window` | main screen, default | Receive → route to the original control | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
 | RX audio codec | ?rx_audio_codec | Settings only | Receive → route to the original control | wired | parameter documented; no DOM handler to exercise |
 | RX codec diagnostics | id `setup-network-copy-diagnostics-btn` | Settings only | Receive → route to the original control | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
@@ -217,7 +222,7 @@ TX audio path, monitor and transmit controls — **live radio state**: no restor
 | TX tool select | id `tx-tool-select` | Settings only | Transmit → legacy tx panel | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
 | Open TX tool | id `tx-tool-open-btn` | Settings only | Transmit → legacy tx panel | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
 
-## Radio (29)
+## Radio (31)
 
 Radio path, band, mode and memories — **live radio state**: no restore-defaults here.
 
@@ -232,6 +237,8 @@ Radio path, band, mode and memories — **live radio state**: no restore-default
 | Band group | id `band-group` | main screen, default | Radio → route to the original control | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
 | Band | id `band-grid` | main screen, default | Radio → route to the original control | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
 | Demodulation mode | id `mode-grid` | main screen, default | Radio → route to the original control | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
+| FreeDV 700D | id `freedv-open` | main screen, pinnable | Radio → route to the original control | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
+| Slow Scan TV | id `sstv-open` | main screen, pinnable | Radio → route to the original control | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
 | WFM de-emphasis | id `wbfm-deemphasis` | Settings only | Radio → route to the original control | wired | Settings route covered by browser sweep; original handler retained. Live-radio action requires hardware QA |
 | Tuning step | localStorage `saturn.remote.vfoTuneStepHz` | main screen, pinnable | Radio → route to the original control | wired | parameter documented; no DOM handler to exercise |
 | Frequency lock | localStorage `saturn.remote.freqLock` | main screen, pinnable | Radio → route to the original control | wired | parameter documented; no DOM handler to exercise |
@@ -358,12 +365,12 @@ Device, versions, diagnostics
 
 ## Coverage
 
-252 interactive elements carry an id in the template: **180 indexed** and **72 explicitly excluded**, so nothing is unaccounted for.
+270 interactive elements carry an id in the template: **186 indexed** and **84 explicitly excluded**, so nothing is unaccounted for.
 The registry test fails if a template control is neither indexed nor excluded, and also fails on a stale exclusion, so this total is enforced rather than asserted here.
 
 ## Excluded controls, with reasons
 
-### Navigation and modal chrome (39)
+### Navigation and modal chrome (43)
 
 | Control | Covered by | Reason it is not a separate setting |
 | --- | --- | --- |
@@ -406,6 +413,10 @@ The registry test fails if a template control is neither indexed nor excluded, a
 | `operator-detail-close-btn` | Connection status | Closes the operator detail overlay. |
 | `shortcut-close-btn` | Keyboard shortcuts | Closes the shortcut help overlay. |
 | `freq-entry-cancel-btn` | Direct frequency entry | Cancels direct frequency entry. |
+| `mode-tab-phone` | Demodulation mode | Shows the Phone mode choices. |
+| `mode-tab-digital` | Demodulation mode | Shows the Digital mode choices and SSTV. |
+| `freedv-close` | FreeDV 700D | Closes the FreeDV panel. |
+| `sstv-close` | Slow Scan TV | Closes the SSTV panel. |
 
 ### Duplicates of an indexed control (per-tier or quick action) (14)
 
@@ -426,10 +437,18 @@ The registry test fails if a template control is neither indexed nor excluded, a
 | `mobile-filter-btn` | Filter low cut | Phone-view quick action for the RX filter. |
 | `mobile-wake-lock-btn` | Wake lock toggle | Phone-view quick action for the wake lock. |
 
-### Parameters inside a control surface that is already indexed (19)
+### Parameters inside a control surface that is already indexed (27)
 
 | Control | Covered by | Reason it is not a separate setting |
 | --- | --- | --- |
+| `freedv-listen` | FreeDV 700D | Starts or stops decoded FreeDV audio. |
+| `freedv-ptt` | FreeDV 700D | Starts or stops FreeDV transmission. |
+| `sstv-listen` | Slow Scan TV | Starts or stops the SSTV decoder. |
+| `sstv-save` | Slow Scan TV | Saves a received image. |
+| `sstv-file` | Slow Scan TV | Chooses the image to prepare. |
+| `sstv-prepare` | Slow Scan TV | Prepares the image waveform on the Bridge. |
+| `sstv-transmit` | Slow Scan TV | Requests the prepared image transmission. |
+| `sstv-stop` | Slow Scan TV | Releases the SSTV transmission. |
 | `managed-pcm-select` | PureSignal enable request | Non-persisted offline-review TX owner selection; change only disconnected. |
 | `band-more-btn` | Band | Reveals the remaining band choices on narrow tiers. |
 | `mode-more-btn` | Demodulation mode | Reveals the remaining mode choices on narrow tiers. |

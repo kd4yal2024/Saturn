@@ -6,7 +6,7 @@ import { radioPrefsFromState, displayPrefsFromState } from '../src/state/prefs-f
 import { applyRadioPrefsToState, applyDisplayPrefsToState } from '../src/state/apply-prefs';
 import { normalizeBandMemory, normalizeRadioPrefs } from '../src/settings/normalize';
 import { buildAllRadioPrefsCommands } from '../src/tci/commands';
-import { ManagedPcmSession, managedSettingsMessage } from '../src/transport/managed-pcm';
+import { ManagedPcmSession, managedSettingsMessage, type ManagedCaptureFactory } from '../src/transport/managed-pcm';
 import { applyTciText } from '../src/tci/apply';
 import type { TciRadioState } from '../src/tci/state';
 import { bandKeyForFrequency, normalizeBandGroup, HAM_BAND_EDGES_HZ, SWL_BANDS } from '../src/radio/band';
@@ -121,7 +121,7 @@ describe('automatic band operating settings', () => {
     });
     let now = 0;
     const wire: string[] = [];
-    const session = new ManagedPcmSession({ now: () => now, capture: vi.fn(), changed });
+    const session = new ManagedPcmSession({ now: () => now, capture: vi.fn<ManagedCaptureFactory>(), changed });
     session.select(true);
     const epoch = session.connect(s => { if (managedSettingsMessage(s)) wire.push(s); }, () => { throw Error('No TX media in band recall'); });
     session.setOperator(true);

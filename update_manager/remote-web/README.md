@@ -40,10 +40,10 @@ with a separate source map for diagnostics.
 
 ## Commands
 
-Run commands from `update_manager/remote-web`:
+Use Node 20.19+, 22.12+, or a supported newer even-numbered release. Run commands from `update_manager/remote-web`:
 
 ```bash
-npm ci
+npm ci --engine-strict
 npm test
 npm run typecheck
 npm run check:seam
@@ -59,20 +59,16 @@ content. It complements, but does not replace, Safari/iOS device validation.
 
 ## Dependency Audit
 
-The project has no npm production dependencies; its TypeScript, Vite, Vitest,
-and Node type packages are build/test dependencies. Check deployable dependency
-exposure with:
+The browser bundle has no npm production dependencies. TypeScript, Vite,
+Vitest and Node type packages are build and test dependencies. Audit the full
+toolchain lockfile before a release.
 
 ```bash
-npm audit --omit=dev
+npm audit
 ```
 
-As validated on 2026-07-12, that command reports zero vulnerabilities. A full
-`npm audit` reports advisories in the Vite 5/esbuild development toolchain and
-currently proposes a breaking Vite major upgrade. Do not run
-`npm audit fix --force` as an unattended deployment step. Upgrade the build
-toolchain separately, then rerun tests, type checking, the production build,
-and the responsive-layout gate.
+For a toolchain upgrade, rerun tests, type checking, the production build, and
+the responsive-layout gate. Keep dependency changes separate from deployment.
 
 Run audit commands with `npm --prefix update_manager/remote-web ...` when your
 shell is at the repository root. The repository root has no npm lockfile, so a
