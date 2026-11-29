@@ -6,7 +6,7 @@
 
 ## Baseline
 
-The branch starts at Continuity Engine checkout 971c5d36. Work used a linked worktree on saturn/performance-01 to preserve unrelated firmware and browser edits in the primary checkout. The final trial binaries were built at 44df99a9 and verified on G2 using the Bridge native-info command and the manager ELF loader. An additional native regression demonstrates safe cleanup when Direct stream start fails before acquisition. The active receive service remained PID 3518.
+The branch starts at Continuity Engine checkout 971c5d36. Work used a linked worktree on saturn/performance-01 to preserve unrelated firmware and browser edits in the primary checkout. The final trial binaries were built at 44df99a9 and verified on G2 using the Bridge native-info command and the manager ELF loader. An additional native regression demonstrates safe cleanup when Direct stream start fails before acquisition. The reference capture used PID 3518. The isolated receive-only trial runs 44df99a9 as PID 4293 after a verified host and FPGA reset.
 
 | Component | Recorded inputs |
 |---|---|
@@ -52,6 +52,16 @@ The real worklet in a virtual render loop compared held delivery, missing source
 The offline x86 native WDSP profile used about 2.2 times more inference work per second for Premium speech than Standard. Premium CW runs every 8 ms and Standard CW runs every 16 ms. The upstream raw diagnostic uses a fixed 16 ms caption, so correct the Premium CW compute ratio against observed geometry. With real WDSP, each of the two clients received 29 full 16,384-bin rows and 562–563 audio frames in the three-second x86 test window, under separately selected Standard and Premium speech modes. Both P2 and Direct passed. No additional publication drops or consumer skips were observed. Live CM4 audio timing and listening comparisons remain open. [Exact replay capture](results/saturn-performance-breakthrough/wake-candidate-replay.log) · [NNR geometry](results/saturn-performance-breakthrough/nnr-model-geometry.log) · [WDSP archive contract test](results/saturn-performance-breakthrough/nnr-x86-contract.log) · [Standard display load](results/saturn-performance-breakthrough/NNR-display-stress.log) · [Premium display load](results/saturn-performance-breakthrough/NNR_PREMIUM-display-stress.log)
 
 The Remote Web suite passed 1,153 tests. Chromium also passed the existing bounded-playout comparison through the actual page and AudioWorklet. This is separate from the 120 ms versus 220 ms virtual fault study and from G2 listening. [Browser suite](results/saturn-performance-breakthrough/remote-web-after.log) · [Chromium evidence](results/saturn-performance-breakthrough/browser-validation.json)
+
+## First live G2 browser trial
+
+On 2026-11-29, the candidate published readiness 2.190 s after startup with zero host-buffer drops. A 20-second loopback smoke delivered 383,990 IQ pairs/s and PCM. Two reads of the same 16,384-pair capture produced identical IQ bytes. The browser's 18:31:38 UTC WebSocket close preceded the candidate startup. The previous Bridge journal records both old sockets disconnecting at that time. The new split session connected at 18:43:57 UTC.
+
+The 18:46:49 UTC browser export recorded 50 AudioWorklet underruns, eight overflows, 55,691 missing output frames and 6.96 s of intentional playout hold. Opus decoded 25,391 frames with zero sequence gaps or decoder errors. The displayed PCM F32 label describes decoded audio. From 18:45:37.441 to 18:45:40.643 UTC, 41 consecutive 20 ms Opus packet intervals delivered 820 ms of audio over 3.20 s. The worklet repeatedly emptied. A 220 ms cap would cover only a fraction of that supply deficit. The browser kept 16,384-point FFTs and WebGL2 display active.
+
+By 18:47:21 UTC, the Bridge had skipped 2,643,968 already-published pairs on the DSP consumer, equivalent to 6.89 s of IQ at 384 kcomplex/s. The display consumer recorded zero skips. Host-buffer drops, source discontinuities and continuity publication drops were zero. The DSP backlog reached 42 blocks. The consumer jumps to a recent block above its 32-block limit. Native WDSP exchange reported a 32.768 ms lifetime p99 upper bound and 43.864 ms maximum. That timing includes native-worker wait. The evidence prioritizes measuring WDSP processing and scheduling alongside audio production and send timestamps. The available lifetime counters cannot establish the timing of individual skips or the NR mode throughout the underrun burst. The state file saved NR2 at 18:45:51 UTC.
+
+A subsequent 24-second profile with one browser, two sockets and IQ and audio active observed zero additional DSP skips, display skips or host-buffer drops. The Bridge used 50.6% of one core. WDSP Wchan0 accounted for 20.5%, the XDMA reader 5.9%, Opus encoding 4.2% and the display consumer 1.8%. These observations capture the post-burst workload. The first physical startup adds one zero-drop observation. The browser trial leaves the audible improvement and matched-driver gates open. [G2 thread profile and counters](results/saturn-performance-breakthrough/g2-44df99a9-browser-rx-thread-window.json)
 
 ## Qualification and remaining evidence
 
