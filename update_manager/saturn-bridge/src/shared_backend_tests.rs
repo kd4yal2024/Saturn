@@ -2297,6 +2297,9 @@ fn direct_startup_pool_with_delayed_initialization() {
     let ready = directory.join("ready.json");
     let perf = directory.join("perf.json");
     let result = run_inner_with_state_store(config, RadioBackend::Xdma, options(), &ready, &perf, &mut io, None);
+    if let Ok(snapshot) = std::fs::read_to_string(&perf) {
+        println!("startup_fixture_status {}", snapshot.trim());
+    }
     for file in [ready, perf] {
         if file.exists() {
             std::fs::remove_file(file).unwrap();

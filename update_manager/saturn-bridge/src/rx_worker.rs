@@ -138,6 +138,7 @@ impl Shared {
 pub(crate) struct Workers {
     shared: Arc<Shared>,
     last_settings: Settings,
+    notifications: u64,
     dsp: Option<JoinHandle<()>>,
     display: Option<JoinHandle<()>>,
 }
@@ -163,6 +164,7 @@ impl Workers {
         let mut workers = Self {
             shared: shared.clone(),
             last_settings: initial.clone(),
+            notifications: 0,
             dsp: None,
             display: None,
         };
@@ -235,7 +237,8 @@ impl Workers {
         self.shared.stamp(epoch)
     }
 
-    pub(crate) fn wake(&self) {
+    pub(crate) fn wake(&mut self) {
+        self.notifications = self.notifications.saturating_add(1);
         if let Some(handle) = &self.dsp {
             handle.thread().unpark();
         }
@@ -267,12 +270,12 @@ impl Workers {
         let read = |n: &AtomicU64| n.load(Ordering::Relaxed);
         let published = read(&counters.published);
         format!(
-            "{{\"storage_bytes\":{},\"accepted_pairs\":{},\"published_pairs\":{},\"publication_dropped_pairs\":{},\"p2_missing_packets\":{},\"p2_old_packets\":{},\"source_discontinuities\":{},\"transition_excluded_pairs\":{},\"rx_disabled_pairs\":{},\"producer_max_ns\":{},\"dsp\":{},\"display\":{}}}",
+            "{{\"storage_bytes\":{},\"accepted_pairs\":{},\"published_pairs\":{},\"publication_dropped_pairs\":{},\"p2_missing_packets\":{},\"p2_old_packets\":{},\"source_discontinuities\":{},\"transition_excluded_pairs\":{},\"rx_disabled_pairs\":{},\"producer_max_ns\":{},\"worker_notification_batches\":{},\"dsp\":{},\"display\":{}}}",
             history.storage_bytes(), read(&counters.accepted), published,
             read(&counters.publication_drops), read(&counters.p2_missing_packets),
             read(&counters.p2_old_packets), read(&counters.source_discontinuities),
             read(&counters.transition_excluded), read(&counters.tx_excluded),
-            read(&counters.write_max_ns), self.shared.dsp_cursor.json(published), self.shared.display_cursor.json(published),
+            read(&counters.write_max_ns), self.notifications, self.shared.dsp_cursor.json(published), self.shared.display_cursor.json(published),
         )
     }
 }
