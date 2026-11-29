@@ -590,6 +590,14 @@ mod auto_attenuation;
     not(saturn_bridge_stub_native)
 ))]
 mod combined_native;
+#[cfg(all(
+    test,
+    feature = "offline-puresignal-owner-native",
+    not(saturn_bridge_stub_native)
+))]
+#[allow(dead_code)]
+#[path = "../tests/support/puresignal-controller-native-replay.rs"]
+mod native_replay;
 mod rearm;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct AutoAttStatus {

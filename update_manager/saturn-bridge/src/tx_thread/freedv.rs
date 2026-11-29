@@ -63,33 +63,33 @@ impl Api {
                 return None;
             }
             macro_rules! load {
-                ($symbol:literal) => {{
+                ($symbol:literal, $signature:ty) => {{
                     let address = libc::dlsym(handle, concat!($symbol, "\0").as_ptr().cast());
                     if address.is_null() {
                         libc::dlclose(handle);
                         return None;
                     }
                     // The symbols below use the signatures in freedv_api.h.
-                    std::mem::transmute(address)
+                    std::mem::transmute::<*mut c_void, $signature>(address)
                 }};
             }
             // Keep a successful library handle resident for the process lifetime.
             Some(Self {
-                open: load!("freedv_open"),
-                close: load!("freedv_close"),
-                speech_rate: load!("freedv_get_speech_sample_rate"),
-                modem_rate: load!("freedv_get_modem_sample_rate"),
-                speech_samples: load!("freedv_get_n_speech_samples"),
-                max_speech_samples: load!("freedv_get_n_max_speech_samples"),
-                tx_samples: load!("freedv_get_n_tx_modem_samples"),
-                nominal_samples: load!("freedv_get_n_nom_modem_samples"),
-                max_modem_samples: load!("freedv_get_n_max_modem_samples"),
-                nin: load!("freedv_nin"),
-                tx: load!("freedv_tx"),
-                rx: load!("freedv_rx"),
-                stats: load!("freedv_get_modem_stats"),
-                squelch: load!("freedv_set_squelch_en"),
-                set_sync: load!("freedv_set_sync"),
+                open: load!("freedv_open", unsafe extern "C" fn(c_int) -> *mut c_void),
+                close: load!("freedv_close", unsafe extern "C" fn(*mut c_void)),
+                speech_rate: load!("freedv_get_speech_sample_rate", Count),
+                modem_rate: load!("freedv_get_modem_sample_rate", Count),
+                speech_samples: load!("freedv_get_n_speech_samples", Count),
+                max_speech_samples: load!("freedv_get_n_max_speech_samples", Count),
+                tx_samples: load!("freedv_get_n_tx_modem_samples", Count),
+                nominal_samples: load!("freedv_get_n_nom_modem_samples", Count),
+                max_modem_samples: load!("freedv_get_n_max_modem_samples", Count),
+                nin: load!("freedv_nin", Count),
+                tx: load!("freedv_tx", Audio),
+                rx: load!("freedv_rx", unsafe extern "C" fn(*mut c_void, *mut i16, *mut i16) -> c_int),
+                stats: load!("freedv_get_modem_stats", unsafe extern "C" fn(*mut c_void, *mut c_int, *mut f32)),
+                squelch: load!("freedv_set_squelch_en", unsafe extern "C" fn(*mut c_void, bool)),
+                set_sync: load!("freedv_set_sync", unsafe extern "C" fn(*mut c_void, c_int)),
             })
         }
     }

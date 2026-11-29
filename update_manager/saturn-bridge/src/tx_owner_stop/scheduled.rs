@@ -3730,15 +3730,8 @@ fn scheduled_owner_release_cancels_queued_config_audio_and_arm_before_drain() {
     feature = "offline-puresignal-owner-native",
     not(saturn_bridge_stub_native)
 ))]
-#[allow(dead_code)]
-#[path = "../../tests/support/puresignal-controller-native-replay.rs"]
-mod scheduler_replay;
-#[cfg(all(
-    feature = "offline-puresignal-owner-native",
-    not(saturn_bridge_stub_native)
-))]
 mod native {
-    use super::scheduler_replay::{Evidence, FeedbackTarget, Replay};
+    use crate::tx_owner_stop::native_replay::{Evidence, FeedbackTarget, Replay};
     use super::*;
     use crate::ps_native_port::{OfflineNative, Stats};
     struct FeedbackQueue<'a> {

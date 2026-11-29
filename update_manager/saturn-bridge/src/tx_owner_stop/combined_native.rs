@@ -1,5 +1,6 @@
 //! One test serially owns native channel 1 for both actual output adapters.
 //! Only loopback sockets and ordinary fixture files can be constructed here.
+use super::native_replay::{Evidence, FeedbackTarget, Replay};
 use super::tests::{model, p2_separate_lanes, queues};
 use super::*;
 use crate::{
@@ -18,10 +19,6 @@ use saturn_bridge::puresignal::{
     *,
 };
 use std::{cell::RefCell, rc::Rc};
-#[allow(dead_code)]
-#[path = "../../tests/support/puresignal-controller-native-replay.rs"]
-mod replay;
-use replay::{Evidence, FeedbackTarget, Replay};
 impl FeedbackTarget for TxLifecycle<OfflineNative, OwnerStopAdapter<'_>> {
     fn fence(&self) -> Fence {
         self.fence()
