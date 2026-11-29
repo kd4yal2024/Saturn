@@ -1326,7 +1326,7 @@ async function loadP23Status(){
   if (statusPollInFlight) return;
   statusPollInFlight = true;
   try{
-    const r = await fetch('./p23_status', { cache:'no-store' });
+    const r = await fetchTelemetry('p23_status');
     const data = await r.json().catch(()=>({}));
     if (!r.ok) throw new Error(data.message || ('HTTP ' + r.status));
     const p = data.p23 || {};
@@ -3346,11 +3346,18 @@ function renderPerfDashboard(d, perf, alertState, baseline){
     runtimeSection('Reliability & Baseline', 'Errors are per-sample deltas', reliabilityRows, true),
   ].join('');
 }
+async function fetchTelemetry(path){
+  const options = { cache:'no-store' };
+  const response = await fetch(`./${path}`, options);
+  return response.status === 404 && window.location.pathname.startsWith('/saturn/')
+    ? fetch(`/${path}`, options)
+    : response;
+}
 async function loadP23Perf(){
   if (perfPollInFlight) return;
   perfPollInFlight = true;
   try{
-    const r = await fetch('./p23_perf', { cache:'no-store' });
+    const r = await fetchTelemetry('p23_perf');
     const data = await r.json().catch(()=>({}));
     if (!r.ok) throw new Error(data.message || ('HTTP ' + r.status));
     const perf = data.perf || {};
