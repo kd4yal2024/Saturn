@@ -178,12 +178,25 @@ impl OutboundMessage {
 pub(crate) struct RxMediaStamp {
     epoch: Arc<AtomicU64>,
     id: u64,
+    timing: Option<crate::rx_audio_trace::Anchor>,
 }
 
 impl RxMediaStamp {
     #[cfg(feature = "managed-puresignal")]
     pub(crate) fn new(epoch: Arc<AtomicU64>, id: u64) -> Self {
-        Self { epoch, id }
+        Self { epoch, id, timing: None }
+    }
+
+    #[cfg(feature = "managed-puresignal")]
+    pub(crate) fn with_timing(mut self, timing: crate::rx_audio_trace::Anchor) -> Self {
+        self.timing = Some(timing);
+        self
+    }
+
+    pub(crate) fn trace(&self, stage: &'static str, elapsed: Duration, detail: u64, incident: bool) {
+        if let Some(anchor) = &self.timing {
+            anchor.trace.record(stage, Instant::now(), elapsed, self.id, anchor.iq_position, detail, incident);
+        }
     }
 
     pub(crate) fn current(&self) -> bool {
@@ -706,6 +719,9 @@ impl ClientOutbound {
         if class == OutboundClass::Audio {
             queues.audio_sequence = queues.audio_sequence.wrapping_add(1).max(1);
             message = message.with_audio_sequence(queues.audio_sequence);
+            if let Some(stamp) = &stamp {
+                stamp.trace("audio_queue", Duration::ZERO, u64::from(queues.audio_sequence), false);
+            }
         }
 
         let mut item = QueuedOutbound::new(message);
@@ -1507,6 +1523,17 @@ impl BufferedSender {
         let Some(item) = self.take_pending() else {
             return false;
         };
+        if item.class == OutboundClass::Audio {
+            if let Some(stamp) = &item.rx_stamp {
+                let sequence = match &item.message {
+                    OutboundMessage::AudioFrame { sequence, .. }
+                    | OutboundMessage::OpusAudioFrame { sequence, .. } => *sequence,
+                    _ => 0,
+                };
+                let age = item.enqueued_at.elapsed();
+                stamp.trace("audio_write_complete", age, u64::from(sequence), age.as_millis() > 120);
+            }
+        }
         self.outbound
             .record_write(item.class, item.enqueued_at.elapsed());
         if matches!(item.message, OutboundMessage::SpectrumRow { .. }) {

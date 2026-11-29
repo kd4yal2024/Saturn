@@ -24,6 +24,7 @@ pub(crate) struct Client {
     pub(crate) monitor_caps_reports: usize,
     pub(crate) iq_pairs_per_frame: Vec<usize>,
     pub(crate) audio_frames: usize,
+    pub(crate) opus_arrivals: Option<Vec<(Instant, u32)>>,
     pub(crate) rx_meter_dbm: Vec<f32>,
     pub(crate) native_applied: Vec<bool>,
     pub(crate) native_calibrations: Vec<i32>,
@@ -61,6 +62,7 @@ impl Client {
             monitor_caps_reports: 0,
             iq_pairs_per_frame: Vec::new(),
             audio_frames: 0,
+            opus_arrivals: None,
             rx_meter_dbm: Vec::new(),
             native_applied: Vec::new(),
             native_calibrations: Vec::new(),
@@ -159,7 +161,14 @@ impl Client {
                                         / 2,
                                 );
                             }
-                            1 | 17 => self.audio_frames += 1,
+                            1 => self.audio_frames += 1,
+                            17 => {
+                                self.audio_frames += 1;
+                                if let Some(arrivals) = &mut self.opus_arrivals {
+                                    let sequence = u32::from_le_bytes(bytes[32..36].try_into().unwrap());
+                                    arrivals.push((Instant::now(), sequence));
+                                }
+                            }
                             16 => {
                                 self.spectrum_frames += 1;
                                 if let Some(fft) = self.ack_spectrum_fft {

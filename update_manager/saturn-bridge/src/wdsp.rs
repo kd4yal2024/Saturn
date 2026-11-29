@@ -953,10 +953,19 @@ impl WdspRxEngine {
     /// The staging buffers are fixed and reused. This keeps the RX hot path
     /// allocation-free after configuration while preserving the exact WDSP
     /// block size and audio packet boundaries used before this optimization.
-    pub fn process_iq<F>(&mut self, iq_samples: &[f32], mut on_audio_frame: F)
+    pub fn process_iq<F>(&mut self, iq_samples: &[f32], on_audio_frame: F)
     where
         F: FnMut(&[f32]),
     {
+        self.process_iq_observed(iq_samples, on_audio_frame, |_| {});
+    }
+
+    pub(crate) fn process_iq_observed(
+        &mut self,
+        iq_samples: &[f32],
+        mut on_audio_frame: impl FnMut(&[f32]),
+        mut on_exchange: impl FnMut(Duration),
+    ) {
         // Defensive: a suspended channel's fexchange0 is a no-op that leaves
         // the output buffer stale with error == 0 (iobuffs.c:471); never
         // consume it (B1 INV-2 analogue for RX).
@@ -1003,7 +1012,9 @@ impl WdspRxEngine {
                     self.output_buffer.as_mut_ptr(),
                     &mut error,
                 );
-                self.performance.exchange.record(started.elapsed());
+                let elapsed = started.elapsed();
+                self.performance.exchange.record(elapsed);
+                on_exchange(elapsed);
                 self.performance.input_pairs = self
                     .performance
                     .input_pairs

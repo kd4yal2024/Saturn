@@ -263,6 +263,9 @@ fn run_inner_with_state_store<I: RuntimeIo>(
         .map(|input| crate::rf_monitor::Worker::spawn(frontend.clone(), input.clone()))
         .transpose()?;
     let mut publisher = Publisher::new()?;
+    Arc::get_mut(&mut publisher.history)
+        .expect("unshared RX history")
+        .audio_trace = crate::rx_audio_trace::Trace::start(backend)?;
     let _recorder = crate::rx_replay::Recorder::optional(publisher.history.clone())?;
     let continuity_ready_us = startup_us();
     #[cfg(test)]

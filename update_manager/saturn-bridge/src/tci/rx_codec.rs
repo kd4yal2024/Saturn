@@ -259,6 +259,9 @@ impl RxOpusIngress {
         let (mutex, wake) = &*self.shared;
         let Ok(mut queue) = mutex.try_lock() else {
             self.contention_drops.fetch_add(1, Ordering::Relaxed);
+            if let Some(stamp) = &stamp {
+                stamp.trace("opus_offer_contention", Duration::ZERO, samples.len() as u64 / u64::from(self.channels), false);
+            }
             return false;
         };
         let max_samples = MAX_QUEUED_FRAMES * self.channels as usize;
@@ -268,6 +271,9 @@ impl RxOpusIngress {
             .map(|last| now.saturating_duration_since(last) > INPUT_GAP_RESET)
             .unwrap_or(false)
         {
+            if let Some(stamp) = &stamp {
+                stamp.trace("opus_reset", Duration::ZERO, queue.samples.len() as u64 / u64::from(self.channels), false);
+            }
             queue.clear_samples();
             self.epoch.fetch_add(1, Ordering::AcqRel);
         }
@@ -320,6 +326,9 @@ impl RxOpusIngress {
             .saturating_sub(max_samples);
         self.overflow_samples
             .fetch_add(overflow as u64, Ordering::Relaxed);
+        if let Some(stamp) = &queue.stamp {
+            stamp.trace("opus_offer", Duration::ZERO, (length - overflow.min(length)) as u64 / u64::from(self.channels), false);
+        }
         let overflow = queue
             .samples
             .len()
@@ -409,6 +418,7 @@ fn worker_loop(
         if tx_priority.load(Ordering::Acquire) || stamp.as_ref().is_some_and(|stamp| !stamp.current()) {
             continue;
         }
+        let started = stamp.as_ref().map(|_| Instant::now());
         let Some(packet) = encoder.encode(&frame) else {
             eprintln!(
                 "saturn-bridge: RX Opus encode failed (channels={channels}, consecutive_failures={})",
@@ -420,6 +430,9 @@ fn worker_loop(
             }
             continue;
         };
+        if let (Some(stamp), Some(started)) = (&stamp, started) {
+            stamp.trace("opus_encoded", started.elapsed(), FRAME_SAMPLES as u64, false);
+        }
         health.record(true);
         for outbound in &recipients {
             if tx_priority.load(Ordering::Acquire) || epoch.load(Ordering::Acquire) != frame_epoch {

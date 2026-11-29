@@ -12,6 +12,7 @@ mod pa_calibration_state;
 mod radio_model;
 #[cfg(feature = "managed-puresignal")]
 mod rf_monitor;
+mod rx_audio_trace;
 mod rx_counter_v31;
 mod rx_state;
 mod rx_thread;

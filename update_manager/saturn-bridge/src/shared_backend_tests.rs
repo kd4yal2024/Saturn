@@ -815,6 +815,9 @@ impl RuntimeIo for Io {
                         // The continuity case waits for recorded IQ before a
                         // client subscribes. Native startup time can vary.
                         let mut c = Client::open_unpaired(address);
+                        if case == Case::Continuity && std::env::var_os("SATURN_FIXTURE_AUDIO_WORKLOAD").is_some() {
+                            c.text("audio_gain:client;audio_codec:opus;");
+                        }
                         if check_persistence {
                             // Actual ingress settings, not a direct test-side model edit.
                             c.text("vfo:0,0,7300000;");
@@ -868,10 +871,15 @@ impl RuntimeIo for Io {
                             client.as_ref().unwrap().audio_frames
                         );
                         if case == Case::Continuity {
-                            verify_continuity_stalls(
-                                history.as_ref().unwrap(), &writer, &telemetry_front,
-                                client.as_mut().unwrap(), &perf_path, direct,
-                            );
+                            if let Ok(workload) = std::env::var("SATURN_FIXTURE_AUDIO_WORKLOAD") {
+                                measure_audio_workload(history.as_ref().unwrap(),
+                                    client.as_mut().unwrap(), &perf_path, direct, &workload);
+                            } else {
+                                verify_continuity_stalls(
+                                    history.as_ref().unwrap(), &writer, &telemetry_front,
+                                    client.as_mut().unwrap(), &perf_path, direct,
+                                );
+                            }
                             assert_eq!(status.phase, Phase::ReadyOff);
                             stop.store(true, Ordering::Release);
                             while !joined.load(Ordering::Acquire) {
@@ -2391,6 +2399,48 @@ fn fill_continuity_fixture(samples: &mut [u8], stride: usize) {
     for sample in samples.chunks_exact_mut(stride) {
         sample[..6].copy_from_slice(&[0x12, 0x34, 0x56, 0xef, 0xab, 0xcd]);
     }
+}
+
+fn measure_audio_workload(
+    history: &crate::rx_continuity::History,
+    client: &mut Client,
+    perf: &std::path::Path,
+    direct: bool,
+    workload: &str,
+) {
+    let backend = if direct { "xdma" } else { "p2" };
+    assert!(matches!(workload, "normal" | "underproduction" | "controls"));
+    let drops = history.counters.publication_drops.load(Ordering::Acquire);
+    let start = Instant::now();
+    client.opus_arrivals = Some(Vec::with_capacity(360));
+    let mut step = 0;
+    while start.elapsed() < Duration::from_secs(6) {
+        let elapsed = start.elapsed();
+        let impaired = elapsed >= Duration::from_secs(1)
+            && elapsed < Duration::from_millis(4_200);
+        if workload == "underproduction" {
+            history.test_exchange_delay_ms.store(if impaired { 16 } else { 0 }, Ordering::Release);
+        }
+        if workload == "controls" && impaired && elapsed.as_millis() >= 1000 + step * 100 {
+            let hilimit = if step % 2 == 0 { 2500 } else { 2800 };
+            client.text(&format!("rx_filter_band:0,250,{hilimit};"));
+            step += 1;
+        }
+        client.drain();
+        thread::sleep(Duration::from_millis(1));
+    }
+    history.test_exchange_delay_ms.store(0, Ordering::Release);
+    let arrivals = client.opus_arrivals.take().unwrap();
+    assert!(!arrivals.is_empty(), "fixture did not negotiate RX Opus");
+    assert_eq!(history.counters.publication_drops.load(Ordering::Acquire), drops);
+    if let Some(trace) = &history.audio_trace {
+        trace.finish_fixture();
+    }
+    let arrivals = arrivals.iter().map(|(at, sequence)| {
+        format!("[{},{}]", at.duration_since(start).as_micros(), sequence)
+    }).collect::<Vec<_>>().join(",");
+    println!("audio_workload {{\"backend\":\"{backend}\",\"workload\":\"{workload}\",\"duration_ms\":6000,\"impairment_start_ms\":1000,\"impairment_end_ms\":4200,\"packet_frames\":960,\"arrivals\":[{arrivals}]}}");
+    println!("audio_workload_status {}", std::fs::read_to_string(perf).unwrap().trim());
 }
 
 fn verify_continuity_stalls(

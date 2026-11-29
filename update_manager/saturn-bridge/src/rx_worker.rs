@@ -324,6 +324,7 @@ fn run_dsp(
         }
         let new_epoch = applied_epoch != settings.epoch;
         if applied_version != version || new_epoch {
+            let start = history.audio_trace.as_ref().map(|_| Instant::now());
             if new_epoch || !settings.dsp || !settings.receiving {
                 engine.suspend_for_tx();
             }
@@ -346,6 +347,10 @@ fn run_dsp(
             }
             applied_epoch = settings.epoch;
             applied_version = version;
+            if let (Some(trace), Some(start)) = (&history.audio_trace, start) {
+                trace.record("dsp_config", Instant::now(), start.elapsed(),
+                    settings.epoch, cursor.position, version, false);
+            }
         }
         let backlog = cursor.backlog(history);
         shared
@@ -355,8 +360,14 @@ fn run_dsp(
         if backlog > LIVE_BACKLOG_BLOCKS {
             cursor.jump_to_recent(history, 1);
         }
+        let skipped_before = cursor.skipped;
         let Some((frame, skipped)) = cursor.next(history, &mut scratch) else {
+            let parked = history.audio_trace.as_ref().map(|_| Instant::now());
             thread::park_timeout(IDLE_WAIT);
+            if let (Some(trace), Some(parked)) = (&history.audio_trace, parked) {
+                trace.record("dsp_wake", Instant::now(), parked.elapsed(),
+                    settings.epoch, cursor.position, cursor.backlog(history), false);
+            }
             continue;
         };
         shared
@@ -369,24 +380,55 @@ fn run_dsp(
         {
             continue;
         }
+        let mut stamp = shared.stamp(settings.epoch);
+        if let Some(trace) = &history.audio_trace {
+            stamp = stamp.with_timing(crate::rx_audio_trace::Anchor {
+                trace: trace.clone(),
+                iq_position: frame.first_pair,
+            });
+            stamp.trace("dsp_read", frame.input.observed.elapsed(), backlog, false);
+        }
         if skipped || frame.input.boundary || frame.input.gap.is_some() {
+            let lost = cursor.skipped - skipped_before;
+            let start = history.audio_trace.as_ref().map(|_| Instant::now());
+            if skipped {
+                stamp.trace("dsp_skip", Duration::ZERO, lost, lost != 0);
+            }
             engine.suspend_for_tx();
             engine.resume_from_tx();
+            if let Some(start) = start {
+                stamp.trace("dsp_gap_reset", start.elapsed(), lost, false);
+            }
         }
         let rate = engine.audio_sample_rate_hz();
         let volume = settings.model.desired.rx_volume_db;
-        let stamp = shared.stamp(settings.epoch);
-        engine.process_iq(&scratch[..frame.pairs * 2], |samples| {
+        let start = history.audio_trace.as_ref().map(|_| Instant::now());
+        engine.process_iq_observed(&scratch[..frame.pairs * 2], |samples| {
             if !shared.current(settings.epoch) {
                 return;
             }
+            stamp.trace("pcm_produced", Duration::ZERO, (samples.len() / 2) as u64, false);
             if settings.headphones && rate == 48_000 {
                 if let Some(radio) = local_audio {
                     radio.push_rx_headphone_audio(samples, volume);
                 }
             }
             front.publish_rx_audio_frame(rate, samples, volume, Some(stamp.clone()));
+        }, |elapsed| {
+            stamp.trace("wdsp_exchange", elapsed, 0, false);
+            #[cfg(test)]
+            {
+                let delay_ms = history.test_exchange_delay_ms.load(Ordering::Acquire);
+                if delay_ms != 0 {
+                    let start = Instant::now();
+                    thread::sleep(Duration::from_millis(delay_ms));
+                    stamp.trace("injected_exchange_delay", start.elapsed(), delay_ms, false);
+                }
+            }
         });
+        if let Some(start) = start {
+            stamp.trace("dsp_process", start.elapsed(), frame.pairs as u64, false);
+        }
         if Instant::now() >= report_due && shared.current(settings.epoch) {
             if let Ok(mut report) = shared.report.try_lock() {
                 *report = DspReport {

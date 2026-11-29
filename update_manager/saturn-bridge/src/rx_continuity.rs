@@ -119,10 +119,13 @@ pub(crate) struct History {
     // Next block ID. Release publication follows the data copy and unlock.
     head: AtomicU64,
     pub origin: Instant,
+    pub(crate) audio_trace: Option<Arc<crate::rx_audio_trace::Trace>>,
     #[cfg(test)]
     pub test_pause_dsp_ms: AtomicU64,
     #[cfg(test)]
     pub test_dsp_paused: std::sync::atomic::AtomicBool,
+    #[cfg(test)]
+    pub test_exchange_delay_ms: AtomicU64,
     pub counters: Counters,
 }
 
@@ -278,10 +281,13 @@ impl Publisher {
             slots: slots.into_boxed_slice(),
             head: AtomicU64::new(0),
             origin: Instant::now(),
+            audio_trace: None,
             #[cfg(test)]
             test_pause_dsp_ms: AtomicU64::new(0),
             #[cfg(test)]
             test_dsp_paused: std::sync::atomic::AtomicBool::new(false),
+            #[cfg(test)]
+            test_exchange_delay_ms: AtomicU64::new(0),
             counters: Counters::default(),
         });
         Ok(Self {
@@ -365,7 +371,7 @@ impl Publisher {
             .id
             .checked_add(1)
             .expect("IQ publication ID exhausted");
-        match self.history.slot(frame.id).try_lock() {
+        let published = match self.history.slot(frame.id).try_lock() {
             Ok(mut slot) => {
                 slot.iq[..frame.pairs * 2].copy_from_slice(&self.iq[..frame.pairs * 2]);
                 slot.frame = Some(frame);
@@ -374,13 +380,26 @@ impl Publisher {
                     .counters
                     .published
                     .store(self.published, Ordering::Relaxed);
+                true
             }
             Err(_) => {
                 self.history
                     .counters
                     .publication_drops
                     .fetch_add(frame.pairs as u64, Ordering::Relaxed);
+                false
             }
+        };
+        if let Some(trace) = &self.history.audio_trace {
+            trace.record(
+                if published { "iq_publish" } else { "iq_publish_drop" },
+                Instant::now(),
+                frame.input.observed.elapsed(),
+                frame.input.stream.epoch,
+                frame.first_pair,
+                frame.pairs as u64,
+                !published,
+            );
         }
         self.history.head.store(head, Ordering::Release);
     }
