@@ -11,6 +11,12 @@ use std::{
 };
 use tungstenite::{Message, WebSocket};
 
+pub(crate) struct OpusArrival {
+    pub(crate) at: Instant,
+    pub(crate) sequence: u32,
+    pub(crate) packet: Option<Vec<u8>>,
+}
+
 pub(crate) struct Client {
     ws: WebSocket<TcpStream>,
     token: Option<[u8; 16]>,
@@ -24,7 +30,8 @@ pub(crate) struct Client {
     pub(crate) monitor_caps_reports: usize,
     pub(crate) iq_pairs_per_frame: Vec<usize>,
     pub(crate) audio_frames: usize,
-    pub(crate) opus_arrivals: Option<Vec<(Instant, u32)>>,
+    pub(crate) opus_arrivals: Option<Vec<OpusArrival>>,
+    pub(crate) capture_opus_payload: bool,
     pub(crate) rx_meter_dbm: Vec<f32>,
     pub(crate) native_applied: Vec<bool>,
     pub(crate) native_calibrations: Vec<i32>,
@@ -63,6 +70,7 @@ impl Client {
             iq_pairs_per_frame: Vec::new(),
             audio_frames: 0,
             opus_arrivals: None,
+            capture_opus_payload: false,
             rx_meter_dbm: Vec::new(),
             native_applied: Vec::new(),
             native_calibrations: Vec::new(),
@@ -166,7 +174,11 @@ impl Client {
                                 self.audio_frames += 1;
                                 if let Some(arrivals) = &mut self.opus_arrivals {
                                     let sequence = u32::from_le_bytes(bytes[32..36].try_into().unwrap());
-                                    arrivals.push((Instant::now(), sequence));
+                                    arrivals.push(OpusArrival {
+                                        at: Instant::now(),
+                                        sequence,
+                                        packet: self.capture_opus_payload.then(|| bytes[64..].to_vec()),
+                                    });
                                 }
                             }
                             16 => {

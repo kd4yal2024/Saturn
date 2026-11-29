@@ -2413,6 +2413,7 @@ fn measure_audio_workload(
     let drops = history.counters.publication_drops.load(Ordering::Acquire);
     let start = Instant::now();
     client.opus_arrivals = Some(Vec::with_capacity(360));
+    client.capture_opus_payload = std::env::var_os("SATURN_FIXTURE_OPUS_CAPTURE").is_some();
     let mut step = 0;
     while start.elapsed() < Duration::from_secs(6) {
         let elapsed = start.elapsed();
@@ -2422,6 +2423,12 @@ fn measure_audio_workload(
             history.test_exchange_delay_ms.store(if impaired { 16 } else { 0 }, Ordering::Release);
         }
         if workload == "controls" && impaired && elapsed.as_millis() >= 1000 + step * 100 {
+            if step == 0 && client.capture_opus_payload {
+                if let Some(trace) = &history.audio_trace {
+                    trace.record("fixture_first_passband_change", Instant::now(), Duration::ZERO,
+                        0, 0, 0, true);
+                }
+            }
             let hilimit = if step % 2 == 0 { 2500 } else { 2800 };
             client.text(&format!("rx_filter_band:0,250,{hilimit};"));
             step += 1;
@@ -2436,8 +2443,23 @@ fn measure_audio_workload(
     if let Some(trace) = &history.audio_trace {
         trace.finish_fixture();
     }
-    let arrivals = arrivals.iter().map(|(at, sequence)| {
-        format!("[{},{}]", at.duration_since(start).as_micros(), sequence)
+    if client.capture_opus_payload {
+        use std::fmt::Write;
+        let mut packets = String::new();
+        for (index, arrival) in arrivals.iter().enumerate() {
+            if index > 0 {
+                packets.push(',');
+            }
+            write!(&mut packets, "[{}, {},\"", arrival.at.duration_since(start).as_micros(), arrival.sequence).unwrap();
+            for byte in arrival.packet.as_ref().unwrap() {
+                write!(&mut packets, "{byte:02x}").unwrap();
+            }
+            packets.push_str("\"]");
+        }
+        println!("opus_payload {{\"backend\":\"{backend}\",\"workload\":\"{workload}\",\"channels\":2,\"packets\":[{packets}]}}");
+    }
+    let arrivals = arrivals.iter().map(|arrival| {
+        format!("[{},{}]", arrival.at.duration_since(start).as_micros(), arrival.sequence)
     }).collect::<Vec<_>>().join(",");
     println!("audio_workload {{\"backend\":\"{backend}\",\"workload\":\"{workload}\",\"duration_ms\":6000,\"impairment_start_ms\":1000,\"impairment_end_ms\":4200,\"packet_frames\":960,\"arrivals\":[{arrivals}]}}");
     println!("audio_workload_status {}", std::fs::read_to_string(perf).unwrap().trim());
