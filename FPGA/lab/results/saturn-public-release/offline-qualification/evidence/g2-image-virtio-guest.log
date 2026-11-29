@@ -1,0 +1,5 @@
+[    1.098131] pci-host-generic 4010000000.pcie: Memory resource size exceeds max for 32 bits
+[    2.075388] EXT4-fs (vda): Cannot load crc32c driver.
+mount: mounting /dev/vda on /target failed: No such file or directory
+SATURN_IMAGE_ROOT_MOUNT_FAILED
+[    2.099723] reboot: Power down

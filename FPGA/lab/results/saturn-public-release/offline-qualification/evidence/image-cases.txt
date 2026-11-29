@@ -1,0 +1,4 @@
+SATURN_IMAGE_CASE_PASS test-saturn-release-install.sh
+SATURN_IMAGE_CASE_PASS test-saturn-release-install-activator.sh
+SATURN_IMAGE_CASE_PASS test-saturn-transactional-restore.sh
+SATURN_IMAGE_CASE_PASS test-saturn-release-config.py

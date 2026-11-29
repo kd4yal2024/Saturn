@@ -1,0 +1,1114 @@
+   Compiling version_check v0.9.5
+   Compiling typenum v1.19.0
+   Compiling autocfg v1.5.1
+   Compiling proc-macro2 v1.0.106
+   Compiling quote v1.0.45
+    Checking cfg-if v1.0.4
+   Compiling libc v0.2.184
+   Compiling unicode-ident v1.0.24
+   Compiling getrandom v0.3.4
+   Compiling zerocopy v0.8.48
+    Checking subtle v2.6.1
+   Compiling thiserror v2.0.18
+    Checking strength_reduce v0.2.4
+   Compiling httparse v1.10.1
+   Compiling libm v0.2.16
+    Checking cpufeatures v0.2.17
+    Checking itoa v1.0.18
+    Checking bytes v1.11.1
+   Compiling sstv v0.3.1
+    Checking log v0.4.29
+   Compiling saturn-bridge v0.1.0 (/home/jd/builds/saturn-release-01-offline-qualification/formatted-x86/saturn/update_manager/saturn-bridge)
+    Checking data-encoding v2.10.0
+    Checking base64 v0.22.1
+   Compiling generic-array v0.14.7
+   Compiling num-traits v0.2.19
+    Checking http v1.4.0
+    Checking num-integer v0.1.47
+    Checking num-complex v0.4.6
+   Compiling syn v2.0.117
+    Checking crypto-common v0.1.7
+    Checking block-buffer v0.10.4
+    Checking primal-check v0.3.4
+    Checking transpose v0.2.3
+    Checking digest v0.10.7
+    Checking rustfft v6.4.1
+    Checking sha1 v0.10.6
+    Checking sha2 v0.10.9
+    Checking hmac v0.12.1
+    Checking rand_core v0.9.5
+   Compiling thiserror-impl v2.0.18
+    Checking ppv-lite86 v0.2.21
+    Checking rand_chacha v0.9.0
+    Checking rand v0.9.4
+    Checking tungstenite v0.29.0
+    Checking slowrx v0.9.0
+warning: using `chunks_exact` with a constant chunk size
+  --> src/puresignal/measurement.rs:77:23
+   |
+77 |     for iq in samples.chunks_exact(2) {
+   |                       ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<2>().0`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+   = note: `#[warn(clippy::chunks_exact_to_as_chunks)]` on by default
+
+warning: using `chunks_exact` with a constant chunk size
+   --> src/signal_diagnostics.rs:421:26
+    |
+421 |         for (n, p) in iq.chunks_exact(2).enumerate() {
+    |                          ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<2>().0.iter()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: `saturn-bridge` (lib) generated 2 warnings (run `cargo clippy --fix --lib -p saturn-bridge -- --no-deps -D clippy::correctness -D clippy::suspicious` to apply 2 suggestions)
+warning: method `pop_or_silence` is never used
+   --> src/satp.rs:378:8
+    |
+314 | impl PacketRing {
+    | --------------- method in this implementation
+...
+378 |     fn pop_or_silence(&mut self) -> Option<([f32; SATP_FRAMES_PER_PACKET as usize], bool)> {
+    |        ^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `handle_incoming_message` is never used
+    --> src/tci/client.rs:1142:15
+     |
+1142 | pub(crate) fn handle_incoming_message(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `NullTxAudioSink` is never constructed
+   --> src/tx_audio.rs:576:12
+    |
+576 | pub struct NullTxAudioSink {
+    |            ^^^^^^^^^^^^^^^
+
+warning: variant `SharedReview` is never constructed
+ --> src/tx_thread/owner_selection.rs:7:5
+  |
+3 | pub(crate) enum Selection {
+  |                 --------- variant in this enum
+...
+7 |     SharedReview,
+  |     ^^^^^^^^^^^^
+  |
+  = note: `Selection` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: associated function `open` is never used
+  --> src/tx_thread/ps_measurement.rs:82:19
+   |
+77 | impl Host {
+   | --------- associated function in this implementation
+...
+82 |     pub(crate) fn open(path: &Path, frequency_hz: u32) -> io::Result<Arc<Self>> {
+   |                   ^^^^
+
+warning: methods `offline_key_generation` and `offline_iq_generation` are never used
+    --> src/xdma_tx_radio.rs:1137:19
+     |
+1020 | impl DirectXdmaTxRadio {
+     | ---------------------- methods in this implementation
+...
+1137 |     pub(crate) fn offline_key_generation(
+     |                   ^^^^^^^^^^^^^^^^^^^^^^
+...
+1259 |     pub(crate) fn offline_iq_generation(
+     |                   ^^^^^^^^^^^^^^^^^^^^^
+
+warning: using `chunks_exact` with a constant chunk size
+   --> src/display_spectrum.rs:120:24
+    |
+120 |         let pairs = iq.chunks_exact(2);
+    |                        ^^^^^^^^^^^^^^^
+    |
+help: consider using `as_chunks::<2>()` instead
+   --> src/display_spectrum.rs:120:24
+    |
+120 |         let pairs = iq.chunks_exact(2);
+    |                        ^^^^^^^^^^^^^^^
+    = note: you can access the chunks using `pairs.0.iter()`, and the remainder using `pairs.1`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+    = note: `#[warn(clippy::chunks_exact_to_as_chunks)]` on by default
+
+warning: using `chunks_exact` with a constant chunk size
+   --> src/p2/packets.rs:107:47
+    |
+107 |     for synchronized_pair in frame.iq_samples.chunks_exact(4) {
+    |                                               ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<4>().0`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: this `impl` can be derived
+  --> src/radio_model.rs:22:1
+   |
+22 | / impl Default for DemodMode {
+23 | |     fn default() -> Self {
+24 | |         Self::Usb
+25 | |     }
+26 | | }
+   | |_^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#derivable_impls
+   = note: `#[warn(clippy::derivable_impls)]` on by default
+help: replace the manual implementation with a derive attribute and mark the default variant
+   |
+ 7 + #[derive(Default)]
+ 8 | pub enum DemodMode {
+ 9 ~     #[default]
+10 ~     Usb,
+   |
+
+warning: this `impl` can be derived
+   --> src/radio_model.rs:147:1
+    |
+147 | / impl Default for NoiseReductionMode {
+148 | |     fn default() -> Self {
+149 | |         Self::Off
+150 | |     }
+151 | | }
+    | |_^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#derivable_impls
+help: replace the manual implementation with a derive attribute and mark the default variant
+    |
+137 + #[derive(Default)]
+138 | pub enum NoiseReductionMode {
+139 ~     #[default]
+140 ~     Off,
+    |
+
+warning: this `impl` can be derived
+   --> src/radio_model.rs:267:1
+    |
+267 | / impl Default for NoiseBlankerMode {
+268 | |     fn default() -> Self {
+269 | |         Self::Off
+270 | |     }
+271 | | }
+    | |_^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#derivable_impls
+help: replace the manual implementation with a derive attribute and mark the default variant
+    |
+260 + #[derive(Default)]
+261 | pub enum NoiseBlankerMode {
+262 ~     #[default]
+263 ~     Off,
+    |
+
+warning: this `impl` can be derived
+   --> src/radio_model.rs:306:1
+    |
+306 | / impl Default for AgcMode {
+307 | |     fn default() -> Self {
+308 | |         Self::Medium
+309 | |     }
+310 | | }
+    | |_^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#derivable_impls
+help: replace the manual implementation with a derive attribute and mark the default variant
+    |
+298 + #[derive(Default)]
+299 | pub enum AgcMode {
+300 |     Off,
+301 |     Long,
+302 |     Slow,
+303 ~     #[default]
+304 ~     Medium,
+    |
+
+warning: this function has too many arguments (9/7)
+   --> src/radio_model.rs:534:5
+    |
+534 | /     pub fn new(
+535 | |         rx_ddc_index: u8,
+536 | |         ddc0_frequency_hz: u32,
+537 | |         ddc0_adc: u8,
+...   |
+543 | |         tx_low_latency: bool,
+544 | |     ) -> Self {
+    | |_____________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#too_many_arguments
+    = note: `#[warn(clippy::too_many_arguments)]` on by default
+
+warning: clamp-like pattern without using clamp function
+   --> src/radio_model.rs:735:13
+    |
+735 |             self.desired.rx_antenna.max(1).min(3),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with clamp: `self.desired.rx_antenna.clamp(1, 3)`
+    |
+    = note: clamp will panic if max < min
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#manual_clamp
+    = note: `#[warn(clippy::manual_clamp)]` on by default
+
+warning: using `write!()` with a format string that ends in a single newline
+  --> src/rf_monitor/archive.rs:98:13
+   |
+98 | ...   write!(metadata,"{{\"format\":\"saturn-rf-pai..."),env!("SATURN_BRIDGE_WDSP_ARCHIVE_SHA256"))?;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^...^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#write_with_newline
+   = note: `#[warn(clippy::write_with_newline)]` on by default
+help: use `writeln!` instead
+   |
+98 -             write!(metadata,"{{\"format\":\"saturn-rf-paired-window-v1\",\"sourcePin\":\"{}\",\"wdspArchiveSha256\":\"{}\",\"rawFile\":\"{stem}.pairs\",\"rawSha256\":\"{digest}\",\"pairs\":{FFT_SIZE},\"recordBytes\":24,\"recordLayout\":\"ref_I:f32le,ref_Q:f32le,rf_I:f32le,rf_Q:f32le,original_bridge_arrival_ns:u64le\",\"scaling\":\"signed24 / 8388608; exact normalized float32, no AGC/resampling\",\"timeDomain\":\"original Bridge ingress, not FPGA/RF time\",\"spectrum\":{spectrum}}}\n",env!("SATURN_BRIDGE_SOURCE_PIN"),env!("SATURN_BRIDGE_WDSP_ARCHIVE_SHA256"))?;
+98 +             writeln!(metadata,"{{\"format\":\"saturn-rf-paired-window-v1\",\"sourcePin\":\"{}\",\"wdspArchiveSha256\":\"{}\",\"rawFile\":\"{stem}.pairs\",\"rawSha256\":\"{digest}\",\"pairs\":{FFT_SIZE},\"recordBytes\":24,\"recordLayout\":\"ref_I:f32le,ref_Q:f32le,rf_I:f32le,rf_Q:f32le,original_bridge_arrival_ns:u64le\",\"scaling\":\"signed24 / 8388608; exact normalized float32, no AGC/resampling\",\"timeDomain\":\"original Bridge ingress, not FPGA/RF time\",\"spectrum\":{spectrum}}}",env!("SATURN_BRIDGE_SOURCE_PIN"),env!("SATURN_BRIDGE_WDSP_ARCHIVE_SHA256"))?;
+   |
+
+warning: useless conversion to the same type: `f64`
+  --> src/rf_monitor.rs:72:17
+   |
+72 |                 f64::from(d.tx_two_tone_freq1_hz),
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider removing `f64::from()`: `d.tx_two_tone_freq1_hz`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#useless_conversion
+   = note: `#[warn(clippy::useless_conversion)]` on by default
+
+warning: useless conversion to the same type: `f64`
+  --> src/rf_monitor.rs:73:17
+   |
+73 |                 f64::from(d.tx_two_tone_freq2_hz),
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider removing `f64::from()`: `d.tx_two_tone_freq2_hz`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#useless_conversion
+
+warning: this function has too many arguments (8/7)
+   --> src/rx_audio_trace.rs:138:5
+    |
+138 | /     pub(crate) fn record(
+139 | |         &self,
+140 | |         stage: &'static str,
+141 | |         at: Instant,
+...   |
+146 | |         incident: bool,
+147 | |     ) {
+    | |_____^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#too_many_arguments
+
+warning: passing a unit value to a function
+   --> src/rx_state.rs:322:24
+    |
+322 |                 "0" => Ok(fields.squelch_enabled = Some(false)),
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unit_arg
+    = note: `#[warn(clippy::unit_arg)]` on by default
+help: move the expression in front of the call and replace it with the unit literal `()`
+    |
+322 ~                 "0" => {
+323 +                     let _: () = fields.squelch_enabled = Some(false);
+324 +                     Ok(())
+325 ~                 },
+    |
+
+warning: passing a unit value to a function
+   --> src/rx_state.rs:323:24
+    |
+323 |                 "1" => Ok(fields.squelch_enabled = Some(true)),
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unit_arg
+help: move the expression in front of the call and replace it with the unit literal `()`
+    |
+323 ~                 "1" => {
+324 +                     let _: () = fields.squelch_enabled = Some(true);
+325 +                     Ok(())
+326 ~                 },
+    |
+
+warning: this `map_or` can be simplified
+   --> src/rx_state.rs:672:24
+    |
+672 |                     if last.map_or(true, |at| at.elapsed() >= Duration::from_secs(60)) {
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_map_or
+    = note: `#[warn(clippy::unnecessary_map_or)]` on by default
+help: use `is_none_or` instead
+    |
+672 -                     if last.map_or(true, |at| at.elapsed() >= Duration::from_secs(60)) {
+672 +                     if last.is_none_or(|at| at.elapsed() >= Duration::from_secs(60)) {
+    |
+
+warning: this function has too many arguments (11/7)
+  --> src/rx_thread.rs:55:1
+   |
+55 | / pub fn spawn(
+56 | |     session: Arc<P2Session>,
+57 | |     radio_model: Arc<Mutex<RadioModel>>,
+58 | |     tci: Arc<TciFrontend>,
+...  |
+66 | |     stop_flag: Arc<AtomicBool>,
+67 | | ) -> JoinHandle<()> {
+   | |___________________^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#too_many_arguments
+
+warning: large size difference between variants
+  --> src/shared_backend.rs:27:1
+   |
+27 | / enum Acquisition {
+28 | |     P2(Arc<P2Session>),
+   | |     ------------------ the second-largest variant contains at least 8 bytes
+29 | |     Direct(OperationalRxSession),
+   | |     ---------------------------- the largest variant contains at least 3360 bytes
+30 | | }
+   | |_^ the entire enum is at least 3360 bytes
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#large_enum_variant
+   = note: `#[warn(clippy::large_enum_variant)]` on by default
+help: consider boxing the large fields or introducing indirection in some other way to reduce the total size of the enum
+   |
+29 -     Direct(OperationalRxSession),
+29 +     Direct(Box<OperationalRxSession>),
+   |
+
+warning: this function has too many arguments (15/7)
+   --> src/tci/client.rs:391:1
+    |
+391 | / pub(crate) fn handle_client(
+392 | |     stream: TcpStream,
+393 | |     addr: SocketAddr,
+394 | |     client_id: u64,
+...   |
+408 | |     >,
+409 | | ) {
+    | |_^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#too_many_arguments
+
+warning: the `Err`-variant returned from this closure is very large
+   --> src/tci/client.rs:430:9
+    |
+430 | /         |request: &Request, response: Response| {
+431 | |             connect_lane_hint = lane_hint_for_request_path(request.uri().path());
+432 | |             Ok(response)
+433 | |         },
+    | |_________^ the `Err`-variant is at least 136 bytes
+    |
+    = help: try reducing the size of `tungstenite::http::Response<std::option::Option<std::string::String>>`, for example by boxing large elements or replacing it with `Box<tungstenite::http::Response<std::option::Option<std::string::String>>>`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#result_large_err
+    = note: `#[warn(clippy::result_large_err)]` on by default
+
+warning: this `if` statement can be collapsed
+   --> src/tci/client.rs:731:13
+    |
+731 | /             if disconnect.split_media_loss_forces_rx {
+732 | |                 if !shared_disconnect_selected {
+733 | |                     let _ = command_tx.send(TciCommand::SetTxEnabled(false));
+734 | |                 }
+735 | |             }
+    | |_____________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#collapsible_if
+    = note: `#[warn(clippy::collapsible_if)]` on by default
+help: collapse nested if block
+    |
+731 ~             if disconnect.split_media_loss_forces_rx
+732 ~                 && !shared_disconnect_selected {
+733 |                     let _ = command_tx.send(TciCommand::SetTxEnabled(false));
+734 ~                 }
+    |
+
+warning: clamp-like pattern without using clamp function
+   --> src/tci/client.rs:926:37
+    |
+926 |         format!("rx_antenna:0,{};", model.desired.rx_antenna.max(1).min(3)),
+    |                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with clamp: `model.desired.rx_antenna.clamp(1, 3)`
+    |
+    = note: clamp will panic if max < min
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#manual_clamp
+
+warning: this `if` statement can be collapsed
+    --> src/tci/client.rs:1312:13
+     |
+1312 | /             if owner == client
+1313 | |                 || split_media_client_can_supply_mic(clients, owner, client, received_at)
+1314 | |             {
+1315 | |                 if parse_tci_mic_frame_parts(bytes).is_ok_and(|p| p.codec != TxMicCodec::Pcm) {
+...    |
+1326 | |             }
+     | |_____________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#collapsible_if
+help: collapse nested if block
+     |
+1312 ~             if (owner == client
+1313 ~                 || split_media_client_can_supply_mic(clients, owner, client, received_at)
+1314 ~                 || split_media_client_can_supply_mic(clients, owner, client, received_at))
+1315 |             {
+1316 ~                 && parse_tci_mic_frame_parts(bytes).is_ok_and(|p| p.codec != TxMicCodec::Pcm) {
+1317 |                     if shared.selected_active(crate::tx_audio::TxAudioSource::Tci) {
+ ...
+1325 |                     return true;
+1326 ~                 }
+     |
+
+warning: this `impl` can be derived
+   --> src/tci/outbound.rs:638:1
+    |
+638 | / impl Default for OutboundQueues {
+639 | |     fn default() -> Self {
+640 | |         Self {
+641 | |             #[cfg(feature = "offline-puresignal-owner-adapters")]
+...   |
+656 | | }
+    | |_^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#derivable_impls
+help: replace the manual implementation with a derive attribute
+    |
+622 + #[derive(Default)]
+623 | pub(crate) struct OutboundQueues {
+    |
+
+warning: manual `RangeInclusive::contains` implementation
+   --> src/tci/protocol.rs:999:24
+    |
+999 |                     if band >= 1 && band <= 10 {
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^ help: use: `(1..=10).contains(&band)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#manual_range_contains
+    = note: `#[warn(clippy::manual_range_contains)]` on by default
+
+warning: manual `RangeInclusive::contains` implementation
+    --> src/tci/protocol.rs:1011:24
+     |
+1011 |                     if band >= 1 && band <= 10 {
+     |                        ^^^^^^^^^^^^^^^^^^^^^^^ help: use: `(1..=10).contains(&band)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#manual_range_contains
+
+warning: manual `RangeInclusive::contains` implementation
+    --> src/tci/protocol.rs:1047:24
+     |
+1047 |                     if band >= 1 && band <= 10 {
+     |                        ^^^^^^^^^^^^^^^^^^^^^^^ help: use: `(1..=10).contains(&band)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#manual_range_contains
+
+warning: this `let...else` may be rewritten with the `?` operator
+   --> src/tci/session_pair.rs:376:5
+    |
+376 | /     let Some(session_id) = normalize_split_session_id(session_id) else {
+377 | |         return None;
+378 | |     };
+    | |______^ help: replace it with: `let session_id = normalize_split_session_id(session_id)?;`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#question_mark
+    = note: `#[warn(clippy::question_mark)]` on by default
+
+warning: this `let...else` may be rewritten with the `?` operator
+   --> src/tci/session_pair.rs:380:5
+    |
+380 | /     let Some(client) = clients.get_mut(&client_id) else {
+381 | |         return None;
+382 | |     };
+    | |______^ help: replace it with: `let client = clients.get_mut(&client_id)?;`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#question_mark
+
+warning: clamp-like pattern without using clamp function
+   --> src/tci/mod.rs:830:13
+    |
+830 |             model.desired.rx_antenna.max(1).min(3)
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with clamp: `model.desired.rx_antenna.clamp(1, 3)`
+    |
+    = note: clamp will panic if max < min
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#manual_clamp
+
+warning: this function has too many arguments (9/7)
+    --> src/tci/mod.rs:1722:1
+     |
+1722 | / fn enqueue_rx_audio_for_clients(
+1723 | |     clients: &ClientRegistry,
+1724 | |     sample_rate_hz: u32,
+1725 | |     audio_samples: &[f32],
+...    |
+1731 | |     stamp: Option<RxMediaStamp>,
+1732 | | ) -> u64 {
+     | |________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#too_many_arguments
+
+warning: large size difference between variants
+  --> src/tx_audio.rs:40:1
+   |
+40 | / pub enum TxAudioSamples {
+41 | |     Dynamic(Vec<f32>),
+   | |     ----------------- the second-largest variant contains at least 24 bytes
+42 | |     Satp([f32; 128]),
+   | |     ---------------- the largest variant contains at least 512 bytes
+43 | | }
+   | |_^ the entire enum is at least 520 bytes
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#large_enum_variant
+help: consider boxing the large fields or introducing indirection in some other way to reduce the total size of the enum
+   |
+42 -     Satp([f32; 128]),
+42 +     Satp(Box<[f32; 128]>),
+   |
+
+warning: large size difference between variants
+  --> src/tx_audio.rs:58:1
+   |
+58 | / pub enum TxAudioMessage {
+59 | |     Frames(TxAudioFrame),
+   | |     -------------------- the largest variant contains at least 552 bytes
+60 | |     Flush(TxAudioSource),
+   | |     -------------------- the second-largest variant contains at least 1 bytes
+61 | | }
+   | |_^ the entire enum is at least 552 bytes
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#large_enum_variant
+help: consider boxing the large fields or introducing indirection in some other way to reduce the total size of the enum
+   |
+59 -     Frames(TxAudioFrame),
+59 +     Frames(Box<TxAudioFrame>),
+   |
+
+warning: this `impl` can be derived
+   --> src/tx_codec.rs:96:1
+    |
+ 96 | / impl Default for TxCodecRuntimeFlags {
+ 97 | |     fn default() -> Self {
+ 98 | |         Self {
+ 99 | |             opus_decode_enabled: false,
+...   |
+102 | | }
+    | |_^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#derivable_impls
+help: replace the manual implementation with a derive attribute
+    |
+ 92 + #[derive(Default)]
+ 93 | pub struct TxCodecRuntimeFlags {
+    |
+
+warning: using `chunks_exact` with a constant chunk size
+   --> src/tx_monitor.rs:358:64
+    |
+358 | ...                   pending.extend(frame.audio.chunks_exact(2).map(|pair| {
+    |                                                  ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<2>().0.iter()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: manual implementation of `.is_multiple_of()`
+   --> src/tx_monitor.rs:438:56
+    |
+438 |         if !self.rx_enabled.load(Ordering::Acquire) || audio.len() % 2 != 0 {
+    |                                                        ^^^^^^^^^^^^^^^^^^^^ help: replace with: `!audio.len().is_multiple_of(2)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#manual_is_multiple_of
+    = note: `#[warn(clippy::manual_is_multiple_of)]` on by default
+
+warning: using `chunks_exact_mut` with a constant chunk size
+   --> src/tx_monitor.rs:603:44
+    |
+603 |             for (channel, sample) in frame.chunks_exact_mut(2).zip([left, right]) {
+    |                                            ^^^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks_mut::<2>().0.iter()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+   --> src/tx_owner_stop/auto_attenuation.rs:226:28
+    |
+226 |         for (tx, rf) in tx.chunks_exact(2).zip(rf.chunks_exact(2)) {
+    |                            ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<2>().0.iter()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+   --> src/tx_owner_stop/auto_attenuation.rs:226:51
+    |
+226 |         for (tx, rf) in tx.chunks_exact(2).zip(rf.chunks_exact(2)) {
+    |                                                   ^^^^^^^^^^^^^^^
+    |
+help: consider using `as_chunks::<2>()` instead
+   --> src/tx_owner_stop/auto_attenuation.rs:226:51
+    |
+226 |         for (tx, rf) in tx.chunks_exact(2).zip(rf.chunks_exact(2)) {
+    |                                                   ^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+   --> src/tx_signal_capture.rs:138:23
+    |
+138 |                 bytes.chunks_exact(3).enumerate().map(|(n, _)| {
+    |                       ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<3>().0.iter()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+   --> src/tx_signal_capture.rs:244:56
+    |
+244 | ...                   for pair in record.samples.chunks_exact(2) {
+    |                                                  ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<2>().0`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+   --> src/tx_thread/feedback_stream.rs:181:27
+    |
+181 |         for word in bytes.chunks_exact(8) {
+    |                           ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<8>().0`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+   --> src/tx_thread/freedv.rs:607:69
+    |
+607 |             for (sample, channels) in samples.iter_mut().zip(source.chunks_exact(2)) {
+    |                                                                     ^^^^^^^^^^^^^^^
+    |
+help: consider using `as_chunks::<2>()` instead
+   --> src/tx_thread/freedv.rs:607:69
+    |
+607 |             for (sample, channels) in samples.iter_mut().zip(source.chunks_exact(2)) {
+    |                                                                     ^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact_mut` with a constant chunk size
+   --> src/tx_thread/freedv.rs:645:44
+    |
+645 |             for (channels, sample) in dest.chunks_exact_mut(2).zip(mono) {
+    |                                            ^^^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks_mut::<2>().0.iter()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: this `if` statement can be collapsed
+   --> src/tx_thread/production_owner.rs:352:21
+    |
+352 | /                     if !bootstrapped && owner.life.status().phase == Phase::ReadyOff {
+353 | |                         if ingress
+354 | |                             .bootstrap(snapshot.clone(), options.config, source)
+355 | |                             .is_ok()
+...   |
+359 | |                     }
+    | |_____________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#collapsible_if
+help: collapse nested if block
+    |
+352 ~                     if !bootstrapped && owner.life.status().phase == Phase::ReadyOff
+353 ~                         && ingress
+354 |                             .bootstrap(snapshot.clone(), options.config, source)
+...
+357 |                             bootstrapped = true;
+358 ~                         }
+    |
+
+warning: `Vec<T>` is already on the heap, the boxing is unnecessary
+   --> src/tx_thread/ps_ingress.rs:243:30
+    |
+243 |     feedback_pool: Arc<Mutex<Vec<Box<PairBlock>>>>,
+    |                              ^^^^^^^^^^^^^^^^^^^ help: try: `Vec<PairBlock>`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#vec_box
+    = note: `#[warn(clippy::vec_box)]` on by default
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> src/tx_thread/ps_ingress.rs:262:9
+    |
+262 |         Arc<Mutex<Option<(crate::tx_owner_stop::AutoAttStatus, u64, u128, u32, bool)>>>,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#type_complexity
+    = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: unnecessary closure used to substitute value for `Result::Err`
+    --> src/tx_thread/ps_owner_loop.rs:1446:30
+     |
+1446 |                   let result = self
+     |  ______________________________^
+1447 | |                     .life
+1448 | |                     .offline_clean_configure(now, |native| {
+1449 | |                         native.configure_model(&config.model)?;
+...    |
+1452 | |                     })
+1453 | |                     .and_then(|_| route_result)
+     | |_______________________________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_lazy_evaluations
+     = note: `#[warn(clippy::unnecessary_lazy_evaluations)]` on by default
+help: use `and` instead
+     |
+1453 -                     .and_then(|_| route_result)
+1453 +                     .and(route_result)
+     |
+
+warning: using `chunks_exact` with a constant chunk size
+  --> src/tx_thread/sstv.rs:27:10
+   |
+27 |         .chunks_exact(3)
+   |          ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<3>().0.iter()`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+   --> src/tx_thread/sstv.rs:197:72
+    |
+197 |             for (mono, stereo_pair) in frame.mono.iter_mut().zip(chunk.chunks_exact(2)) {
+    |                                                                        ^^^^^^^^^^^^^^^
+    |
+help: consider using `as_chunks::<2>()` instead
+   --> src/tx_thread/sstv.rs:197:72
+    |
+197 |             for (mono, stereo_pair) in frame.mono.iter_mut().zip(chunk.chunks_exact(2)) {
+    |                                                                        ^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: large size difference between variants
+   --> src/tx_thread.rs:316:1
+    |
+316 | / pub enum TxCommand {
+317 | |     SelectAudioSource(TxAudioSource),
+318 | |     /// PTT pressed — arm WDSP TX channel, wait for DUC IQ before keying.
+319 | |     Arm {
+...   |
+326 | |     PureSignalAuthorizedArm(ps_owner_queue::AuthorizedArm),
+    | |     ------------------------------------------------------ the largest variant contains at least 2480 bytes
+327 | |     #[cfg(feature = "offline-puresignal-owner-adapters")]
+328 | |     MeasurementOnly(ps_owner_queue::AuthorizedMeasurement),
+    | |     ------------------------------------------------------ the second-largest variant contains at least 1136 bytes
+...   |
+346 | |     Shutdown,
+347 | | }
+    | |_^ the entire enum is at least 2480 bytes
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#large_enum_variant
+help: consider boxing the large fields or introducing indirection in some other way to reduce the total size of the enum
+    |
+326 -     PureSignalAuthorizedArm(ps_owner_queue::AuthorizedArm),
+326 +     PureSignalAuthorizedArm(Box<ps_owner_queue::AuthorizedArm>),
+    |
+
+warning: large size difference between variants
+   --> src/tx_thread.rs:349:1
+    |
+349 | / pub enum TxEvent {
+350 | |     /// Radio keyed (MOX asserted, DUC IQ flowing).
+351 | |     Keyed,
+352 | |     /// Radio unkeyed (MOX de-asserted).
+...   |
+360 | |     Diagnostics(TxDiagnostics),
+    | |     -------------------------- the largest variant contains at least 392 bytes
+361 | |     PureSignalStatus(PureSignalStatus),
+    | |     ---------------------------------- the second-largest variant contains at least 40 bytes
+362 | | }
+    | |_^ the entire enum is at least 392 bytes
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#large_enum_variant
+help: consider boxing the large fields or introducing indirection in some other way to reduce the total size of the enum
+    |
+360 -     Diagnostics(TxDiagnostics),
+360 +     Diagnostics(Box<TxDiagnostics>),
+    |
+
+warning: this function has too many arguments (8/7)
+   --> src/tx_thread.rs:449:1
+    |
+449 | / pub fn spawn(
+450 | |     session: Arc<dyn TxRadio>,
+451 | |     radio_model: Arc<Mutex<RadioModel>>,
+452 | |     cmd_rx: Receiver<TxCommand>,
+...   |
+457 | |     stop_flag: Arc<AtomicBool>,
+458 | | ) -> Result<JoinHandle<()>, XdmaError> {
+    | |______________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#too_many_arguments
+
+warning: this function has too many arguments (8/7)
+   --> src/tx_thread.rs:482:1
+    |
+482 | / fn spawn_legacy(
+483 | |     session: Arc<dyn TxRadio>,
+484 | |     radio_model: Arc<Mutex<RadioModel>>,
+485 | |     cmd_rx: Receiver<TxCommand>,
+...   |
+490 | |     stop_flag: Arc<AtomicBool>,
+491 | | ) -> Result<JoinHandle<()>, XdmaError> {
+    | |______________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#too_many_arguments
+
+warning: this function has too many arguments (8/7)
+   --> src/tx_thread.rs:650:1
+    |
+650 | / pub(crate) fn run(
+651 | |     session: Arc<dyn TxRadio>,
+652 | |     radio_model: Arc<Mutex<RadioModel>>,
+653 | |     cmd_rx: Receiver<TxCommand>,
+...   |
+658 | |     stop_flag: Arc<AtomicBool>,
+659 | | ) {
+    | |_^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#too_many_arguments
+
+warning: this `if` statement can be collapsed
+    --> src/tx_thread.rs:1231:13
+     |
+1231 | /             if !two_tone && !mic_output_started {
+1232 | |                 if mic_rmatch.is_some() || pending_mic_samples.len() >= tx_mic_prefill_samples {
+1233 | |                     mic_output_started = true;
+1234 | |                     next_mic_dsp_at = now;
+1235 | |                 }
+1236 | |             }
+     | |_____________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#collapsible_if
+help: collapse nested if block
+     |
+1231 ~             if !two_tone && !mic_output_started
+1232 ~                 && (mic_rmatch.is_some() || pending_mic_samples.len() >= tx_mic_prefill_samples) {
+1233 |                     mic_output_started = true;
+1234 |                     next_mic_dsp_at = now;
+1235 ~                 }
+     |
+
+warning: this `if` statement can be collapsed
+    --> src/tx_thread.rs:1295:9
+     |
+1295 | /         if state == TxState::Idle {
+1296 | |             if !wdsp_tx.pending_iq.is_empty() {
+1297 | |                 wdsp_tx.pending_iq.clear();
+1298 | |                 did_work = true;
+1299 | |             }
+1300 | |         }
+     | |_________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#collapsible_if
+help: collapse nested if block
+     |
+1295 ~         if state == TxState::Idle
+1296 ~             && !wdsp_tx.pending_iq.is_empty() {
+1297 |                 wdsp_tx.pending_iq.clear();
+1298 |                 did_work = true;
+1299 ~             }
+     |
+
+warning: unneeded `return` statement
+   --> src/wdsp/ps_native.rs:327:13
+    |
+327 |             return Ok(());
+    |             ^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_return
+    = note: `#[warn(clippy::needless_return)]` on by default
+help: remove `return`
+    |
+327 -             return Ok(());
+327 +             Ok(())
+    |
+
+warning: using `chunks_exact` with a constant chunk size
+   --> src/wdsp.rs:575:18
+    |
+575 |                 .chunks_exact(2)
+    |                  ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<2>().0.iter()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: manual implementation of `.is_multiple_of()`
+    --> src/wdsp.rs:1123:16
+     |
+1123 |             || input_sample_rate_hz % dsp_sample_rate_hz != 0
+     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `!input_sample_rate_hz.is_multiple_of(dsp_sample_rate_hz)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#manual_is_multiple_of
+
+warning: manual implementation of `.is_multiple_of()`
+    --> src/wdsp.rs:1126:16
+     |
+1126 |             || dsp_sample_rate_hz % WDSP_AUDIO_RATE_HZ != 0
+     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `!dsp_sample_rate_hz.is_multiple_of(WDSP_AUDIO_RATE_HZ)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#manual_is_multiple_of
+
+warning: using `chunks_exact_mut` with a constant chunk size
+    --> src/wdsp.rs:1647:49
+     |
+1647 |         for (pair, sample) in self.input_buffer.chunks_exact_mut(2).zip(samples) {
+     |                                                 ^^^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks_mut::<2>().0.iter()`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+    --> src/wdsp.rs:2474:51
+     |
+2474 |             for sample_pair in self.output_buffer.chunks_exact(2) {
+     |                                                   ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<2>().0`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+   --> src/xdma_audio.rs:482:25
+    |
+482 |     for sample in bytes.chunks_exact(2) {
+    |                         ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<2>().0`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+   --> src/xdma_backend.rs:220:28
+    |
+220 |     for pair in iq_samples.chunks_exact(2) {
+    |                            ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<2>().0`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: this function has too many arguments (9/7)
+    --> src/xdma_backend.rs:1223:1
+     |
+1223 | / fn handle_command(
+1224 | |     command: TciCommand,
+1225 | |     radio_model: &Arc<Mutex<RadioModel>>,
+1226 | |     tci: &TciFrontend,
+...    |
+1232 | |     tx_audio_ingress: &TxAudioIngress,
+1233 | | ) -> Result<CommandEffects, Box<dyn Error>> {
+     | |___________________________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#too_many_arguments
+
+warning: using `chunks_exact_mut` with a constant chunk size
+    --> src/xdma_duc.rs:1275:28
+     |
+1275 |         for pair in buffer.chunks_exact_mut(6) {
+     |                            ^^^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks_mut::<6>().0`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact_mut` with a constant chunk size
+    --> src/xdma_duc.rs:1286:24
+     |
+1286 |     for pair in buffer.chunks_exact_mut(6) {
+     |                        ^^^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks_mut::<6>().0`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+   --> src/xdma_rx.rs:590:49
+    |
+590 |                 for sample_word in sample_bytes.chunks_exact(FIFO_WORD_BYTES) {
+    |                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<FIFO_WORD_BYTES>().0`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: this function has too many arguments (10/7)
+   --> src/xdma_rx.rs:809:1
+    |
+809 | / fn run_operational_reader(
+810 | |     registers: XdmaRegisterDevice,
+811 | |     dma: File,
+812 | |     fifo_policy: FifoStatusPolicy,
+...   |
+819 | |     #[cfg(feature = "managed-puresignal")] gate: Arc<managed_feedback::ReaderGate>,
+820 | | ) -> Result<(), XdmaError> {
+    | |__________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#too_many_arguments
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> src/xdma_rx.rs:940:6
+    |
+940 | ) -> Result<(JoinHandle<()>, Receiver<Result<(), XdmaError>>), XdmaError> {
+    |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#type_complexity
+
+warning: this function has too many arguments (10/7)
+   --> src/xdma_rx.rs:929:1
+    |
+929 | / fn spawn_operational_reader(
+930 | |     registers: XdmaRegisterDevice,
+931 | |     dma: File,
+932 | |     fifo_policy: FifoStatusPolicy,
+...   |
+939 | |     #[cfg(feature = "managed-puresignal")] gate: Arc<managed_feedback::ReaderGate>,
+940 | | ) -> Result<(JoinHandle<()>, Receiver<Result<(), XdmaError>>), XdmaError> {
+    | |_________________________________________________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#too_many_arguments
+
+warning: derefed type is same as origin
+    --> src/xdma_rx.rs:1868:50
+     |
+1868 |         let parse_result = if let Some(output) = iq_samples.as_deref_mut() {
+     |                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `iq_samples`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_option_as_deref
+     = note: `#[warn(clippy::needless_option_as_deref)]` on by default
+
+warning: this function has too many arguments (8/7)
+   --> src/xdma_telemetry.rs:341:1
+    |
+341 | / pub(crate) fn record_shared_observed_host_status(
+342 | |     path: &Path,
+343 | |     backend: &str,
+344 | |     phase: &str,
+...   |
+349 | |     observation: Option<&SharedHostObservation<'_>>,
+350 | | ) -> io::Result<()> {
+    | |___________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#too_many_arguments
+
+warning: using `chunks_exact_mut` with a constant chunk size
+   --> src/xdma_tx_radio.rs:528:29
+    |
+528 |         for frame in buffer.chunks_exact_mut(DUC_FRAME_BYTES) {
+    |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks_mut::<DUC_FRAME_BYTES>().0`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact_mut` with a constant chunk size
+    --> src/xdma_tx_radio.rs:1542:35
+     |
+1542 |     for (encoded, pair) in target.chunks_exact_mut(6).zip(iq.chunks_exact(2)) {
+     |                                   ^^^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks_mut::<6>().0.iter()`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+    --> src/xdma_tx_radio.rs:1542:62
+     |
+1542 |     for (encoded, pair) in target.chunks_exact_mut(6).zip(iq.chunks_exact(2)) {
+     |                                                              ^^^^^^^^^^^^^^^
+     |
+help: consider using `as_chunks::<2>()` instead
+    --> src/xdma_tx_radio.rs:1542:62
+     |
+1542 |     for (encoded, pair) in target.chunks_exact_mut(6).zip(iq.chunks_exact(2)) {
+     |                                                              ^^^^^^^^^^^^^^^
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact_mut` with a constant chunk size
+    --> src/xdma_tx_radio.rs:1552:10
+     |
+1552 |         .chunks_exact_mut(DUC_FRAME_BYTES)
+     |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks_mut::<DUC_FRAME_BYTES>().0.iter()`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: using `chunks_exact` with a constant chunk size
+    --> src/xdma_tx_radio.rs:1553:17
+     |
+1553 |         .zip(iq.chunks_exact(DUC_FRAME_IQ_FLOATS))
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: consider using `as_chunks::<DUC_FRAME_IQ_FLOATS>()` instead
+    --> src/xdma_tx_radio.rs:1553:17
+     |
+1553 |         .zip(iq.chunks_exact(DUC_FRAME_IQ_FLOATS))
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#chunks_exact_to_as_chunks
+
+warning: `saturn-bridge` (bin "saturn-bridge") generated 84 warnings (run `cargo clippy --fix --bin "saturn-bridge" -p saturn-bridge -- --no-deps -D clippy::correctness -D clippy::suspicious` to apply 46 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.24s

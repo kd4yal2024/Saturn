@@ -1,0 +1,93 @@
+[    1.046280] pci-host-generic 4010000000.pcie: Memory resource size exceeds max for 32 bits
+[    2.644568] systemd[1]: Failed to find module 'autofs4'
+]1046.12.118+deb13-arm64 aarch64
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+NAME="Debian GNU/Linux"
+VERSION_ID="13"
+VERSION="13 (trixie)"
+VERSION_CODENAME=trixie
+DEBIAN_VERSION_FULL=13.2
+ID=debian
+HOME_URL="https://www.debian.org/"
+SUPPORT_URL="https://www.debian.org/support"
+BUG_REPORT_URL="https://bugs.debian.org/"
+glibc 2.41
+257.9-1~deb13u1
+libc6 2.41-12+rpt1
+libfftw3-double3 3.3.10-2+b1
+libgcc-s1 14.2.0-19
+libopus0 1.5.2-2
+Bridge loading prerequisites match the CM4 release profile
+{"format":"saturn-native-build-info-v1","target":"aarch64","sourcePin":"40deb69432a3ca3517372bc6b3824116514c6fba3eb9306104896ed1a61681b3","wdspVersion":211,"wdspArchiveSha256":"2b144f675b9fb6671b147a09c6a410a351090e685711043cf801810e5e922b3f","wdspHeaderSha256":"3c4e9f9094a49bc7651686b28a15e8cf3733baac19af66e1cf6d56a9b6f6c20f","stubNative":false,"defaultTxOwner":"legacy","productionManagedWiring":"opt-in-review","rfQualified":false}
+Bridge loading prerequisites match the CM4 release profile
+{"format":"saturn-native-build-info-v1","target":"aarch64","sourcePin":"81d50bf9a64567279cdb37c7ab6ec7fadf75d3118b9f243eda9859997916a056","wdspVersion":211,"wdspArchiveSha256":"2b144f675b9fb6671b147a09c6a410a351090e685711043cf801810e5e922b3f","wdspHeaderSha256":"3c4e9f9094a49bc7651686b28a15e8cf3733baac19af66e1cf6d56a9b6f6c20f","stubNative":false,"defaultTxOwner":"legacy","productionManagedWiring":"opt-in-review","rfQualified":false}
+jq-1.7
+Saturn transactional restore tests passed
+SATURN_IMAGE_CASE_PASS test-saturn-transactional-restore.sh
+test_an_explicit_choice_reaches_the_activator (__main__.ActivatorAcceptsIt.test_an_explicit_choice_reaches_the_activator) ... ok
+test_the_activator_reads_the_merged_file_and_its_gate_follows_the_policy (__main__.ActivatorAcceptsIt.test_the_activator_reads_the_merged_file_and_its_gate_follows_the_policy) ... ok
+test_a_legacy_layout_or_a_fresh_machine_is_not_affected (__main__.ApplianceInstallerGuard.test_a_legacy_layout_or_a_fresh_machine_is_not_affected)
+No release link at all is both a fresh machine and the legacy layout. ... ok
+test_a_release_layout_is_refused_before_anything_else_happens (__main__.ApplianceInstallerGuard.test_a_release_layout_is_refused_before_anything_else_happens) ... ok
+test_an_unknown_choice_is_refused_even_on_a_legacy_layout (__main__.ApplianceInstallerGuard.test_an_unknown_choice_is_refused_even_on_a_legacy_layout) ... ok
+test_force_goes_ahead_and_says_what_that_means (__main__.ApplianceInstallerGuard.test_force_goes_ahead_and_says_what_that_means) ... ok
+test_help_still_works_on_a_release_layout (__main__.ApplianceInstallerGuard.test_help_still_works_on_a_release_layout) ... ok
+test_the_explicit_skip_choice_does_not_make_it_safe (__main__.ApplianceInstallerGuard.test_the_explicit_skip_choice_does_not_make_it_safe) ... ok
+test_the_guard_runs_before_every_phase_in_the_script (__main__.ApplianceInstallerGuard.test_the_guard_runs_before_every_phase_in_the_script) ... ok
+test_when_the_layout_cannot_be_determined_it_refuses_rather_than_assuming_a_fresh_machine (__main__.ApplianceInstallerGuard.test_when_the_layout_cannot_be_determined_it_refuses_rather_than_assuming_a_fresh_machine)
+Fail closed: a broken layout tool must not turn into 'nothing to protect'. ... ok
+test_a_legacy_layout_still_deploys_and_points_at_the_explicit_migration (__main__.InstallerPlan.test_a_legacy_layout_still_deploys_and_points_at_the_explicit_migration) ... ok
+test_a_release_layout_leaves_the_application_alone (__main__.InstallerPlan.test_a_release_layout_leaves_the_application_alone) ... ok
+test_an_unknown_choice_is_refused (__main__.InstallerPlan.test_an_unknown_choice_is_refused) ... ok
+test_forcing_the_application_on_a_release_layout_is_warned_about (__main__.InstallerPlan.test_forcing_the_application_on_a_release_layout_is_warned_about) ... ok
+test_skipping_the_application_is_honoured_anywhere (__main__.InstallerPlan.test_skipping_the_application_is_honoured_anywhere) ... ok
+test_the_policy_changes_only_on_an_explicit_choice (__main__.InstallerPlan.test_the_policy_changes_only_on_an_explicit_choice) ... ok
+test_without_the_plan_mode_it_still_needs_root (__main__.InstallerPlan.test_without_the_plan_mode_it_still_needs_root) ... ok
+test_a_legacy_layout_is_pointed_at_the_explicit_migration (__main__.InstallerUsesIt.test_a_legacy_layout_is_pointed_at_the_explicit_migration) ... ok
+test_every_installer_default_key_is_one_the_activator_knows (__main__.InstallerUsesIt.test_every_installer_default_key_is_one_the_activator_knows) ... ok
+test_on_a_release_layout_nothing_of_the_application_is_built_copied_or_restarted (__main__.InstallerUsesIt.test_on_a_release_layout_nothing_of_the_application_is_built_copied_or_restarted) ... ok
+test_the_bridge_installer_has_a_mode_that_touches_neither_the_binary_nor_the_service (__main__.InstallerUsesIt.test_the_bridge_installer_has_a_mode_that_touches_neither_the_binary_nor_the_service) ... ok
+test_the_default_is_to_keep_and_an_explicit_choice_is_validated (__main__.InstallerUsesIt.test_the_default_is_to_keep_and_an_explicit_choice_is_validated) ... ok
+test_the_installer_installs_the_broker_and_derives_the_sudoers_rule_from_the_written_policy (__main__.InstallerUsesIt.test_the_installer_installs_the_broker_and_derives_the_sudoers_rule_from_the_written_policy) ... ok
+test_the_installer_no_longer_overwrites_the_file_from_fixed_text (__main__.InstallerUsesIt.test_the_installer_no_longer_overwrites_the_file_from_fixed_text) ... ok
+test_what_the_installer_says_for_each_layout_and_choice_before_it_changes_anything (__main__.InstallerUsesIt.test_what_the_installer_says_for_each_layout_and_choice_before_it_changes_anything)
+The announcement block of the real installer, run with stand-ins for info and warn: plan mode exits before it, so it is checked here. ... ok
+test_a_pointer_into_the_releases_root_is_a_release_layout (__main__.LayoutTests.test_a_pointer_into_the_releases_root_is_a_release_layout) ... ok
+test_anything_else_is_a_legacy_layout (__main__.LayoutTests.test_anything_else_is_a_legacy_layout) ... ok
+test_the_application_rule (__main__.LayoutTests.test_the_application_rule) ... ok
+test_a_failed_write_leaves_the_existing_file_untouched_and_no_temporary_file (__main__.MergeTests.test_a_failed_write_leaves_the_existing_file_untouched_and_no_temporary_file) ... ok
+test_a_fresh_installation_can_enable_managed_updates_explicitly (__main__.MergeTests.test_a_fresh_installation_can_enable_managed_updates_explicitly) ... ok
+test_a_fresh_installation_takes_the_installers_defaults (__main__.MergeTests.test_a_fresh_installation_takes_the_installers_defaults) ... ok
+test_a_key_the_activator_does_not_know_is_dropped_and_reported (__main__.MergeTests.test_a_key_the_activator_does_not_know_is_dropped_and_reported) ... ok
+test_a_later_line_wins_as_in_the_activators_loader (__main__.MergeTests.test_a_later_line_wins_as_in_the_activators_loader) ... ok
+test_a_symbolic_link_is_not_written_through (__main__.MergeTests.test_a_symbolic_link_is_not_written_through) ... ok
+test_an_enabled_policy_survives_the_installer (__main__.MergeTests.test_an_enabled_policy_survives_the_installer) ... ok
+test_an_explicitly_disabled_policy_survives_the_installer (__main__.MergeTests.test_an_explicitly_disabled_policy_survives_the_installer) ... ok
+test_an_invalid_override_of_those_is_reported_and_dropped (__main__.MergeTests.test_an_invalid_override_of_those_is_reported_and_dropped) ... ok
+test_an_invalid_setting_is_dropped_not_copied (__main__.MergeTests.test_an_invalid_setting_is_dropped_not_copied) ... ok
+test_comments_of_the_defaults_are_kept_and_nothing_else_is_invented (__main__.MergeTests.test_comments_of_the_defaults_are_kept_and_nothing_else_is_invented) ... ok
+test_disabling_is_an_explicit_choice_too (__main__.MergeTests.test_disabling_is_an_explicit_choice_too) ... ok
+test_enabling_on_an_existing_installation_is_an_explicit_choice (__main__.MergeTests.test_enabling_on_an_existing_installation_is_an_explicit_choice) ... ok
+test_every_administrator_setting_is_kept (__main__.MergeTests.test_every_administrator_setting_is_kept) ... ok
+test_every_key_the_activator_accepts_is_the_installers_or_the_administrators (__main__.MergeTests.test_every_key_the_activator_accepts_is_the_installers_or_the_administrators) ... ok
+test_how_the_validation_reaches_its_browser_survives_the_installer (__main__.MergeTests.test_how_the_validation_reaches_its_browser_survives_the_installer) ... ok
+test_quotes_are_handled_like_the_activators_loader (__main__.MergeTests.test_quotes_are_handled_like_the_activators_loader) ... ok
+test_running_it_again_changes_nothing (__main__.MergeTests.test_running_it_again_changes_nothing) ... ok
+test_the_direct_launcher_is_only_kept_for_a_caller_that_is_not_root (__main__.MergeTests.test_the_direct_launcher_is_only_kept_for_a_caller_that_is_not_root) ... ok
+test_the_file_is_written_atomically_with_the_requested_mode (__main__.MergeTests.test_the_file_is_written_atomically_with_the_requested_mode) ... ok
+test_the_installers_own_paths_are_refreshed (__main__.MergeTests.test_the_installers_own_paths_are_refreshed) ... ok
+test_the_memory_allowance_survives_the_installer (__main__.MergeTests.test_the_memory_allowance_survives_the_installer) ... ok
+test_an_unusual_user_or_broker_path_is_refused (__main__.SudoersTests.test_an_unusual_user_or_broker_path_is_refused) ... ok
+test_disabled_or_unset_managed_updates_authorize_nothing (__main__.SudoersTests.test_disabled_or_unset_managed_updates_authorize_nothing) ... ok
+test_enabled_managed_updates_authorize_exactly_the_broker_modes_the_page_needs (__main__.SudoersTests.test_enabled_managed_updates_authorize_exactly_the_broker_modes_the_page_needs) ... ok
+test_the_command_line_prints_the_fragment_and_the_settings (__main__.SudoersTests.test_the_command_line_prints_the_fragment_and_the_settings) ... ok
+test_the_fragment_is_valid_sudoers_syntax (__main__.SudoersTests.test_the_fragment_is_valid_sudoers_syntax) ... ok
+test_turning_managed_updates_off_removes_the_authorization_on_the_next_installer_run (__main__.SudoersTests.test_turning_managed_updates_off_removes_the_authorization_on_the_next_installer_run) ... ok
+
+----------------------------------------------------------------------
+Ran 56 tests in 23.937s
+
+OK
+SATURN_IMAGE_CASE_PASS test-saturn-release-config.py
+SATURN_IMAGE_FIXTURE_PASS
+[   54.637180] reboot: Power down

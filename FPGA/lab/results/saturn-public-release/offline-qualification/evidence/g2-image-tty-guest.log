@@ -1,0 +1,29 @@
+[    1.209224] pci-host-generic 4010000000.pcie: Memory resource size exceeds max for 32 bits
+[    3.065758] systemd[1]: Failed to find module 'autofs4'
+]104[   20.189390] hrtimer: interrupt took 47931264 ns
+6.12.118+deb13-arm64 aarch64
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+NAME="Debian GNU/Linux"
+VERSION_ID="13"
+VERSION="13 (trixie)"
+VERSION_CODENAME=trixie
+DEBIAN_VERSION_FULL=13.2
+ID=debian
+HOME_URL="https://www.debian.org/"
+SUPPORT_URL="https://www.debian.org/support"
+BUG_REPORT_URL="https://bugs.debian.org/"
+glibc 2.41
+257.9-1~deb13u1
+libc6 2.41-12+rpt1
+libfftw3-double3 3.3.10-2+b1
+libgcc-s1 14.2.0-19
+libopus0 1.5.2-2
+Bridge loading prerequisites match the CM4 release profile
+{"format":"saturn-native-build-info-v1","target":"aarch64","sourcePin":"40deb69432a3ca3517372bc6b3824116514c6fba3eb9306104896ed1a61681b3","wdspVersion":211,"wdspArchiveSha256":"2b144f675b9fb6671b147a09c6a410a351090e685711043cf801810e5e922b3f","wdspHeaderSha256":"3c4e9f9094a49bc7651686b28a15e8cf3733baac19af66e1cf6d56a9b6f6c20f","stubNative":false,"defaultTxOwner":"legacy","productionManagedWiring":"opt-in-review","rfQualified":false}
+Bridge loading prerequisites match the CM4 release profile
+{"format":"saturn-native-build-info-v1","target":"aarch64","sourcePin":"81d50bf9a64567279cdb37c7ab6ec7fadf75d3118b9f243eda9859997916a056","wdspVersion":211,"wdspArchiveSha256":"2b144f675b9fb6671b147a09c6a410a351090e685711043cf801810e5e922b3f","wdspHeaderSha256":"3c4e9f9094a49bc7651686b28a15e8cf3733baac19af66e1cf6d56a9b6f6c20f","stubNative":false,"defaultTxOwner":"legacy","productionManagedWiring":"opt-in-review","rfQualified":false}
+Saturn immutable release install tests passed
+SATURN_IMAGE_CASE_PASS test-saturn-release-install.sh
+[saturn-release-helper-install] ERROR: test-root override is forbidden as root
+SATURN_IMAGE_FIXTURE_FAILED status=1
+[   76.571349] reboot: Power down

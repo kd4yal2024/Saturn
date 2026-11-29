@@ -1,0 +1,22 @@
+745f08af9ce88e7f6e335498f25b4e7b14cee944 Apply the pinned Rust formatter to the release manager
+640a159dcc94d1082b2158d5e6d9b0e36704f0de Apply the pinned Rust formatter to the release Bridge
+0ff93661ff748c61405d8d317dc3ff9381300d75 Fix cumulative C2H EOP completion accounting
+Bridge and Manager dependency lock checks
+Archive, native libraries, and builds
+92948b46a16e48c5a09f804ac27076dce8cde09c5fcc827f6fef7b9cee1483de  format-build-input/sources/saturn-745f08af9ce88e7f6e335498f25b4e7b14cee944.tar.gz
+2b144f675b9fb6671b147a09c6a410a351090e685711043cf801810e5e922b3f  format-build-input/native/libwdsp-aarch64.a
+447c032a79b44d5bc5ea92576a9dc3cf11fd7aaaca493f30468a348e074384e0  format-build-input/native/libwdsp-x86_64.a
+73bc540cc3eafbe3162c65ee6b426d50df70d210298f7292947412643c89fb04  formatted-x86/saturn-bridge-x86_64
+9402dcfb6c10cec876e13c25c8438e95369f3076af8c5b88513455ad072f8b52  formatted-arm/saturn-bridge-aarch64
+e4326441e404a21af104a07bf207090737c1a276a30c67413c3548b764e4c050  generic-guest-kernel/linux-image-6.12.118+deb13-arm64_6.12.118-1_arm64.deb
+8f21d508ba91806222ad34fc9b4061f028120d2dca5497844ba85c669a17accc  g2-image-tty-fixture-initramfs.gz
+formatted-arm/saturn-bridge-aarch64: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux-aarch64.so.1, for GNU/Linux 3.7.0, BuildID[sha1]=b3616527a3d62491a822c4a1eba4aec091965210, not stripped
+      [Requesting program interpreter: /lib/ld-linux-aarch64.so.1]
+GLIBC_2.35
+GLIBC_2.38
+GLIBC_2.39
+11:    Build ID: 422f537c474ce001240466eb6996ecd70ea1bd07
+21:srcversion=003D146114C6FD587A8CFEB
+22:vermagic=6.18.50+rpt-rpi-v8 SMP preempt mod_unload modversions aarch64
+756bc69e19f5079bbdfe0d953ffe763a8c0cafb039a1efc4006e169d9b6af2a9  /home/jd/builds/saturn-release-01-offline-qualification/g2-image-final-fixture-initramfs.gz
+09ccf59aab7b7f057fce91e57af679d90a190e05e84eb710e0dbd9ba9a0ab685  /home/jd/builds/saturn-release-01-offline-qualification/g2-image-restore-fixture-initramfs.gz

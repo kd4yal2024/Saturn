@@ -1,0 +1,5 @@
+aarch64-linux-gnu-gcc-14 (Debian 14.2.0-19) 14.2.0
+GNU ar (GNU Binutils for Debian) 2.44
+Debian GCC 14.2 and binutils 2.44 with -pthread -O3 -D_GNU_SOURCE -Wno-parentheses -Wcast-align -mcpu=cortex-a72, model-only files at -O1
+2b144f675b9fb6671b147a09c6a410a351090e685711043cf801810e5e922b3f  libwdsp.a
+2b144f675b9fb6671b147a09c6a410a351090e685711043cf801810e5e922b3f  /home/jd/builds/saturn-release-01/SATURN-RELEASE-01-rc.1-internal/native/libwdsp-aarch64.a

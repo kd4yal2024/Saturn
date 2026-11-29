@@ -1,0 +1,7 @@
+# Offline image fixture
+
+The root partition comes from the read-only March 22 G2 image. It starts at 512-byte sector 1,064,960 and contains 20,938,793 sectors. Use an isolated ext4 copy and QEMU disk snapshot mode. Never use an appliance block device for this fixture.
+
+The ARM64 guest kernel is the Debian `6.12.118+deb13-arm64` package named and hashed in `../evidence/provenance.txt`. Extract the named modules from that package in the order in `initramfs-modules.txt`. The initramfs contains an AArch64 BusyBox and its applet links, the supplied init script, guest service and test runner, the original and formatted ARM64 Bridge binaries and their expected hashes, and the formatted source archive. Place the last group under `/fixture`. Put the selected runner in that directory as `run.sh`. For the restore case, extract the three test-only packages listed in `../evidence/image-test-tools.sha256` under `/fixture/test-tools`.
+
+Use QEMU `virt` with Cortex-A72 emulation and a snapshot virtio block device, with networking and passthrough absent. Boot with `console=ttyAMA0 rdinit=/init systemd.unit=saturn-offline-qualification.service systemd.show_status=false`. The test service writes markers to the serial console and shuts down the guest. Run the immutable-install and activator cases before the restore/configuration run. The installer checks use fixture roots and preserve the distinction between staged release validation and activation of the complete application.

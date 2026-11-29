@@ -1,0 +1,511 @@
+    Checking cfg-if v1.0.4
+    Checking pin-project-lite v0.2.17
+    Checking libc v0.2.186
+    Checking bytes v1.12.0
+    Checking futures-core v0.3.32
+    Checking itoa v1.0.18
+    Checking smallvec v1.15.2
+    Checking scopeguard v1.2.0
+    Checking once_cell v1.21.4
+    Checking lock_api v0.4.14
+    Checking log v0.4.33
+    Checking tracing-core v0.1.36
+    Checking typenum v1.20.1
+    Checking futures-sink v0.3.32
+    Checking subtle v2.6.1
+    Checking slab v0.4.12
+    Checking http v1.4.2
+    Checking memchr v2.8.2
+    Checking tracing v0.1.44
+    Checking httparse v1.10.1
+    Checking parking_lot_core v0.9.12
+    Checking errno v0.3.14
+   Compiling jobserver v0.1.34
+    Checking signal-hook-registry v1.4.8
+    Checking socket2 v0.6.4
+    Checking parking_lot v0.12.5
+    Checking mio v1.2.1
+    Checking generic-array v0.14.7
+    Checking http-body v1.0.1
+   Compiling cc v1.2.65
+    Checking zeroize v1.9.0
+    Checking getrandom v0.3.4
+    Checking zerocopy v0.8.52
+    Checking untrusted v0.9.0
+    Checking tower-service v0.3.3
+    Checking tokio v1.53.3
+    Checking equivalent v1.0.2
+    Checking hashbrown v0.17.1
+    Checking rand_core v0.9.5
+    Checking rustls-pki-types v1.14.1
+    Checking crypto-common v0.1.7
+    Checking block-buffer v0.10.4
+    Checking digest v0.10.7
+    Checking crossbeam-utils v0.8.21
+    Checking serde_core v1.0.228
+    Checking indexmap v2.14.0
+   Compiling cmake v0.1.58
+    Checking cpufeatures v0.2.17
+    Checking atomic-waker v1.1.2
+    Checking futures-task v0.3.32
+    Checking fnv v1.0.7
+    Checking futures-util v0.3.32
+    Checking crossbeam-epoch v0.9.20
+    Checking aho-corasick v1.1.4
+   Compiling aws-lc-sys v0.45.0
+    Checking futures-channel v0.3.32
+    Checking tower-layer v0.3.3
+    Checking regex-syntax v0.8.11
+    Checking httpdate v1.0.3
+    Checking thiserror v2.0.18
+   Compiling ring v0.17.14
+    Checking crossbeam-deque v0.8.6
+    Checking sha1 v0.10.6
+    Checking ppv-lite86 v0.2.21
+    Checking http-body-util v0.1.3
+    Checking num-conv v0.2.2
+    Checking powerfmt v0.2.0
+    Checking mime v0.3.17
+    Checking time-core v0.1.9
+    Checking rand_chacha v0.9.0
+    Checking sync_wrapper v1.0.2
+    Checking base64 v0.22.1
+    Checking data-encoding v2.11.0
+    Checking rand v0.9.4
+    Checking regex-automata v0.4.14
+    Checking percent-encoding v2.3.2
+    Checking deranged v0.5.8
+    Checking tokio-util v0.7.18
+    Checking either v1.16.0
+    Checking form_urlencoded v1.2.2
+    Checking serde v1.0.228
+    Checking tungstenite v0.29.0
+    Checking h2 v0.4.16
+    Checking rayon-core v1.13.0
+    Checking zmij v1.0.21
+    Checking time v0.3.51
+    Checking getrandom v0.2.17
+    Checking encoding_rs v0.8.35
+    Checking spin v0.9.9
+    Checking ryu v1.0.23
+    Checking lazy_static v1.5.0
+    Checking sharded-slab v0.1.7
+    Checking multer v3.1.0
+    Checking matchers v0.2.0
+    Checking serde_urlencoded v0.7.1
+    Checking yasna v0.5.2
+    Checking arc-swap v1.9.2
+    Checking serde_json v1.0.150
+    Checking rayon v1.12.0
+    Checking tokio-tungstenite v0.29.0
+    Checking fs-err v3.3.0
+    Checking num-traits v0.2.19
+    Checking tower v0.5.3
+    Checking pem v3.0.6
+    Checking axum-core v0.5.6
+    Checking serde_path_to_error v0.1.20
+    Checking tracing-log v0.2.0
+    Checking thread_local v1.1.9
+    Checking hyper v1.10.1
+    Checking bitflags v2.13.0
+   Compiling saturn-go v0.1.0 (/home/jd/worktrees/saturn-release-01-offline-qualification/update_manager/rust-server)
+    Checking nu-ansi-term v0.50.3
+    Checking iana-time-zone v0.1.65
+    Checking matchit v0.8.4
+    Checking chrono v0.4.45
+    Checking tracing-subscriber v0.3.23
+    Checking hyper-util v0.1.20
+    Checking axum v0.8.9
+    Checking tower-http v0.6.11
+    Checking sysinfo v0.30.13
+    Checking async-stream v0.3.6
+    Checking regex v1.12.4
+    Checking tokio-stream v0.1.18
+    Checking sha2 v0.10.9
+    Checking hmac v0.12.1
+    Checking if-addrs v0.13.4
+    Checking hostname v0.4.2
+    Checking rcgen v0.13.2
+   Compiling aws-lc-rs v1.18.1
+   Compiling rustls v0.23.46
+    Checking rustls-webpki v0.103.16
+    Checking tokio-rustls v0.26.4
+    Checking axum-server v0.8.0
+warning: the `Err`-variant returned from this function is very large
+   --> src/backup.rs:472:6
+    |
+472 | ) -> Result<Response, Response> {
+    |      ^^^^^^^^^^^^^^^^^^^^^^^^^^ the `Err`-variant is at least 128 bytes
+    |
+    = help: try reducing the size of `axum::http::Response<axum::body::Body>`, for example by boxing large elements or replacing it with `Box<axum::http::Response<axum::body::Body>>`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#result_large_err
+    = note: `#[warn(clippy::result_large_err)]` on by default
+
+warning: the `Err`-variant returned from this function is very large
+   --> src/backup.rs:534:64
+    |
+534 | pub async fn backup_settings(State(state): State<AppState>) -> Result<Response, Response> {
+    |                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^ the `Err`-variant is at least 128 bytes
+    |
+    = help: try reducing the size of `axum::http::Response<axum::body::Body>`, for example by boxing large elements or replacing it with `Box<axum::http::Response<axum::body::Body>>`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#result_large_err
+
+warning: the `Err`-variant returned from this function is very large
+   --> src/backup.rs:562:62
+    |
+562 | pub async fn backup_source(State(state): State<AppState>) -> Result<Response, Response> {
+    |                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^ the `Err`-variant is at least 128 bytes
+    |
+    = help: try reducing the size of `axum::http::Response<axum::body::Body>`, for example by boxing large elements or replacing it with `Box<axum::http::Response<axum::body::Body>>`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#result_large_err
+
+warning: the `Err`-variant returned from this function is very large
+   --> src/backup.rs:698:73
+    |
+698 | pub async fn backup_release(Query(query): Query<ReleaseBackupQuery>) -> Result<Response, Response> {
+    |                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^ the `Err`-variant is at least 128 bytes
+    |
+    = help: try reducing the size of `axum::http::Response<axum::body::Body>`, for example by boxing large elements or replacing it with `Box<axum::http::Response<axum::body::Body>>`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#result_large_err
+
+warning: this function has too many arguments (8/7)
+   --> src/maintenance_lock.rs:93:1
+    |
+ 93 | / pub fn wrapped_job_command(
+ 94 | |     operation: &str,
+ 95 | |     resources: &[&str],
+ 96 | |     program: &Path,
+...   |
+101 | |     timeout_seconds: u64,
+102 | | ) -> Command {
+    | |____________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#too_many_arguments
+    = note: `#[warn(clippy::too_many_arguments)]` on by default
+
+warning: you seem to want to iterate on a map's values
+   --> src/monitor.rs:311:26
+    |
+311 |     for (_name, data) in networks.iter() {
+    |                          ^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#for_kv_map
+    = note: `#[warn(clippy::for_kv_map)]` on by default
+help: use the corresponding method
+    |
+311 -     for (_name, data) in networks.iter() {
+311 +     for data in networks.values() {
+    |
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> src/monitor.rs:418:18
+    |
+418 |     static LAST: OnceLock<Mutex<std::collections::HashMap<String, (u64, u64, u128)>>> =
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#type_complexity
+    = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: consider using `sort_by_key`
+   --> src/performance_lab.rs:137:5
+    |
+137 | /     file.runs
+138 | |         .sort_by(|a, b| b.captured_at_ms.cmp(&a.captured_at_ms));
+    | |________________________________________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_sort_by
+    = note: `#[warn(clippy::unnecessary_sort_by)]` on by default
+help: try
+    |
+138 -         .sort_by(|a, b| b.captured_at_ms.cmp(&a.captured_at_ms));
+138 +         .sort_by_key(|a| std::cmp::Reverse(a.captured_at_ms));
+    |
+
+warning: this function has too many arguments (9/7)
+   --> src/performance_lab.rs:321:1
+    |
+321 | / fn compare_lower_is_better(
+322 | |     checks: &mut Vec<BenchmarkCheck>,
+323 | |     baseline: &PerformanceBenchmarkRun,
+324 | |     candidate: &PerformanceBenchmarkRun,
+...   |
+330 | |     absolute_reject: f64,
+331 | | ) {
+    | |_^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#too_many_arguments
+
+warning: match expression looks like `matches!` macro
+   --> src/remote_tls.rs:268:5
+    |
+268 | /     match (channel, kind) {
+269 | |         (BridgeProxyChannel::Control, BridgeProxyMessageKind::Binary) => false,
+270 | |         (BridgeProxyChannel::Media, BridgeProxyMessageKind::Text) => false,
+271 | |         _ => true,
+272 | |     }
+    | |_____^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#match_like_matches_macro
+    = note: `#[warn(clippy::match_like_matches_macro)]` on by default
+help: use `matches!` directly
+    |
+268 -     match (channel, kind) {
+269 -         (BridgeProxyChannel::Control, BridgeProxyMessageKind::Binary) => false,
+270 -         (BridgeProxyChannel::Media, BridgeProxyMessageKind::Text) => false,
+271 -         _ => true,
+272 -     }
+268 +     !matches!((channel, kind), (BridgeProxyChannel::Control, BridgeProxyMessageKind::Binary) | (BridgeProxyChannel::Media, BridgeProxyMessageKind::Text))
+    |
+
+warning: the `Err`-variant returned from this function is very large
+   --> src/remote_tls.rs:697:67
+    |
+697 | fn check_ws_origin(headers: &HeaderMap, uri: &axum::http::Uri) -> Result<(), Response> {
+    |                                                                   ^^^^^^^^^^^^^^^^^^^^ the `Err`-variant is at least 128 bytes
+    |
+    = help: try reducing the size of `axum::http::Response<axum::body::Body>`, for example by boxing large elements or replacing it with `Box<axum::http::Response<axum::body::Body>>`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#result_large_err
+
+warning: the `Err`-variant returned from this function is very large
+   --> src/remote_tls.rs:725:52
+    |
+725 | fn check_remote_basic_auth(headers: &HeaderMap) -> Result<(), Response> {
+    |                                                    ^^^^^^^^^^^^^^^^^^^^ the `Err`-variant is at least 128 bytes
+    |
+    = help: try reducing the size of `axum::http::Response<axum::body::Body>`, for example by boxing large elements or replacing it with `Box<axum::http::Response<axum::body::Body>>`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#result_large_err
+
+warning: the `Err`-variant returned from this function is very large
+   --> src/remote_tls.rs:745:46
+    |
+745 | fn check_remote_auth(headers: &HeaderMap) -> Result<(), Response> {
+    |                                              ^^^^^^^^^^^^^^^^^^^^ the `Err`-variant is at least 128 bytes
+    |
+    = help: try reducing the size of `axum::http::Response<axum::body::Body>`, for example by boxing large elements or replacing it with `Box<axum::http::Response<axum::body::Body>>`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#result_large_err
+
+warning: this block may be rewritten with the `?` operator
+    --> src/remote_tls.rs:1060:16
+     |
+1060 |           } else if let Some(port_text) = remainder.strip_prefix(':') {
+     |  ________________^
+1061 | |             port_text.parse::<u16>().ok()?
+1062 | |         } else {
+1063 | |             return None;
+1064 | |         };
+     | |_________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#question_mark
+     = note: `#[warn(clippy::question_mark)]` on by default
+help: replace it with
+     |
+1060 ~         } else {
+1061 +             let port_text = remainder.strip_prefix(':')?;
+1062 +             port_text.parse::<u16>().ok()?
+1063 ~         };
+     |
+
+warning: the `Err`-variant returned from this function is very large
+  --> src/repair.rs:25:31
+   |
+25 | pub async fn repair_pack() -> Result<Response, Response> {
+   |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^ the `Err`-variant is at least 128 bytes
+   |
+   = help: try reducing the size of `axum::http::Response<axum::body::Body>`, for example by boxing large elements or replacing it with `Box<axum::http::Response<axum::body::Body>>`
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#result_large_err
+
+warning: the `Err`-variant returned from this function is very large
+   --> src/restore.rs:147:49
+    |
+147 | async fn restore_temp_root(state: &AppState) -> Result<PathBuf, Response> {
+    |                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^ the `Err`-variant is at least 128 bytes
+    |
+    = help: try reducing the size of `axum::http::Response<axum::body::Body>`, for example by boxing large elements or replacing it with `Box<axum::http::Response<axum::body::Body>>`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#result_large_err
+
+warning: the `Err`-variant returned from this function is very large
+   --> src/restore.rs:184:6
+    |
+184 | ) -> Result<(PathBuf, u64, Option<String>), Response> {
+    |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the `Err`-variant is at least 128 bytes
+    |
+    = help: try reducing the size of `axum::http::Response<axum::body::Body>`, for example by boxing large elements or replacing it with `Box<axum::http::Response<axum::body::Body>>`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#result_large_err
+
+warning: the `Err`-variant returned from this function is very large
+   --> src/restore.rs:195:6
+    |
+195 | ) -> Result<(PathBuf, u64, Option<String>), Response> {
+    |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the `Err`-variant is at least 128 bytes
+    |
+    = help: try reducing the size of `axum::http::Response<axum::body::Body>`, for example by boxing large elements or replacing it with `Box<axum::http::Response<axum::body::Body>>`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#result_large_err
+
+warning: the `Err`-variant returned from this function is very large
+   --> src/restore.rs:344:6
+    |
+344 | ) -> Result<(PathBuf, PathBuf), Response> {
+    |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the `Err`-variant is at least 128 bytes
+    |
+    = help: try reducing the size of `axum::http::Response<axum::body::Body>`, for example by boxing large elements or replacing it with `Box<axum::http::Response<axum::body::Body>>`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#result_large_err
+
+warning: the `Err`-variant returned from this function is very large
+   --> src/restore.rs:530:6
+    |
+530 | ) -> Result<Response, Response> {
+    |      ^^^^^^^^^^^^^^^^^^^^^^^^^^ the `Err`-variant is at least 128 bytes
+    |
+    = help: try reducing the size of `axum::http::Response<axum::body::Body>`, for example by boxing large elements or replacing it with `Box<axum::http::Response<axum::body::Body>>`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#result_large_err
+
+warning: the `Err`-variant returned from this function is very large
+   --> src/restore.rs:636:6
+    |
+636 | ) -> Result<Response, Response> {
+    |      ^^^^^^^^^^^^^^^^^^^^^^^^^^ the `Err`-variant is at least 128 bytes
+    |
+    = help: try reducing the size of `axum::http::Response<axum::body::Body>`, for example by boxing large elements or replacing it with `Box<axum::http::Response<axum::body::Body>>`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#result_large_err
+
+warning: the `Err`-variant returned from this function is very large
+   --> src/restore.rs:644:6
+    |
+644 | ) -> Result<Response, Response> {
+    |      ^^^^^^^^^^^^^^^^^^^^^^^^^^ the `Err`-variant is at least 128 bytes
+    |
+    = help: try reducing the size of `axum::http::Response<axum::body::Body>`, for example by boxing large elements or replacing it with `Box<axum::http::Response<axum::body::Body>>`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#result_large_err
+
+warning: consider using `sort_by_key`
+   --> src/update.rs:531:5
+    |
+531 |     files.sort_by(|a, b| b.0.cmp(&a.0));
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_sort_by
+help: try
+    |
+531 -     files.sort_by(|a, b| b.0.cmp(&a.0));
+531 +     files.sort_by_key(|a| std::cmp::Reverse(a.0));
+    |
+
+warning: consider using `sort_by_key`
+   --> src/update.rs:605:5
+    |
+605 |     dirs.sort_by(|a, b| b.0.cmp(&a.0));
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#unnecessary_sort_by
+help: try
+    |
+605 -     dirs.sort_by(|a, b| b.0.cmp(&a.0));
+605 +     dirs.sort_by_key(|a| std::cmp::Reverse(a.0));
+    |
+
+warning: this expression creates a reference which is immediately dereferenced by the compiler
+   --> src/update.rs:732:59
+    |
+732 |     let target_commit = match git_rev_parse(&active_root, &resolve_ref).await {
+    |                                                           ^^^^^^^^^^^^ help: change this to: `resolve_ref`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#needless_borrow
+    = note: `#[warn(clippy::needless_borrow)]` on by default
+
+warning: match expression looks like `matches!` macro
+  --> src/util.rs:28:5
+   |
+28 | /     match v.as_deref() {
+29 | |         Some("1") | Some("true") | Some("yes") | Some("y") | Some("on") => true,
+30 | |         _ => false,
+31 | |     }
+   | |_____^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#match_like_matches_macro
+help: use `matches!` directly
+   |
+28 -     match v.as_deref() {
+29 -         Some("1") | Some("true") | Some("yes") | Some("y") | Some("on") => true,
+30 -         _ => false,
+31 -     }
+28 +     matches!(v.as_deref(), Some("1") | Some("true") | Some("yes") | Some("y") | Some("on"))
+   |
+
+warning: this function has too many arguments (8/7)
+   --> src/main.rs:813:1
+    |
+813 | / fn build_script_command(
+814 | |     script_path: &Path,
+815 | |     flags: &[String],
+816 | |     operation: &str,
+...   |
+821 | |     timeout_seconds: u64,
+822 | | ) -> Command {
+    | |____________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#too_many_arguments
+
+warning: this block may be rewritten with the `?` operator
+    --> src/main.rs:1259:12
+     |
+1259 |       } else if let Some(path) = trimmed.strip_prefix("http://github.com/") {
+     |  ____________^
+1260 | |         path
+1261 | |     } else {
+1262 | |         return None;
+1263 | |     };
+     | |_____^ help: replace it with: `{ trimmed.strip_prefix("http://github.com/")? }`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#question_mark
+
+warning: called `Iterator::last` on a `DoubleEndedIterator`; this will needlessly iterate the entire iterator
+    --> src/main.rs:1928:5
+     |
+1928 | /     environment
+1929 | |         .split_whitespace()
+1930 | |         .filter_map(|entry| entry.strip_prefix(key))
+1931 | |         .last()
+     | |_______________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#double_ended_iterator_last
+     = note: `#[warn(clippy::double_ended_iterator_last)]` on by default
+help: try
+     |
+1931 -         .last()
+1931 +         .next_back()
+     |
+
+warning: manual case-insensitive ASCII comparison
+    --> src/main.rs:2194:8
+     |
+2194 |     if request.action.trim().to_ascii_lowercase() != "poweroff"
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#manual_ignore_case_cmp
+     = note: `#[warn(clippy::manual_ignore_case_cmp)]` on by default
+help: consider using `.eq_ignore_ascii_case()` instead
+     |
+2194 -     if request.action.trim().to_ascii_lowercase() != "poweroff"
+2194 +     if !request.action.trim().eq_ignore_ascii_case("poweroff")
+     |
+
+warning: the `Err`-variant returned from this function is very large
+    --> src/main.rs:5078:6
+     |
+5078 | ) -> Result<Response, Response> {
+     |      ^^^^^^^^^^^^^^^^^^^^^^^^^^ the `Err`-variant is at least 128 bytes
+     |
+     = help: try reducing the size of `axum::http::Response<axum::body::Body>`, for example by boxing large elements or replacing it with `Box<axum::http::Response<axum::body::Body>>`
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#result_large_err
+
+warning: the `Err`-variant returned from this function is very large
+    --> src/main.rs:5443:6
+     |
+5443 | ) -> Result<(String, Vec<String>, Option<u64>), Response> {
+     |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the `Err`-variant is at least 128 bytes
+     |
+     = help: try reducing the size of `axum::http::Response<axum::body::Body>`, for example by boxing large elements or replacing it with `Box<axum::http::Response<axum::body::Body>>`
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#result_large_err
+
+warning: `saturn-go` (bin "saturn-go") generated 32 warnings (run `cargo clippy --fix --bin "saturn-go" -p saturn-go -- --no-deps -D clippy::correctness -D clippy::suspicious` to apply 6 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 26.34s

@@ -1,0 +1,11 @@
+[Unit]
+Description=Saturn offline ARM image qualification
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /var/tmp/saturn-offline-qualification/run.sh
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/ttyAMA0
+TimeoutStartSec=280

@@ -1,0 +1,12 @@
+gcc-11 (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+GNU ar (GNU Binutils for Ubuntu) 2.38
+GCC 11.4 with -pthread -O3 -D_GNU_SOURCE -Wno-parentheses -Wcast-align -march=x86-64, model-only files at -O1
+emnr.c: In function ‘calc_emnr’:
+emnr.c:378:17: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+  378 |                 fread(a->g.GG, sizeof(double), 241 * 241, a->g.fileb);
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+emnr.c:379:17: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+  379 |                 fread(a->g.GGS, sizeof(double), 241 * 241, a->g.fileb);
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+447c032a79b44d5bc5ea92576a9dc3cf11fd7aaaca493f30468a348e074384e0  libwdsp.a
+447c032a79b44d5bc5ea92576a9dc3cf11fd7aaaca493f30468a348e074384e0  /home/jd/builds/saturn-release-01/SATURN-RELEASE-01-rc.1-internal/native/libwdsp-x86_64.a

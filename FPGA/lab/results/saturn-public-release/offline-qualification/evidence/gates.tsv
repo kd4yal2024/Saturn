@@ -1,0 +1,20 @@
+gate	track	status	scope_and_evidence
+SOURCE_REVIEW_PASS	A+B	BLOCKED	Pinned formatting and original-toolchain reproductions are complete. Independent maintainer sign-off for 745f08af and corrected driver 0ff93661 remains open.
+NATIVE_BUILD_PASS	A	PASS	Formatted 745f08af passed pinned rustfmt, two clean byte-identical real-WDSP Bridge builds on each architecture and actual ARM64 loading against the saved G2 image userspace. Both WDSP archives rebuilt byte-for-byte from adapted source.
+SECURITY_PASS	A+B	BLOCKED	Target driver sanitizer evidence is retained. Both formatted Rust crates passed Clippy correctness and suspicious lints. The image passed these installer privilege fixtures and refused a root test override. Deployed route/exposure testing and independent sign-off remain open.
+LICENSE_DISTRIBUTION_PASS	A+B	BLOCKED	CC BY-NC versus GPL scope, exact combined work grant, WDSP NNR corresponding source, vendored notice and target-package audit. See licensing.md.
+P2_COMPAT_PASS	A	BLOCKED	12 exact-RC1 P2 C fixtures pass. Physical external Thetis and piHPSDR network compatibility and single-owner checks remain open.
+DIRECT_COMPAT_PASS	A+B	BLOCKED	Corrected driver compiles against 6.18.50+rpt-rpi-v8. CPU-side QEMU tests pass. Physical ABI, supported managed/legacy paths and standalone compatibility remain open.
+PIHPSDR_DIRECT_PASS	A+B	BLOCKED	Ownership guard conflict tests pass. Standalone piHPSDR original device ABI needs controlled physical session.
+AUDIO_A_B_PASS	A	BLOCKED	Two prior paired offline series and Chromium Worklet results show improvement. Ten alternating physical pairs per relevant backend and 50% on both actual render metrics remain untested.
+HISTORICAL_AUDIO_ISSUE_CLOSED	A	BLOCKED	A capture plan binds packet sequences to one connection and requires endpoint monotonic clock bounds. The historical 50 underruns and cumulative DSP skips still lack an aligned causal trace.
+CM4_RESOURCE_PASS	A+B	BLOCKED	Prior short CM4 snapshots and x86 fixtures do not cover target CPU, thermal, memory, scheduling, concurrent replay and NR5/NR6 envelopes.
+STARTUP_RELIABILITY_PASS	A+B	BLOCKED	Prior offline 20-pair startup and short authorized physical startup evidence retained. At least 20 comparable physical cold starts remain.
+ENDURANCE_PASS	A+B	BLOCKED	Approved 24-hour normal and heavy-load soaks and 72-hour target remain unrun.
+IQ_REPLAY_PASS	A	PASS	The real-WDSP native suite at 745f08af passed 873 tests. A separate dual managed-backend Continuity Engine replay retains exact IQ through injected stalls.
+TX_SAFETY_PASS	A+B	BLOCKED	Native fixtures and RF-inhibited profile checks provide software evidence. Physical PTT, ownership, watchdog and TX-related approval are open for public scope.
+DMA_NORMAL_ORDERING_PASS	B	BLOCKED	AMD PG195 v4.1 confirms descriptor counting and defines C2H write request completion at issuance. The exact 4.1 revision 23 terminal MSI or MMIO relationship to final CM4-visible payload remains open.
+DMA_ABNORMAL_RETIREMENT_PASS	B	BLOCKED	The timeout/signal submission path, character-device page lifetime and remove callbacks still need a qualified generation-bound drain or containment contract. See hardware-and-audio.md.
+OWNERSHIP_SAFETY_PASS	A+B	BLOCKED	Software guard and quarantine pass fixtures. Replacement owner admission still requires hardware retirement or containment proof.
+INSTALL_ROLLBACK_PASS	A+B	BLOCKED	Eleven exact-source host fixtures still pass. The offline G2 image userspace under Debian 6.12 and real systemd 257 passed staged immutable install, activator guards, transactional restore and 56 configuration cases. Full application activation, upgrade, uninstall and physical rollback remain open.
+RELEASE_ARTIFACT_PASS	A+B	BLOCKED	The reproduced WDSP and Bridge binaries, locked exact-source archive and image results are catalogued locally. Publisher, redistribution and full qualification remain open.

@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+export PATH=/bin
+mount -t devtmpfs none /dev
+mount -t proc none /proc
+mount -t sysfs none /sys
+while IFS= read -r module; do
+    insmod /drivers/"$module"
+done </drivers/list
+for try in 1 2 3 4 5 6 7 8 9 10; do
+    [ -b /dev/vda ] && break
+    sleep 1
+done
+if ! mount -t ext4 -o rw /dev/vda /target; then
+    echo SATURN_IMAGE_ROOT_MOUNT_FAILED
+    poweroff -f
+    exit 1
+fi
+mkdir -p /target/var/tmp/saturn-offline-qualification
+cp -a /fixture/. /target/var/tmp/saturn-offline-qualification/
+cp /fixture/saturn-offline-qualification.service /target/etc/systemd/system/
+mount --move /dev /target/dev
+mount --move /proc /target/proc
+mount --move /sys /target/sys
+exec switch_root /target /sbin/init
