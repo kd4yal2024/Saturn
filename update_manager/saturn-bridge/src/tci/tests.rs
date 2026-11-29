@@ -1786,6 +1786,54 @@ fn rejects_oversized_tci_mic_frames() {
 }
 
 #[test]
+fn seeded_packet_parser_campaign_covers_length_and_count_boundaries() {
+    use crate::p2::packets::{
+        parse_ddc_iq_frame, parse_discovery_reply, parse_high_priority_from_sdr,
+    };
+
+    let mut state = 0x739a_6b21_u32;
+    let mut bytes = [0_u8; 1450];
+    let mut valid_iq = 0;
+    let mut valid_mic = 0;
+    for trial in 0..25_000 {
+        let length = [0, 59, 60, 61, 63, 64, 65, 68, 1443, 1444, 1445][trial % 11];
+        for byte in &mut bytes[..length] {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            *byte = state as u8;
+        }
+        let packet = &mut bytes[..length];
+        assert_eq!(parse_discovery_reply(packet).is_some(), length == 60);
+        assert_eq!(parse_high_priority_from_sdr(packet).is_some(), length == 60);
+        if length == 1444 && trial % 2 == 0 {
+            packet[12..14].copy_from_slice(&24_u16.to_be_bytes());
+            packet[14..16].copy_from_slice(&((trial % 242) as u16).to_be_bytes());
+        }
+        if let Some(frame) = parse_ddc_iq_frame(packet, 6) {
+            valid_iq += 1;
+            assert_eq!(length, 1444);
+            assert_eq!(frame.iq_samples.len(), usize::from(frame.sample_count) * 2);
+            assert!(frame.iq_samples.iter().all(|sample| sample.is_finite()));
+        }
+        if length >= 64 && trial % 2 == 0 {
+            write_u32_le(packet, 4, 48_000);
+            write_u32_le(packet, 8, TX_SAMPLE_TYPE_FLOAT32);
+            write_u32_le(packet, 20, 1);
+            write_u32_le(packet, 24, 2);
+            write_u32_le(packet, 28, 1);
+            write_u32_le(packet, 36, TX_MIC_CODEC_PCM_ID);
+            write_u32_le(packet, 40, if trial % 4 == 0 { 4 } else { u32::MAX });
+        }
+        if let Some(frame) = parse_tci_mic_frame(packet) {
+            valid_mic += 1;
+            assert!((1..=MAX_TCI_MIC_SAMPLES).contains(&frame.samples.len()));
+        }
+    }
+    assert!(valid_iq > 100 && valid_mic > 100);
+}
+
+#[test]
 fn parses_mono_tci_mic_frame_with_channel_metadata() {
     let mut frame = vec![0u8; 64 + 8];
     write_u32_le(&mut frame, 4, 48_000);
