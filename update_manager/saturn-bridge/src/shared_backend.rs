@@ -48,6 +48,9 @@ trait RuntimeIo {
         model: &Arc<Mutex<RadioModel>>,
     ) -> Result<(Radio, Acquisition), Box<dyn Error>>;
     fn stop_requested(&self) -> bool;
+    fn start_receive(&mut self, _acquisition: &mut Acquisition) -> Result<(), Box<dyn Error>> {
+        Ok(())
+    }
     #[cfg(test)]
     fn continuity_ready(&mut self, _history: &Arc<crate::rx_continuity::History>) {}
     fn started(&mut self, _runtime: &production_owner::Runtime, _front: &Arc<TciFrontend>) {}
@@ -89,7 +92,7 @@ impl RuntimeIo for HardwareIo {
                 )?);
                 config.remote_tx_rf_enabled &= radio.rf_tx_qualified();
                 let desired = model.lock_unpoisoned().desired.clone();
-                let rx = OperationalRxSession::open(
+                let rx = OperationalRxSession::prepare(
                     desired.iq_center_hz,
                     desired.rx_antenna,
                     desired.rx_attenuation_db,
@@ -97,6 +100,12 @@ impl RuntimeIo for HardwareIo {
                 Ok((Radio::Direct(radio), Acquisition::Direct(rx)))
             }
         }
+    }
+    fn start_receive(&mut self, acquisition: &mut Acquisition) -> Result<(), Box<dyn Error>> {
+        if let Acquisition::Direct(rx) = acquisition {
+            rx.start()?;
+        }
+        Ok(())
     }
     fn stop_requested(&self) -> bool {
         crate::P2_STOP_REQUESTED.load(std::sync::atomic::Ordering::Relaxed)
@@ -168,6 +177,8 @@ fn run_inner_with_state_store<I: RuntimeIo>(
     io: &mut I,
     rx_state_store: Option<crate::rx_state::RxStateStore>,
 ) -> Result<(), Box<dyn Error>> {
+    let startup_origin = Instant::now();
+    let startup_us = || startup_origin.elapsed().as_micros();
     if backend == RadioBackend::Xdma {
         config.rx_ddc_index = 6;
         config.ddc0_adc = 0;
@@ -217,6 +228,9 @@ fn run_inner_with_state_store<I: RuntimeIo>(
     let initial_receive = model.lock_unpoisoned().desired.clone();
     config.ddc0_frequency_hz = initial_receive.iq_center_hz;
     let (radio, mut acquisition) = io.open(&mut config, backend, &model)?;
+    let io_prepared_us = startup_us();
+    io.start_receive(&mut acquisition)?;
+    let acquisition_started_us = startup_us();
     let acquisition_identity = match &acquisition {
         Acquisition::Direct(rx) => Some(rx.identity().clone()),
         Acquisition::P2(_) => None,
@@ -252,6 +266,7 @@ fn run_inner_with_state_store<I: RuntimeIo>(
         .transpose()?;
     let mut publisher = Publisher::new()?;
     let _recorder = crate::rx_replay::Recorder::optional(publisher.history.clone())?;
+    let continuity_ready_us = startup_us();
     #[cfg(test)]
     io.continuity_ready(&publisher.history);
     let mut audio_controls = AudioControls::default();
@@ -275,6 +290,7 @@ fn run_inner_with_state_store<I: RuntimeIo>(
             Radio::P2(_) => None,
         },
     )?;
+    let rx_workers_ready_us = startup_us();
     let mut runtime = production_owner::spawn(
         radio.clone(),
         frontend.clone(),
@@ -285,6 +301,7 @@ fn run_inner_with_state_store<I: RuntimeIo>(
         config.high_priority_period,
     )
     .map_err(fault_error)?;
+    let native_owner_ready_us = startup_us();
     if let Some(input) = monitor_input {
         let _ = runtime.ingress.rf_monitor.set(input);
         frontend.set_rf_monitor_available();
@@ -330,6 +347,8 @@ fn run_inner_with_state_store<I: RuntimeIo>(
         runtime.request_stop();
     }
     io.started(&runtime, &frontend);
+    let mut first_iq_us = None;
+    let mut logged_startup = false;
     let mut last_state = Instant::now();
     let mut published_desired = None;
     let mut last_keepalive = Instant::now();
@@ -472,6 +491,7 @@ fn run_inner_with_state_store<I: RuntimeIo>(
                         Some(P2Event::DdcIq(frame))
                             if frame.ddc_index == snapshot.desired.rx_ddc_index =>
                         {
+                            first_iq_us.get_or_insert_with(startup_us);
                             received_frames = received_frames.saturating_add(1);
                             received_pairs =
                                 received_pairs.saturating_add((frame.iq_samples.len() / 2) as u64);
@@ -569,6 +589,7 @@ fn run_inner_with_state_store<I: RuntimeIo>(
                         pending_gap = Some(gap);
                     }
                     if outcome.samples_ready {
+                        first_iq_us.get_or_insert_with(startup_us);
                         received_frames = received_frames.saturating_add(1);
                         received_pairs = received_pairs.saturating_add((iq.len() / 2) as u64);
                         let source = outcome.source.expect("parsed XDMA IQ has a DMA observation");
@@ -700,6 +721,18 @@ fn run_inner_with_state_store<I: RuntimeIo>(
                     }
                     runtime.request_stop();
                     stopping = true;
+                }
+            }
+            if admitted && !logged_startup {
+                if let Some(first_iq_us) = first_iq_us {
+                    let ready_us = startup_us();
+                    eprintln!(
+                        "saturn-bridge: startup backend={label} io_prepared_us={io_prepared_us} \
+                         continuity_ready_us={continuity_ready_us} rx_workers_ready_us={rx_workers_ready_us} \
+                         native_owner_ready_us={native_owner_ready_us} acquisition_started_us={acquisition_started_us} \
+                         first_iq_us={first_iq_us} ready_snapshot_us={ready_us}"
+                    );
+                    logged_startup = true;
                 }
             }
             status_rx_frames = received_frames;

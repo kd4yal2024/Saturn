@@ -400,6 +400,13 @@ fn configure_fifo_monitor_threshold(device: &XdmaRegisterDevice) -> Result<u32, 
     Ok(readback & 0xffff)
 }
 
+#[derive(Clone, Copy, Debug)]
+struct HostPoolDrop {
+    at: Instant,
+    next_read_sequence: u64,
+    bytes: usize,
+}
+
 #[derive(Clone, Debug, Default)]
 pub(crate) struct RxCaptureStats {
     pub(crate) fifo_polls: u64,
@@ -425,6 +432,8 @@ pub(crate) struct RxCaptureStats {
     /// parser/DSP/publication stage falls behind.
     pub(crate) host_buffer_drops: u64,
     pub(crate) host_buffer_drop_bytes: u64,
+    first_host_drop: Option<HostPoolDrop>,
+    first_dma_completion: Option<Instant>,
     /// Sequence gaps observed by the parser after one or more buffer drops.
     pub(crate) host_discontinuities: u64,
     pub(crate) host_ring_depth_hwm: usize,
@@ -442,6 +451,16 @@ pub(crate) struct RxCaptureStats {
 }
 
 impl RxCaptureStats {
+    fn observe_host_drop(&mut self, bytes: usize, next_read_sequence: u64, at: Instant) {
+        self.host_buffer_drops += 1;
+        self.host_buffer_drop_bytes += bytes as u64;
+        self.first_host_drop.get_or_insert(HostPoolDrop {
+            at,
+            next_read_sequence,
+            bytes,
+        });
+    }
+
     fn observe_fifo(&mut self, snapshot: FifoSnapshot, policy: FifoStatusPolicy) {
         self.fifo_polls = self.fifo_polls.saturating_add(1);
         self.fifo_depth_hwm = self.fifo_depth_hwm.max(snapshot.depth_words);
@@ -849,6 +868,12 @@ fn run_operational_reader(
             thread::sleep(Duration::from_micros(50));
             continue;
         };
+        if dropped_bytes != 0 {
+            stats
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .observe_host_drop(dropped_bytes, sequence, Instant::now());
+        }
         let target = buffer.as_mut_slice(read_bytes);
         let read_started = Instant::now();
         #[cfg(feature = "managed-puresignal")]
@@ -882,6 +907,7 @@ fn run_operational_reader(
         let mut reader_stats = stats
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
+        reader_stats.first_dma_completion.get_or_insert(completed_at);
         reader_stats.dma_reads += 1;
         reader_stats.dma_bytes += read as u64;
         reader_stats
@@ -894,10 +920,6 @@ fn run_operational_reader(
         }
         last_completion = Some(completed_at);
         reader_stats.host_ring_depth_hwm = reader_stats.host_ring_depth_hwm.max(ring_depth);
-        if dropped_bytes != 0 {
-            reader_stats.host_buffer_drops += 1;
-            reader_stats.host_buffer_drop_bytes += dropped_bytes as u64;
-        }
     }
     Ok(())
 }
@@ -1267,6 +1289,10 @@ fn sample_adc_v30_telemetry(
 /// the session's entire lifetime. This type exposes no H2C device and cannot
 /// key RF.
 pub(crate) struct OperationalRxSession {
+    prepared_at: Instant,
+    stream_enabled_at: Option<Instant>,
+    first_dequeue_at: Option<Instant>,
+    prepared_reader: Option<(XdmaRegisterDevice, File)>,
     registers: Arc<Mutex<XdmaRegisterDevice>>,
     parser: DdcStreamParser,
     pool: Arc<OperationalRxBufferPool>,
@@ -1317,6 +1343,18 @@ impl OperationalRxSession {
         rx_antenna: u8,
         rx_attenuation_db: u8,
     ) -> Result<Self, XdmaError> {
+        let mut session = Self::prepare(frequency_hz, rx_antenna, rx_attenuation_db)?;
+        session.start()?;
+        Ok(session)
+    }
+
+    /// Open and prepare the sole session without enabling DDC streaming.
+    pub(crate) fn prepare(
+        frequency_hz: u32,
+        rx_antenna: u8,
+        rx_attenuation_db: u8,
+    ) -> Result<Self, XdmaError> {
+        let prepared_at = Instant::now();
         ensure_p2app_inactive()?;
         validate_frequency(frequency_hz)?;
         let rx_poll_interval = parse_rx_fifo_wait(env::var_os(RX_FIFO_WAIT_ENV).as_deref())?;
@@ -1366,7 +1404,11 @@ impl OperationalRxSession {
         }));
         let reader_stop = Arc::new(AtomicBool::new(false));
         let reader_wake = Arc::new(Wake::default());
-        let mut session = Self {
+        Ok(Self {
+            prepared_at,
+            stream_enabled_at: None,
+            first_dequeue_at: None,
+            prepared_reader: Some((reader_registers, dma)),
             registers,
             parser: DdcStreamParser::new(direct_ddc_rate_word()),
             pool,
@@ -1388,39 +1430,52 @@ impl OperationalRxSession {
             frequency_hz,
             rx_antenna: rx_antenna.clamp(1, 3),
             rx_attenuation_db: rx_attenuation_db.min(31),
-            stopped: false,
+            stopped: true,
             #[cfg(feature = "managed-puresignal")]
             reader_gate: Arc::new(managed_feedback::ReaderGate::with_wake(reader_wake)),
             #[cfg(feature = "managed-puresignal")]
             managed_feedback: None,
-        };
-        if let Err(error) = session.configure(frequency_hz) {
-            let _ = session.stop();
+        })
+    }
+
+    /// Keep the existing register, FIFO-reset and sole-reader sequence.
+    pub(crate) fn start(&mut self) -> Result<(), XdmaError> {
+        let (registers, dma) = self.prepared_reader.take().ok_or_else(|| {
+            XdmaError::Incompatible("Direct RX session already started or closed".into())
+        })?;
+        self.stopped = false;
+        if let Err(error) = self.configure(self.frequency_hz) {
+            let _ = self.stop();
             return Err(error);
         }
+        let min_read_bytes = self
+            .reader_stats
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .dma_min_read_bytes;
         match spawn_operational_reader(
-            reader_registers,
+            registers,
             dma,
-            session.fifo_policy,
+            self.fifo_policy,
             min_read_bytes,
-            session.pool.clone(),
-            session.reader_stats.clone(),
-            session.reader_stop.clone(),
-            session.reader_wake.clone(),
-            session.rx_poll_interval,
+            self.pool.clone(),
+            self.reader_stats.clone(),
+            self.reader_stop.clone(),
+            self.reader_wake.clone(),
+            self.rx_poll_interval,
             #[cfg(feature = "managed-puresignal")]
-            session.reader_gate.clone(),
+            self.reader_gate.clone(),
         ) {
             Ok((reader, result)) => {
-                session.reader = Some(reader);
-                session.reader_result = Some(result);
+                self.reader = Some(reader);
+                self.reader_result = Some(result);
+                Ok(())
             }
             Err(error) => {
-                let _ = session.stop();
-                return Err(error);
+                let _ = self.stop();
+                Err(error)
             }
         }
-        Ok(session)
     }
 
     pub(crate) fn identity(&self) -> &SaturnIdentity {
@@ -1486,12 +1541,27 @@ impl OperationalRxSession {
             host_ring_depth_hwm,
             host_pool_starvations
         );
+        let relative = |at: Option<Instant>| {
+            at.map(|at| at.saturating_duration_since(self.prepared_at).as_micros().to_string())
+                .unwrap_or_else(|| "null".into())
+        };
+        let first_drop = stats.first_host_drop.map_or_else(
+            || "null".into(),
+            |drop| {
+                format!(
+                    "{{\"at_us\":{},\"next_dma_sequence\":{},\"bytes\":{}}}",
+                    relative(Some(drop.at)), drop.next_read_sequence, drop.bytes
+                )
+            },
+        );
         format!(concat!("{{\"schema\":\"xdma-acquisition-study-v1\",",
             "\"scope\":\"cumulative RX session; layout changes may be included\",",
             "\"fifo_poll_us\":{},\"dma_min_read_bytes\":{},\"dma_max_read_bytes\":{},",
             "\"reader_wait_mode\":\"notified-timer\",\"rx_fifo_poll_cap_us\":{},\"feedback_fifo_poll_us\":{},\"paused_wait_cap_us\":{},",
             "\"fifo_flag_coverage\":\"host latch observations; V30/V31 overflow input tied low; not FPGA loss coverage\",",
             "\"fifo_monitor_threshold_words\":{},\"counters\":{{{}}},",
+            "\"startup_timing\":{{\"origin\":\"direct-session-prepare\",\"stream_enabled_us\":{},",
+            "\"first_dma_completion_us\":{},\"first_dequeue_us\":{},\"first_host_drop\":{}}},",
             "\"latencies\":{{\"dma_read\":{},\"dma_completion_gap\":{},\"host_queue_age\":{},\"parser\":{}}},",
             "\"fifo_snapshot\":{{\"status\":\"{}\",\"valid\":{},\"generation\":{},",
             "\"scope\":\"last owner snapshot; acquisition age unknown; min/max/events are FPGA boot lifetime\",",
@@ -1499,6 +1569,8 @@ impl OperationalRxSession {
             effective_interval.as_micros(), stats.dma_min_read_bytes, DMA_MAX_READ_BYTES,
             self.rx_poll_interval.as_micros(), FIFO_POLL_INTERVAL.as_micros(), PAUSED_READER_WAIT.as_micros(),
             self.fifo_monitor_threshold_words, counters.join(","),
+            relative(self.stream_enabled_at), relative(stats.first_dma_completion),
+            relative(self.first_dequeue_at), first_drop,
             stats.dma_read_latency.cumulative_json(), stats.dma_completion_gap.cumulative_json(),
             stats.host_queue_age.cumulative_json(), stats.parser_latency.cumulative_json(),
             fifo.status.label(), fifo.snapshot_valid, fifo.snapshot_generation,
@@ -1671,6 +1743,7 @@ impl OperationalRxSession {
                 source: None,
             });
         };
+        self.first_dequeue_at.get_or_insert_with(Instant::now);
         self.parser
             .stats
             .host_queue_age
@@ -1877,6 +1950,7 @@ impl OperationalRxSession {
                 "could not route ADC1 and enable operational direct DDC stream",
             )?;
         let enabled_at = Instant::now();
+        self.stream_enabled_at = Some(enabled_at);
         thread::sleep(Duration::from_millis(1));
         // The disabled DDC mux does not drain its small per-DDC FIFOs, so a
         // pre-enable read would immediately re-latch all ten almost-full bits.

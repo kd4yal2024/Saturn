@@ -327,18 +327,30 @@ pub(crate) mod tests {
     /// Same operational consumer/register transaction, manually instrumented
     /// read-completion boundary. No environment, /dev access or RT thread.
     pub(crate) fn session(path: &Path) -> OperationalRxSession {
+        session_with_pool(path, 3)
+    }
+
+    pub(crate) fn startup_session(path: &Path) -> OperationalRxSession {
+        session_with_pool(path, OPERATIONAL_RX_BUFFER_COUNT)
+    }
+
+    fn session_with_pool(path: &Path, buffer_count: usize) -> OperationalRxSession {
         assert!(path.is_file());
         assert!(!path.starts_with("/dev"));
         let device = XdmaRegisterDevice::open_peripheral(path).unwrap();
         let identity = device.identity().clone();
         let reader_wake = Arc::new(Wake::default());
         OperationalRxSession {
+            prepared_at: Instant::now(),
+            stream_enabled_at: None,
+            first_dequeue_at: None,
+            prepared_reader: None,
             fifo_policy: FifoStatusPolicy::for_identity(&identity),
             rx_counter_v31: rx_counter_v31::Owner::for_build_id(identity.user_version),
             identity,
             registers: Arc::new(Mutex::new(device)),
             parser: DdcStreamParser::new(direct_ddc_rate_word()),
-            pool: Arc::new(OperationalRxBufferPool::new(3, false).unwrap()),
+            pool: Arc::new(OperationalRxBufferPool::new(buffer_count, false).unwrap()),
             reader_stats: Arc::new(Mutex::new(RxCaptureStats::default())),
             reader_stop: Arc::new(AtomicBool::new(false)),
             reader_wake: reader_wake.clone(),
@@ -359,6 +371,33 @@ pub(crate) mod tests {
             managed_feedback: None,
         }
     }
+    pub(crate) fn startup_completion(
+        session: &OperationalRxSession,
+        bytes: &[u8],
+        sequence: u64,
+        completed_at: Instant,
+    ) {
+        let (mut buffer, dropped) = session.pool.acquire_for_reader().unwrap();
+        buffer.as_mut_slice(bytes.len()).copy_from_slice(bytes);
+        let depth = session.pool.publish(FilledRxBuffer {
+            buffer,
+            len: bytes.len(),
+            sequence,
+            feedback_scope: None,
+            observed_at: completed_at,
+            completed_at,
+            host_loss_before: dropped != 0,
+        });
+        let mut stats = session.reader_stats.lock().unwrap();
+        stats.first_dma_completion.get_or_insert(completed_at);
+        if dropped != 0 {
+            stats.observe_host_drop(dropped, sequence, completed_at);
+        }
+        stats.dma_reads += 1;
+        stats.dma_bytes += bytes.len() as u64;
+        stats.host_ring_depth_hwm = stats.host_ring_depth_hwm.max(depth);
+    }
+
     pub(crate) fn request_pause_and_wait(session: &OperationalRxSession, serial: u64) -> bool {
         let until = Instant::now() + Duration::from_millis(600);
         while !session.reader_gate.pause(serial) {

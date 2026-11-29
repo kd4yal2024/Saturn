@@ -2189,6 +2189,124 @@ fn actual_run_inner_sustained_auto_both_backends() {
         std::env::remove_var("SATURN_PS_CORRECTION_MONITOR");
     }
 }
+// The real startup/WDSP/owner loop runs with a 256-buffer pool. The fixture
+// models 4 KiB completions against the hardware stream-start clock, including
+// debt accumulated while the Bridge initializes. There is no DMA or RF access.
+#[derive(Default)]
+struct StartupIo {
+    files: Option<DirectFixture>,
+    origin: Option<Instant>,
+    first_poll_us: Option<u128>,
+    next_read: u64,
+    finished: bool,
+}
+
+impl RuntimeIo for StartupIo {
+    fn open(
+        &mut self,
+        _: &mut BridgeConfig,
+        backend: RadioBackend,
+        model: &Arc<Mutex<RadioModel>>,
+    ) -> Result<(Radio, Acquisition), Box<dyn Error>> {
+        assert_eq!(backend, RadioBackend::Xdma);
+        let mut model = model.lock_unpoisoned();
+        if std::env::var("SATURN_FIXTURE_STARTUP_NNR").as_deref() == Ok("premium") {
+            model.desired.rx_noise_reduction_mode = crate::radio_model::NoiseReductionMode::NnrPremium;
+        }
+        let files = DirectFixture::new();
+        files.write(0x100c, 0x100000);
+        files.write(0x1010, 1 << 30);
+        files.fifo_ready();
+        let rx = direct_rx::startup_session(&files.register_path());
+        let radio = Radio::Direct(files.radio.clone());
+        self.files = Some(files);
+        Ok((radio, Acquisition::Direct(rx)))
+    }
+
+    fn start_receive(&mut self, acquisition: &mut Acquisition) -> Result<(), Box<dyn Error>> {
+        assert!(matches!(acquisition, Acquisition::Direct(_)));
+        assert!(self.origin.replace(Instant::now()).is_none());
+        Ok(())
+    }
+
+    fn continuity_ready(&mut self, _: &Arc<crate::rx_continuity::History>) {
+        // Model a slow initialization step at the original startup boundary.
+        thread::sleep(Duration::from_millis(400));
+    }
+
+    fn stop_requested(&self) -> bool {
+        self.finished
+    }
+
+    fn before_receive(&mut self, acquisition: &mut Acquisition) -> Result<bool, Box<dyn Error>> {
+        let Acquisition::Direct(rx) = acquisition else { unreachable!() };
+        let origin = self.origin.expect("receive loop entered before stream start");
+        let elapsed = origin.elapsed();
+        self.first_poll_us.get_or_insert(elapsed.as_micros());
+        let due = (elapsed.as_nanos() * 3_456_000 / 4_096_000_000_000) as u64;
+        // Position the synthetic DMA chunks in one continuous 72-byte frame
+        // stream. 4 KiB reads cut through those frames just as they do on G2.
+        let mut frame = [0u8; 72];
+        frame[..4].copy_from_slice(&0x100000u32.to_le_bytes());
+        frame[7] = 0x80;
+        let mut completion = [0; 4096];
+        while self.next_read < due {
+            let offset = (self.next_read * 4096 % 72) as usize;
+            for (i, byte) in completion.iter_mut().enumerate() {
+                *byte = frame[(offset + i) % 72];
+            }
+            let completion_ns = ((self.next_read + 1) * 4_096_000_000_000).div_ceil(3_456_000);
+            direct_rx::startup_completion(
+                rx, &completion, self.next_read, origin + Duration::from_nanos(completion_ns),
+            );
+            self.next_read += 1;
+        }
+        if !self.finished && elapsed >= Duration::from_millis(1100) {
+            let stats = rx.stats();
+            assert!(stats.samples > 10_000);
+            println!(
+                "startup_fixture first_poll_us={} host_drops={} host_drop_bytes={} pool_hwm={} parsed_pairs={}",
+                self.first_poll_us.unwrap(),
+                stats.host_buffer_drops, stats.host_buffer_drop_bytes,
+                stats.host_ring_depth_hwm, stats.samples,
+            );
+            println!("startup_fixture_acquisition {}", rx.acquisition_study_json());
+            self.finished = true;
+        }
+        Ok(true)
+    }
+}
+
+#[test]
+#[ignore = "controlled cold startup timing with native WDSP and ordinary files"]
+fn direct_startup_pool_with_delayed_initialization() {
+    unsafe extern "C" {
+        fn fftw_set_timelimit(seconds: f64);
+    }
+    unsafe { fftw_set_timelimit(0.01) };
+    let config = BridgeConfig {
+        tci_bind_addr: "127.0.0.1:0".parse().unwrap(),
+        ddc0_frequency_hz: 7_200_000,
+        remote_tx_rf_enabled: false,
+        satp_enabled: false,
+        ..BridgeConfig::default()
+    };
+    let directory = std::env::temp_dir().join(format!("saturn-startup-{}", std::process::id()));
+    std::fs::create_dir(&directory).unwrap();
+    let mut io = StartupIo::default();
+    let ready = directory.join("ready.json");
+    let perf = directory.join("perf.json");
+    let result = run_inner_with_state_store(config, RadioBackend::Xdma, options(), &ready, &perf, &mut io, None);
+    for file in [ready, perf] {
+        if file.exists() {
+            std::fs::remove_file(file).unwrap();
+        }
+    }
+    std::fs::remove_dir(directory).unwrap();
+    result.unwrap();
+    assert!(io.finished);
+}
+
 fn fill_continuity_fixture(samples: &mut [u8], stride: usize) {
     for sample in samples.chunks_exact_mut(stride) {
         sample[..6].copy_from_slice(&[0x12, 0x34, 0x56, 0xef, 0xab, 0xcd]);
