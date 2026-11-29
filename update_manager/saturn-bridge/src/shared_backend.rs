@@ -532,15 +532,16 @@ fn run_inner_with_state_store<I: RuntimeIo>(
                                     if receiving && !new_epoch
                                         && applied_after.is_none_or(|boundary| observed > boundary)
                                     {
-                                        publisher.push(Input {
+                                        if publisher.push(Input {
                                             stream: Stream { generation: acquisition_generation, epoch, ..stream },
                                             source: Source::P2 { first: frame.sequence, last: frame.sequence },
                                             observed,
                                             clock: if kernel { ClockStage::P2KernelIngress } else { ClockStage::P2SocketReceive },
                                             boundary: std::mem::take(&mut pending_boundary),
                                             gap: pending_gap.take(),
-                                        }, &frame.iq_samples);
-                                        workers.wake();
+                                        }, &frame.iq_samples) {
+                                            workers.wake();
+                                        }
                                     } else {
                                         record_excluded(&publisher, frame.iq_samples.len() / 2, receiving);
                                     }
@@ -611,15 +612,16 @@ fn run_inner_with_state_store<I: RuntimeIo>(
                         if receiving && !new_epoch
                             && applied_after.is_none_or(|boundary| source.read_started > boundary)
                         {
-                            publisher.push(Input {
+                            if publisher.push(Input {
                                 stream,
                                 source: Source::Dma { first_read: source.first_sequence, last_read: source.sequence },
                                 observed: source.completed_at,
                                 clock: ClockStage::DmaReadComplete,
                                 boundary: std::mem::take(&mut pending_boundary),
                                 gap: pending_gap.take(),
-                            }, &iq);
-                            workers.wake();
+                            }, &iq) {
+                                workers.wake();
+                            }
                         } else {
                             record_excluded(&publisher, iq.len() / 2, receiving);
                         }

@@ -296,9 +296,10 @@ impl Publisher {
     /// `iq` is complete CPU-readable parser output, never a borrowed DMA slot.
     /// Blocks combine adjacent inputs in the same epoch and preserve the range
     /// of native sequences and the first contributing host observation.
-    pub(crate) fn push(&mut self, mut input: Input, iq: &[f32]) {
+    pub(crate) fn push(&mut self, mut input: Input, iq: &[f32]) -> bool {
         assert!(iq.len().is_multiple_of(2));
         let started = Instant::now();
+        let mut advanced = false;
         if let Some(pending) = self.pending {
             if input.stream != pending.input.stream
                 || input.boundary
@@ -306,6 +307,7 @@ impl Publisher {
                 || input.clock != pending.input.clock
             {
                 self.flush();
+                advanced = true;
             }
         }
         let mut remaining = iq;
@@ -335,12 +337,14 @@ impl Publisher {
             input.gap = None;
             if frame.pairs == BLOCK_PAIRS {
                 self.flush();
+                advanced = true;
             }
         }
         self.history
             .counters
             .write_max_ns
             .fetch_max(started.elapsed().as_nanos() as u64, Ordering::Relaxed);
+        advanced
     }
 
     pub(crate) fn flush_if_due(&mut self) -> bool {
