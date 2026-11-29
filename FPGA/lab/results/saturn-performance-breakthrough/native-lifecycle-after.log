@@ -1,0 +1,71 @@
+
+running 1 test
+test shared_backend::runtime_tests::actual_run_inner_live_receive_meter_both_backends ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 847 filtered out; finished in 1.83s
+
+
+running 1 test
+test shared_backend::runtime_tests::actual_run_inner_rear_ptt_release_rearm_both_backends ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 847 filtered out; finished in 2.94s
+
+
+running 1 test
+test shared_backend::runtime_tests::actual_run_inner_ps_off_mic_and_rear_ptt_both_backends ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 847 filtered out; finished in 5.51s
+
+
+running 1 test
+test shared_backend::runtime_tests::actual_run_inner_receive_release_rearm_active_shutdown_both_backends ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 847 filtered out; finished in 2.72s
+
+
+running 1 test
+test shared_backend::runtime_tests::actual_run_inner_band_recall_80m_40m_roundtrip_both_backends ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 847 filtered out; finished in 1.39s
+
+
+running 1 test
+test shared_backend::runtime_tests::actual_run_inner_wan_spectrum_receive_both_backends ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 847 filtered out; finished in 8.89s
+
+
+running 1 test
+test shared_backend::runtime_tests::shared_rx_headphones_receive_processed_audio_without_browser_subscription_and_mute_for_tx ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 847 filtered out; finished in 1.93s
+
+
+running 1 test
+test shared_backend::runtime_tests::actual_run_inner_acquisition_error_restores_and_joins_both_backends ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 847 filtered out; finished in 8.26s
+
+
+running 1 test
+test shared_backend::runtime_tests::actual_run_inner_preserves_receive_settings_both_backends ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 847 filtered out; finished in 3.07s
+
+
+running 1 test
+test shared_backend::runtime_tests::actual_run_inner_operator_two_tone_policy_both_backends ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 847 filtered out; finished in 5.47s
+
+
+running 1 test
+test shared_backend::runtime_tests::actual_run_inner_auto_release_rearm_both_backends ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 847 filtered out; finished in 4.62s
+
+
+running 1 test
+test wdsp::tests::nnr_models_follow_quality_and_voice_cw_mode ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 847 filtered out; finished in 0.36s

@@ -1,0 +1,17 @@
+xdma.ko: OK
+saturn-bridge: OK
+saturn-radio-owner-guard.py: OK
+saturn-radio-backend-switch-root.sh: OK
+saturn-bridge.service.conf: OK
+owner-profile.UNAPPROVED.json: OK
+README.md: OK
+nov26-driver-trial.log: OK
+xdma-stock.ko.xz: OK
+saturn-radio-backend-switch-root.sh: OK
+selection.json: OK
+boot-id-before: OK
+radio-units.txt: OK
+MainPID=3518
+Result=success
+ActiveState=active
+{"schema_version": 2, "selected": "xdma", "requested": "xdma", "persisted_status": "reserved", "operational_status": "reserved", "runtime": "xdma", "transaction_status": "guarded-trial", "owner_lease": {"boot_id": "9741636c-1f1e-4f4a-833b-89fbbf80fb0a", "invocation": "93eac20e73f94682ad008ccb1106caad", "owner": "xdma", "schema_version": 2, "started_at_ms": 1795959191286, "state": "ACTIVE"}, "services": {"p2app": "inactive", "saturn_bridge": "active"}}

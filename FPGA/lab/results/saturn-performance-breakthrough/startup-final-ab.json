@@ -1,0 +1,850 @@
+{
+  "scope": "synthetic completions, real managed Bridge/WDSP startup, fresh process per arm",
+  "binaries": {
+    "before": "162203f5f00f56e6942da5431ed4947467373f787a80642989c5da61629807b6",
+    "after": "179458d50781ab4f1e1effc977bdab6a0f20af118e1d91410142780e27a7389f"
+  },
+  "trials_per_arm": 20,
+  "cases": [
+    {
+      "arm": "before",
+      "profile": "default",
+      "pair": 0,
+      "first_poll_us": 819589,
+      "host_drops": 450,
+      "host_drop_bytes": 1843200,
+      "pool_hwm": 256,
+      "parsed_pairs": 217080,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 5452,
+        "first_dequeue_us": 843083,
+        "first_host_drop": {
+          "at_us": 308860,
+          "next_dma_sequence": 256,
+          "bytes": 4096
+        }
+      },
+      "elapsed_s": 1.2671
+    },
+    {
+      "arm": "after",
+      "profile": "default",
+      "pair": 0,
+      "first_poll_us": 12,
+      "host_drops": 0,
+      "host_drop_bytes": 0,
+      "pool_hwm": 2,
+      "parsed_pairs": 421888,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 810587,
+        "first_dequeue_us": 811607,
+        "first_host_drop": null
+      },
+      "notification_batches": 347,
+      "accepted_pairs": 355896,
+      "elapsed_s": 2.0617
+    },
+    {
+      "arm": "before",
+      "profile": "premium",
+      "pair": 1,
+      "first_poll_us": 825374,
+      "host_drops": 459,
+      "host_drop_bytes": 1880064,
+      "pool_hwm": 256,
+      "parsed_pairs": 213432,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 4510,
+        "first_dequeue_us": 852010,
+        "first_host_drop": {
+          "at_us": 307917,
+          "next_dma_sequence": 256,
+          "bytes": 4096
+        }
+      },
+      "elapsed_s": 1.2592
+    },
+    {
+      "arm": "after",
+      "profile": "premium",
+      "pair": 1,
+      "first_poll_us": 13,
+      "host_drops": 0,
+      "host_drop_bytes": 0,
+      "pool_hwm": 2,
+      "parsed_pairs": 421888,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 822077,
+        "first_dequeue_us": 823127,
+        "first_host_drop": null
+      },
+      "notification_batches": 347,
+      "accepted_pairs": 355440,
+      "elapsed_s": 2.0837
+    },
+    {
+      "arm": "after",
+      "profile": "default",
+      "pair": 2,
+      "first_poll_us": 13,
+      "host_drops": 0,
+      "host_drop_bytes": 0,
+      "pool_hwm": 2,
+      "parsed_pairs": 421888,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 820575,
+        "first_dequeue_us": 821666,
+        "first_host_drop": null
+      },
+      "notification_batches": 347,
+      "accepted_pairs": 355440,
+      "elapsed_s": 2.0821
+    },
+    {
+      "arm": "before",
+      "profile": "default",
+      "pair": 2,
+      "first_poll_us": 806139,
+      "host_drops": 439,
+      "host_drop_bytes": 1798144,
+      "pool_hwm": 256,
+      "parsed_pairs": 222080,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 4744,
+        "first_dequeue_us": 828513,
+        "first_host_drop": {
+          "at_us": 308152,
+          "next_dma_sequence": 256,
+          "bytes": 4096
+        }
+      },
+      "elapsed_s": 1.2586
+    },
+    {
+      "arm": "after",
+      "profile": "premium",
+      "pair": 3,
+      "first_poll_us": 13,
+      "host_drops": 0,
+      "host_drop_bytes": 0,
+      "pool_hwm": 1,
+      "parsed_pairs": 421888,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 805955,
+        "first_dequeue_us": 807047,
+        "first_host_drop": null
+      },
+      "notification_batches": 348,
+      "accepted_pairs": 357264,
+      "elapsed_s": 2.0603
+    },
+    {
+      "arm": "before",
+      "profile": "premium",
+      "pair": 3,
+      "first_poll_us": 807008,
+      "host_drops": 440,
+      "host_drop_bytes": 1802240,
+      "pool_hwm": 256,
+      "parsed_pairs": 221632,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 3970,
+        "first_dequeue_us": 829289,
+        "first_host_drop": {
+          "at_us": 307378,
+          "next_dma_sequence": 256,
+          "bytes": 4096
+        }
+      },
+      "elapsed_s": 1.2581
+    },
+    {
+      "arm": "before",
+      "profile": "default",
+      "pair": 4,
+      "first_poll_us": 805745,
+      "host_drops": 440,
+      "host_drop_bytes": 1802240,
+      "pool_hwm": 256,
+      "parsed_pairs": 221632,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 4003,
+        "first_dequeue_us": 828850,
+        "first_host_drop": {
+          "at_us": 307411,
+          "next_dma_sequence": 256,
+          "bytes": 4096
+        }
+      },
+      "elapsed_s": 1.2569
+    },
+    {
+      "arm": "after",
+      "profile": "default",
+      "pair": 4,
+      "first_poll_us": 12,
+      "host_drops": 0,
+      "host_drop_bytes": 0,
+      "pool_hwm": 1,
+      "parsed_pairs": 421888,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 807219,
+        "first_dequeue_us": 808266,
+        "first_host_drop": null
+      },
+      "notification_batches": 348,
+      "accepted_pairs": 356352,
+      "elapsed_s": 2.0607
+    },
+    {
+      "arm": "before",
+      "profile": "premium",
+      "pair": 5,
+      "first_poll_us": 807089,
+      "host_drops": 441,
+      "host_drop_bytes": 1806336,
+      "pool_hwm": 256,
+      "parsed_pairs": 221176,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 4279,
+        "first_dequeue_us": 830544,
+        "first_host_drop": {
+          "at_us": 307686,
+          "next_dma_sequence": 256,
+          "bytes": 4096
+        }
+      },
+      "elapsed_s": 1.2578
+    },
+    {
+      "arm": "after",
+      "profile": "premium",
+      "pair": 5,
+      "first_poll_us": 12,
+      "host_drops": 0,
+      "host_drop_bytes": 0,
+      "pool_hwm": 1,
+      "parsed_pairs": 421888,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 811322,
+        "first_dequeue_us": 812350,
+        "first_host_drop": null
+      },
+      "notification_batches": 348,
+      "accepted_pairs": 357264,
+      "elapsed_s": 2.0614
+    },
+    {
+      "arm": "after",
+      "profile": "default",
+      "pair": 6,
+      "first_poll_us": 11,
+      "host_drops": 0,
+      "host_drop_bytes": 0,
+      "pool_hwm": 1,
+      "parsed_pairs": 422336,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 810481,
+        "first_dequeue_us": 811575,
+        "first_host_drop": null
+      },
+      "notification_batches": 348,
+      "accepted_pairs": 356808,
+      "elapsed_s": 2.0611
+    },
+    {
+      "arm": "before",
+      "profile": "default",
+      "pair": 6,
+      "first_poll_us": 804181,
+      "host_drops": 438,
+      "host_drop_bytes": 1794048,
+      "pool_hwm": 256,
+      "parsed_pairs": 222536,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 4072,
+        "first_dequeue_us": 827613,
+        "first_host_drop": {
+          "at_us": 307479,
+          "next_dma_sequence": 256,
+          "bytes": 4096
+        }
+      },
+      "elapsed_s": 1.2574
+    },
+    {
+      "arm": "after",
+      "profile": "premium",
+      "pair": 7,
+      "first_poll_us": 12,
+      "host_drops": 0,
+      "host_drop_bytes": 0,
+      "pool_hwm": 2,
+      "parsed_pairs": 421888,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 817221,
+        "first_dequeue_us": 818327,
+        "first_host_drop": null
+      },
+      "notification_batches": 347,
+      "accepted_pairs": 355440,
+      "elapsed_s": 2.0611
+    },
+    {
+      "arm": "before",
+      "profile": "premium",
+      "pair": 7,
+      "first_poll_us": 804746,
+      "host_drops": 438,
+      "host_drop_bytes": 1794048,
+      "pool_hwm": 256,
+      "parsed_pairs": 222536,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 4004,
+        "first_dequeue_us": 826708,
+        "first_host_drop": {
+          "at_us": 307411,
+          "next_dma_sequence": 256,
+          "bytes": 4096
+        }
+      },
+      "elapsed_s": 1.2571
+    },
+    {
+      "arm": "before",
+      "profile": "default",
+      "pair": 8,
+      "first_poll_us": 803852,
+      "host_drops": 437,
+      "host_drop_bytes": 1789952,
+      "pool_hwm": 256,
+      "parsed_pairs": 223440,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 3837,
+        "first_dequeue_us": 825665,
+        "first_host_drop": {
+          "at_us": 307244,
+          "next_dma_sequence": 256,
+          "bytes": 4096
+        }
+      },
+      "elapsed_s": 1.257
+    },
+    {
+      "arm": "after",
+      "profile": "default",
+      "pair": 8,
+      "first_poll_us": 11,
+      "host_drops": 0,
+      "host_drop_bytes": 0,
+      "pool_hwm": 1,
+      "parsed_pairs": 421888,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 806759,
+        "first_dequeue_us": 807784,
+        "first_host_drop": null
+      },
+      "notification_batches": 348,
+      "accepted_pairs": 357264,
+      "elapsed_s": 2.0615
+    },
+    {
+      "arm": "before",
+      "profile": "premium",
+      "pair": 9,
+      "first_poll_us": 802592,
+      "host_drops": 436,
+      "host_drop_bytes": 1785856,
+      "pool_hwm": 256,
+      "parsed_pairs": 223448,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 4082,
+        "first_dequeue_us": 824977,
+        "first_host_drop": {
+          "at_us": 307489,
+          "next_dma_sequence": 256,
+          "bytes": 4096
+        }
+      },
+      "elapsed_s": 1.2573
+    },
+    {
+      "arm": "after",
+      "profile": "premium",
+      "pair": 9,
+      "first_poll_us": 13,
+      "host_drops": 0,
+      "host_drop_bytes": 0,
+      "pool_hwm": 1,
+      "parsed_pairs": 421888,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 807444,
+        "first_dequeue_us": 808530,
+        "first_host_drop": null
+      },
+      "notification_batches": 348,
+      "accepted_pairs": 356808,
+      "elapsed_s": 2.0613
+    },
+    {
+      "arm": "after",
+      "profile": "default",
+      "pair": 10,
+      "first_poll_us": 12,
+      "host_drops": 0,
+      "host_drop_bytes": 0,
+      "pool_hwm": 1,
+      "parsed_pairs": 421888,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 805872,
+        "first_dequeue_us": 806916,
+        "first_host_drop": null
+      },
+      "notification_batches": 348,
+      "accepted_pairs": 356808,
+      "elapsed_s": 2.0606
+    },
+    {
+      "arm": "before",
+      "profile": "default",
+      "pair": 10,
+      "first_poll_us": 800141,
+      "host_drops": 434,
+      "host_drop_bytes": 1777664,
+      "pool_hwm": 256,
+      "parsed_pairs": 224808,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 4032,
+        "first_dequeue_us": 822056,
+        "first_host_drop": {
+          "at_us": 307440,
+          "next_dma_sequence": 256,
+          "bytes": 4096
+        }
+      },
+      "elapsed_s": 1.257
+    },
+    {
+      "arm": "after",
+      "profile": "premium",
+      "pair": 11,
+      "first_poll_us": 13,
+      "host_drops": 0,
+      "host_drop_bytes": 0,
+      "pool_hwm": 1,
+      "parsed_pairs": 421888,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 808563,
+        "first_dequeue_us": 809584,
+        "first_host_drop": null
+      },
+      "notification_batches": 347,
+      "accepted_pairs": 355896,
+      "elapsed_s": 2.0614
+    },
+    {
+      "arm": "before",
+      "profile": "premium",
+      "pair": 11,
+      "first_poll_us": 804077,
+      "host_drops": 437,
+      "host_drop_bytes": 1789952,
+      "pool_hwm": 256,
+      "parsed_pairs": 222992,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 3750,
+        "first_dequeue_us": 825721,
+        "first_host_drop": {
+          "at_us": 307158,
+          "next_dma_sequence": 256,
+          "bytes": 4096
+        }
+      },
+      "elapsed_s": 1.2572
+    },
+    {
+      "arm": "before",
+      "profile": "default",
+      "pair": 12,
+      "first_poll_us": 803968,
+      "host_drops": 437,
+      "host_drop_bytes": 1789952,
+      "pool_hwm": 256,
+      "parsed_pairs": 222992,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 3707,
+        "first_dequeue_us": 825296,
+        "first_host_drop": {
+          "at_us": 307114,
+          "next_dma_sequence": 256,
+          "bytes": 4096
+        }
+      },
+      "elapsed_s": 1.2565
+    },
+    {
+      "arm": "after",
+      "profile": "default",
+      "pair": 12,
+      "first_poll_us": 11,
+      "host_drops": 0,
+      "host_drop_bytes": 0,
+      "pool_hwm": 2,
+      "parsed_pairs": 421888,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 803832,
+        "first_dequeue_us": 804867,
+        "first_host_drop": null
+      },
+      "notification_batches": 348,
+      "accepted_pairs": 356808,
+      "elapsed_s": 2.0612
+    },
+    {
+      "arm": "before",
+      "profile": "premium",
+      "pair": 13,
+      "first_poll_us": 802916,
+      "host_drops": 436,
+      "host_drop_bytes": 1785856,
+      "pool_hwm": 256,
+      "parsed_pairs": 223448,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 4452,
+        "first_dequeue_us": 825467,
+        "first_host_drop": {
+          "at_us": 307860,
+          "next_dma_sequence": 256,
+          "bytes": 4096
+        }
+      },
+      "elapsed_s": 1.2384
+    },
+    {
+      "arm": "after",
+      "profile": "premium",
+      "pair": 13,
+      "first_poll_us": 11,
+      "host_drops": 0,
+      "host_drop_bytes": 0,
+      "pool_hwm": 2,
+      "parsed_pairs": 421888,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 813225,
+        "first_dequeue_us": 814294,
+        "first_host_drop": null
+      },
+      "notification_batches": 347,
+      "accepted_pairs": 355896,
+      "elapsed_s": 2.0607
+    },
+    {
+      "arm": "after",
+      "profile": "default",
+      "pair": 14,
+      "first_poll_us": 12,
+      "host_drops": 0,
+      "host_drop_bytes": 0,
+      "pool_hwm": 1,
+      "parsed_pairs": 421888,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 806956,
+        "first_dequeue_us": 808040,
+        "first_host_drop": null
+      },
+      "notification_batches": 348,
+      "accepted_pairs": 356352,
+      "elapsed_s": 2.0608
+    },
+    {
+      "arm": "before",
+      "profile": "default",
+      "pair": 14,
+      "first_poll_us": 825436,
+      "host_drops": 459,
+      "host_drop_bytes": 1880064,
+      "pool_hwm": 256,
+      "parsed_pairs": 212984,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 3818,
+        "first_dequeue_us": 851460,
+        "first_host_drop": {
+          "at_us": 307226,
+          "next_dma_sequence": 256,
+          "bytes": 4096
+        }
+      },
+      "elapsed_s": 1.2574
+    },
+    {
+      "arm": "after",
+      "profile": "premium",
+      "pair": 15,
+      "first_poll_us": 12,
+      "host_drops": 0,
+      "host_drop_bytes": 0,
+      "pool_hwm": 1,
+      "parsed_pairs": 421888,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 806891,
+        "first_dequeue_us": 807916,
+        "first_host_drop": null
+      },
+      "notification_batches": 348,
+      "accepted_pairs": 356352,
+      "elapsed_s": 2.0604
+    },
+    {
+      "arm": "before",
+      "profile": "premium",
+      "pair": 15,
+      "first_poll_us": 803187,
+      "host_drops": 436,
+      "host_drop_bytes": 1785856,
+      "pool_hwm": 256,
+      "parsed_pairs": 223448,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 3881,
+        "first_dequeue_us": 824881,
+        "first_host_drop": {
+          "at_us": 307288,
+          "next_dma_sequence": 256,
+          "bytes": 4096
+        }
+      },
+      "elapsed_s": 1.2573
+    },
+    {
+      "arm": "before",
+      "profile": "default",
+      "pair": 16,
+      "first_poll_us": 806336,
+      "host_drops": 439,
+      "host_drop_bytes": 1798144,
+      "pool_hwm": 256,
+      "parsed_pairs": 222080,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 3926,
+        "first_dequeue_us": 828637,
+        "first_host_drop": {
+          "at_us": 307333,
+          "next_dma_sequence": 256,
+          "bytes": 4096
+        }
+      },
+      "elapsed_s": 1.2573
+    },
+    {
+      "arm": "after",
+      "profile": "default",
+      "pair": 16,
+      "first_poll_us": 12,
+      "host_drops": 0,
+      "host_drop_bytes": 0,
+      "pool_hwm": 1,
+      "parsed_pairs": 421888,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 807748,
+        "first_dequeue_us": 808777,
+        "first_host_drop": null
+      },
+      "notification_batches": 348,
+      "accepted_pairs": 356808,
+      "elapsed_s": 2.061
+    },
+    {
+      "arm": "before",
+      "profile": "premium",
+      "pair": 17,
+      "first_poll_us": 805815,
+      "host_drops": 439,
+      "host_drop_bytes": 1798144,
+      "pool_hwm": 256,
+      "parsed_pairs": 222080,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 3954,
+        "first_dequeue_us": 827678,
+        "first_host_drop": {
+          "at_us": 307361,
+          "next_dma_sequence": 256,
+          "bytes": 4096
+        }
+      },
+      "elapsed_s": 1.2569
+    },
+    {
+      "arm": "after",
+      "profile": "premium",
+      "pair": 17,
+      "first_poll_us": 12,
+      "host_drops": 0,
+      "host_drop_bytes": 0,
+      "pool_hwm": 2,
+      "parsed_pairs": 422336,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 806858,
+        "first_dequeue_us": 807893,
+        "first_host_drop": null
+      },
+      "notification_batches": 348,
+      "accepted_pairs": 356352,
+      "elapsed_s": 2.0602
+    },
+    {
+      "arm": "after",
+      "profile": "default",
+      "pair": 18,
+      "first_poll_us": 12,
+      "host_drops": 0,
+      "host_drop_bytes": 0,
+      "pool_hwm": 2,
+      "parsed_pairs": 421888,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 807995,
+        "first_dequeue_us": 809048,
+        "first_host_drop": null
+      },
+      "notification_batches": 348,
+      "accepted_pairs": 356352,
+      "elapsed_s": 2.06
+    },
+    {
+      "arm": "before",
+      "profile": "default",
+      "pair": 18,
+      "first_poll_us": 802604,
+      "host_drops": 435,
+      "host_drop_bytes": 1781760,
+      "pool_hwm": 256,
+      "parsed_pairs": 224352,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 3874,
+        "first_dequeue_us": 823840,
+        "first_host_drop": {
+          "at_us": 307282,
+          "next_dma_sequence": 256,
+          "bytes": 4096
+        }
+      },
+      "elapsed_s": 1.2575
+    },
+    {
+      "arm": "after",
+      "profile": "premium",
+      "pair": 19,
+      "first_poll_us": 12,
+      "host_drops": 0,
+      "host_drop_bytes": 0,
+      "pool_hwm": 1,
+      "parsed_pairs": 422336,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 808752,
+        "first_dequeue_us": 808817,
+        "first_host_drop": null
+      },
+      "notification_batches": 348,
+      "accepted_pairs": 356352,
+      "elapsed_s": 2.0612
+    },
+    {
+      "arm": "before",
+      "profile": "premium",
+      "pair": 19,
+      "first_poll_us": 801726,
+      "host_drops": 435,
+      "host_drop_bytes": 1781760,
+      "pool_hwm": 256,
+      "parsed_pairs": 223904,
+      "timing": {
+        "origin": "direct-session-prepare",
+        "stream_enabled_us": null,
+        "first_dma_completion_us": 4333,
+        "first_dequeue_us": 824030,
+        "first_host_drop": {
+          "at_us": 307740,
+          "next_dma_sequence": 256,
+          "bytes": 4096
+        }
+      },
+      "elapsed_s": 1.2578
+    }
+  ]
+}

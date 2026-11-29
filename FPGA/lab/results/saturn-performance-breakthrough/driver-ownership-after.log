@@ -1,0 +1,46 @@
+radio backend P2 launch preflight test passed
+radio backend stop test passed
+test_concurrent_claims_can_only_reserve_one_invocation (__main__.GuardTests.test_concurrent_claims_can_only_reserve_one_invocation) ... ok
+test_identity_mismatch_leaves_persisted_block (__main__.GuardTests.test_identity_mismatch_leaves_persisted_block) ... ok
+test_p2_bridge_requires_current_selected_p2_owner (__main__.GuardTests.test_p2_bridge_requires_current_selected_p2_owner) ... ok
+test_permission_failure_does_not_mean_no_open_devices (__main__.GuardTests.test_permission_failure_does_not_mean_no_open_devices) ... ok
+test_pi_hpsdr_already_has_xdma_descriptor (__main__.GuardTests.test_pi_hpsdr_already_has_xdma_descriptor) ... ok
+test_pi_hpsdr_crash_quarantines_before_supervisor_can_retry (__main__.GuardTests.test_pi_hpsdr_crash_quarantines_before_supervisor_can_retry) ... ok
+test_running_bridge_or_p2_service_blocks_conflicting_launch (__main__.GuardTests.test_running_bridge_or_p2_service_blocks_conflicting_launch) ... ok
+test_stale_or_unknown_boot_fails_closed (__main__.GuardTests.test_stale_or_unknown_boot_fails_closed) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.047s
+
+OK
+XDMA driver hardening contract passed
+XDMA real-time completion contract passed
+XDMA DKMS idempotency contract passed
+XDMA telemetry API and UI checks passed
+test_bar_unwind_and_dma_masks (__main__.Hardening) ... ok
+test_character_probe_ownership (__main__.Hardening) ... ok
+test_descriptor_length_boundaries (__main__.Hardening) ... ok
+test_descriptor_length_contract (__main__.Hardening) ... ok
+test_descriptor_publication_boundary (__main__.Hardening) ... ok
+test_descriptor_queue_rejection (__main__.Hardening) ... ok
+test_descriptor_ring (__main__.Hardening) ... ok
+test_interrupt_mask (__main__.Hardening) ... ok
+test_irq_offline_synchronization (__main__.Hardening) ... ok
+test_irq_rearm_decision (__main__.Hardening) ... ok
+test_irq_registration_unwind (__main__.Hardening) ... ok
+test_lockless_wait_state_contract (__main__.Hardening) ... ok
+test_mapped_bar_limits (__main__.Hardening) ... ok
+test_no_unused_shared_irq_counter (__main__.Hardening) ... ok
+test_page_acquisition_cleanup (__main__.Hardening) ... ok
+test_partial_character_device_teardown_execution (__main__.Hardening) ... ok
+test_partial_probe_failure_execution (__main__.Hardening) ... ok
+test_partial_probe_unwind (__main__.Hardening) ... ok
+test_performance_counter_vectors (__main__.Hardening) ... ok
+test_poll_worker_lifetime (__main__.Hardening) ... ok
+test_request_construction_failure_and_split (__main__.Hardening) ... ok
+test_synchronous_mapping_owner (__main__.Hardening) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 2.541s
+
+OK

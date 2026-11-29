@@ -1,0 +1,18 @@
+   Compiling saturn-go v0.1.0 (/home/jd/worktrees/saturn-performance-01/update_manager/rust-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.40s
+     Running unittests src/main.rs (/home/jd/builds/saturn-managed-telemetry-20261129/target-host/debug/deps/saturn_go-24a05f304fcc69a2)
+
+running 1 test
+executable_hash_ab trial=0 cached=false calls=25 elapsed_us=7127021
+executable_hash_ab trial=0 cached=true calls=25 elapsed_us=60
+executable_hash_ab trial=1 cached=true calls=25 elapsed_us=33
+executable_hash_ab trial=1 cached=false calls=25 elapsed_us=6438335
+executable_hash_ab trial=2 cached=false calls=25 elapsed_us=6052552
+executable_hash_ab trial=2 cached=true calls=25 elapsed_us=57
+executable_hash_ab trial=3 cached=true calls=25 elapsed_us=30
+executable_hash_ab trial=3 cached=false calls=25 elapsed_us=5893467
+executable_hash_ab trial=4 cached=false calls=25 elapsed_us=5819561
+executable_hash_ab trial=4 cached=true calls=25 elapsed_us=50
+test tests::perf_executable_hash_ab ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 161 filtered out; finished in 31.87s

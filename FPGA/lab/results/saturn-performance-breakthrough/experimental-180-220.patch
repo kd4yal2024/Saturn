@@ -1,0 +1,42 @@
+diff --git a/update_manager/templates/saturn-remote-next.html b/update_manager/templates/saturn-remote-next.html
+index af71f030..6095b966 100644
+--- a/update_manager/templates/saturn-remote-next.html
++++ b/update_manager/templates/saturn-remote-next.html
+@@ -9509,2 +9509,5 @@ class SaturnRxProcessor extends AudioWorkletProcessor {
+-    this.targetMs = this.bufferEnabled ? 48 : 0;
+-    this.maxQueueFrames = Math.ceil(sampleRate * 0.120);
++    const stablePlayback = this.bufferEnabled && options.processorOptions?.stablePlayback === true;
++    this.minTargetMs = stablePlayback ? 180 : 48;
++    this.maxTargetMs = stablePlayback ? this.minTargetMs : 80;
++    this.targetMs = this.bufferEnabled ? this.minTargetMs : 0;
++    this.maxQueueFrames = Math.ceil(sampleRate * (stablePlayback ? 0.220 : 0.120));
+@@ -9565 +9568 @@ class SaturnRxProcessor extends AudioWorkletProcessor {
+-      this.phase = 'idle'; this.targetMs = this.bufferEnabled ? 48 : 0;
++      this.phase = 'idle'; this.targetMs = this.bufferEnabled ? this.minTargetMs : 0;
+@@ -9603 +9606 @@ class SaturnRxProcessor extends AudioWorkletProcessor {
+-          this.targetMs = Math.min(80, this.targetMs + 16);
++          this.targetMs = Math.min(this.maxTargetMs, this.targetMs + 16);
+@@ -9605,2 +9608,2 @@ class SaturnRxProcessor extends AudioWorkletProcessor {
+-        } else if (this.targetMs > 48 && currentTime >= this.nextDecayTime) {
+-          this.targetMs = Math.max(48, this.targetMs - 4);
++        } else if (this.targetMs > this.minTargetMs && currentTime >= this.nextDecayTime) {
++          this.targetMs = Math.max(this.minTargetMs, this.targetMs - 4);
+@@ -9882 +9885,2 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
+-    const RX_BOUNDED_PLAYBACK = pageQueryValue("rx_playback_buffer") !== "off";
++    const RX_PLAYBACK_BUFFER_MODE = pageQueryValue("rx_playback_buffer");
++    const RX_BOUNDED_PLAYBACK = RX_PLAYBACK_BUFFER_MODE !== "off";
+@@ -19823,0 +19828,2 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
++        const useSab = RX_AUDIO_USE_SAB_RING && typeof SharedArrayBuffer !== "undefined";
++        const stablePlayback = RX_PLAYBACK_BUFFER_MODE === "stable" && !useSab;
+@@ -19828 +19834 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
+-          processorOptions: { boundedPlayback: RX_BOUNDED_PLAYBACK },
++          processorOptions: { boundedPlayback: RX_BOUNDED_PLAYBACK, stablePlayback },
+@@ -19853 +19859,4 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
+-          rxAdaptiveRateController.setTargetQueueMs(data.playout?.enabled ? data.playout.targetMs : 42);
++          rxAdaptiveRateController.setTargetQueueMs(
++            data.playout?.enabled ? data.playout.targetMs : 42,
++            stablePlayback ? data.playout?.maxQueueMs : undefined
++          );
+@@ -19860 +19869 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
+-        if (RX_AUDIO_USE_SAB_RING && typeof SharedArrayBuffer !== "undefined") {
++        if (useSab) {

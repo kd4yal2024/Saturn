@@ -1,0 +1,9 @@
+continuity backend=P2 pause=wdsp requested_ms=1270 retained_exact_pairs=487424 accepted=712096 published=711680 publication_drops=0 native_source_discontinuities=0 iq_deliveries=39 audio_frames_at_client=10 iq_transport_drops=0
+continuity backend=P2 pause=network-writer requested_ms=1270 retained_exact_pairs=487424 accepted=1220464 published=1219584 publication_drops=0 native_source_discontinuities=0 iq_deliveries=43 audio_frames_at_client=65 iq_transport_drops=34
+saturn-bridge: TCI websocket read error from 127.0.0.1:45188: WebSocket protocol error: Connection reset without closing handshake
+continuity backend=DirectXdma pause=wdsp requested_ms=1270 retained_exact_pairs=487424 accepted=570368 published=570368 publication_drops=0 native_source_discontinuities=0 iq_deliveries=39 audio_frames_at_client=11 iq_transport_drops=0
+continuity backend=DirectXdma pause=network-writer requested_ms=1270 retained_exact_pairs=487424 accepted=1077248 published=1077248 publication_drops=0 native_source_discontinuities=0 iq_deliveries=43 audio_frames_at_client=66 iq_transport_drops=34
+saturn-bridge: TCI websocket read error from 127.0.0.1:36518: WebSocket protocol error: Connection reset without closing handshake
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 846 filtered out; finished in 9.71s
+wall=9.75 cpu_user=4.71 cpu_system=1.26 max_rss_kib=284372 exit=0
+G2 fixture log /home/pi/saturn-direct-trial-20261129.H1D1eZyl/fixture-run.aakoao8f/fixture.log

@@ -1,0 +1,4 @@
+slot=0 model_rate_hz=16000 hop_samples=256 hop_ms=16.000
+slot=1 model_rate_hz=16000 hop_samples=256 hop_ms=16.000
+slot=2 model_rate_hz=16000 hop_samples=256 hop_ms=16.000
+slot=3 model_rate_hz=16000 hop_samples=128 hop_ms=8.000

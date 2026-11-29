@@ -1,0 +1,665 @@
+{
+  "baselineSha256": "c887a3f70cea7725d2f7d18331ddfa406a0c2d60d50ee3707ac787f44e356030",
+  "experimentalSha256": "485aeb6ef27b0f2b21b8aa5fed8026404e7e152069dff1a07718ba2d1328fb5a",
+  "clock": "deterministic virtual audio render, 48 kHz, 20 ms packets, 128-sample output quantum",
+  "results": [
+    {
+      "label": "short-delivery-hold",
+      "kind": "hold",
+      "durationMs": 110,
+      "repetitions": [
+        {
+          "baseline": {
+            "phaseMs": 998,
+            "bufferCapMs": 120,
+            "audibleStartMs": 40,
+            "gapCount": 1,
+            "gapMs": [
+              69.33333333333333
+            ],
+            "latencyP50Ms": 100,
+            "latencyP95Ms": 100,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 9.333333333333334,
+            "externalRenderSilenceMs": 0
+          },
+          "largeReserve": {
+            "phaseMs": 998,
+            "bufferCapMs": 220,
+            "audibleStartMs": 160,
+            "gapCount": 0,
+            "gapMs": [],
+            "latencyP50Ms": 160,
+            "latencyP95Ms": 160,
+            "workletUnderruns": 0,
+            "rebufferCount": 0,
+            "trimmedMs": 0,
+            "externalRenderSilenceMs": 0
+          }
+        },
+        {
+          "baseline": {
+            "phaseMs": 999,
+            "bufferCapMs": 120,
+            "audibleStartMs": 40,
+            "gapCount": 1,
+            "gapMs": [
+              69.33333333333333
+            ],
+            "latencyP50Ms": 100,
+            "latencyP95Ms": 100,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 9.333333333333334,
+            "externalRenderSilenceMs": 0
+          },
+          "largeReserve": {
+            "phaseMs": 999,
+            "bufferCapMs": 220,
+            "audibleStartMs": 160,
+            "gapCount": 0,
+            "gapMs": [],
+            "latencyP50Ms": 160,
+            "latencyP95Ms": 160,
+            "workletUnderruns": 0,
+            "rebufferCount": 0,
+            "trimmedMs": 0,
+            "externalRenderSilenceMs": 0
+          }
+        },
+        {
+          "baseline": {
+            "phaseMs": 1000,
+            "bufferCapMs": 120,
+            "audibleStartMs": 40,
+            "gapCount": 1,
+            "gapMs": [
+              72
+            ],
+            "latencyP50Ms": 100,
+            "latencyP95Ms": 100,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 12,
+            "externalRenderSilenceMs": 0
+          },
+          "largeReserve": {
+            "phaseMs": 1000,
+            "bufferCapMs": 220,
+            "audibleStartMs": 160,
+            "gapCount": 0,
+            "gapMs": [],
+            "latencyP50Ms": 160,
+            "latencyP95Ms": 160,
+            "workletUnderruns": 0,
+            "rebufferCount": 0,
+            "trimmedMs": 0,
+            "externalRenderSilenceMs": 0
+          }
+        },
+        {
+          "baseline": {
+            "phaseMs": 1001,
+            "bufferCapMs": 120,
+            "audibleStartMs": 40,
+            "gapCount": 1,
+            "gapMs": [
+              52
+            ],
+            "latencyP50Ms": 92,
+            "latencyP95Ms": 92,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 0,
+            "externalRenderSilenceMs": 0
+          },
+          "largeReserve": {
+            "phaseMs": 1001,
+            "bufferCapMs": 220,
+            "audibleStartMs": 160,
+            "gapCount": 0,
+            "gapMs": [],
+            "latencyP50Ms": 160,
+            "latencyP95Ms": 160,
+            "workletUnderruns": 0,
+            "rebufferCount": 0,
+            "trimmedMs": 0,
+            "externalRenderSilenceMs": 0
+          }
+        },
+        {
+          "baseline": {
+            "phaseMs": 1002,
+            "bufferCapMs": 120,
+            "audibleStartMs": 40,
+            "gapCount": 1,
+            "gapMs": [
+              52
+            ],
+            "latencyP50Ms": 92,
+            "latencyP95Ms": 92,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 0,
+            "externalRenderSilenceMs": 0
+          },
+          "largeReserve": {
+            "phaseMs": 1002,
+            "bufferCapMs": 220,
+            "audibleStartMs": 160,
+            "gapCount": 0,
+            "gapMs": [],
+            "latencyP50Ms": 160,
+            "latencyP95Ms": 160,
+            "workletUnderruns": 0,
+            "rebufferCount": 0,
+            "trimmedMs": 0,
+            "externalRenderSilenceMs": 0
+          }
+        }
+      ]
+    },
+    {
+      "label": "long-delivery-hold",
+      "kind": "hold",
+      "durationMs": 1270,
+      "repetitions": [
+        {
+          "baseline": {
+            "phaseMs": 998,
+            "bufferCapMs": 120,
+            "audibleStartMs": 40,
+            "gapCount": 1,
+            "gapMs": [
+              1229.3333333333333
+            ],
+            "latencyP50Ms": 100,
+            "latencyP95Ms": 100,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 1169.3333333333333,
+            "externalRenderSilenceMs": 0
+          },
+          "largeReserve": {
+            "phaseMs": 998,
+            "bufferCapMs": 220,
+            "audibleStartMs": 160,
+            "gapCount": 1,
+            "gapMs": [
+              1109.3333333333333
+            ],
+            "latencyP50Ms": 200,
+            "latencyP95Ms": 200,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 1069.3333333333333,
+            "externalRenderSilenceMs": 0
+          }
+        },
+        {
+          "baseline": {
+            "phaseMs": 999,
+            "bufferCapMs": 120,
+            "audibleStartMs": 40,
+            "gapCount": 1,
+            "gapMs": [
+              1229.3333333333333
+            ],
+            "latencyP50Ms": 100,
+            "latencyP95Ms": 100,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 1169.3333333333333,
+            "externalRenderSilenceMs": 0
+          },
+          "largeReserve": {
+            "phaseMs": 999,
+            "bufferCapMs": 220,
+            "audibleStartMs": 160,
+            "gapCount": 1,
+            "gapMs": [
+              1109.3333333333333
+            ],
+            "latencyP50Ms": 200,
+            "latencyP95Ms": 200,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 1069.3333333333333,
+            "externalRenderSilenceMs": 0
+          }
+        },
+        {
+          "baseline": {
+            "phaseMs": 1000,
+            "bufferCapMs": 120,
+            "audibleStartMs": 40,
+            "gapCount": 1,
+            "gapMs": [
+              1232
+            ],
+            "latencyP50Ms": 100,
+            "latencyP95Ms": 100,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 1172,
+            "externalRenderSilenceMs": 0
+          },
+          "largeReserve": {
+            "phaseMs": 1000,
+            "bufferCapMs": 220,
+            "audibleStartMs": 160,
+            "gapCount": 1,
+            "gapMs": [
+              1112
+            ],
+            "latencyP50Ms": 200,
+            "latencyP95Ms": 200,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 1072,
+            "externalRenderSilenceMs": 0
+          }
+        },
+        {
+          "baseline": {
+            "phaseMs": 1001,
+            "bufferCapMs": 120,
+            "audibleStartMs": 40,
+            "gapCount": 1,
+            "gapMs": [
+              1212
+            ],
+            "latencyP50Ms": 100,
+            "latencyP95Ms": 100,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 1152,
+            "externalRenderSilenceMs": 0
+          },
+          "largeReserve": {
+            "phaseMs": 1001,
+            "bufferCapMs": 220,
+            "audibleStartMs": 160,
+            "gapCount": 1,
+            "gapMs": [
+              1092
+            ],
+            "latencyP50Ms": 200,
+            "latencyP95Ms": 200,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 1052,
+            "externalRenderSilenceMs": 0
+          }
+        },
+        {
+          "baseline": {
+            "phaseMs": 1002,
+            "bufferCapMs": 120,
+            "audibleStartMs": 40,
+            "gapCount": 1,
+            "gapMs": [
+              1212
+            ],
+            "latencyP50Ms": 100,
+            "latencyP95Ms": 100,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 1152,
+            "externalRenderSilenceMs": 0
+          },
+          "largeReserve": {
+            "phaseMs": 1002,
+            "bufferCapMs": 220,
+            "audibleStartMs": 160,
+            "gapCount": 1,
+            "gapMs": [
+              1092
+            ],
+            "latencyP50Ms": 200,
+            "latencyP95Ms": 200,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 1052,
+            "externalRenderSilenceMs": 0
+          }
+        }
+      ]
+    },
+    {
+      "label": "long-audio-source-loss",
+      "kind": "loss",
+      "durationMs": 1270,
+      "repetitions": [
+        {
+          "baseline": {
+            "phaseMs": 998,
+            "bufferCapMs": 120,
+            "audibleStartMs": 40,
+            "gapCount": 1,
+            "gapMs": [
+              1301.3333333333333
+            ],
+            "latencyP50Ms": 61.333333333333336,
+            "latencyP95Ms": 61.333333333333336,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 0,
+            "externalRenderSilenceMs": 0
+          },
+          "largeReserve": {
+            "phaseMs": 998,
+            "bufferCapMs": 220,
+            "audibleStartMs": 160,
+            "gapCount": 1,
+            "gapMs": [
+              1280
+            ],
+            "latencyP50Ms": 160,
+            "latencyP95Ms": 160,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 0,
+            "externalRenderSilenceMs": 0
+          }
+        },
+        {
+          "baseline": {
+            "phaseMs": 999,
+            "bufferCapMs": 120,
+            "audibleStartMs": 40,
+            "gapCount": 1,
+            "gapMs": [
+              1301.3333333333333
+            ],
+            "latencyP50Ms": 61.333333333333336,
+            "latencyP95Ms": 61.333333333333336,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 0,
+            "externalRenderSilenceMs": 0
+          },
+          "largeReserve": {
+            "phaseMs": 999,
+            "bufferCapMs": 220,
+            "audibleStartMs": 160,
+            "gapCount": 1,
+            "gapMs": [
+              1280
+            ],
+            "latencyP50Ms": 160,
+            "latencyP95Ms": 160,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 0,
+            "externalRenderSilenceMs": 0
+          }
+        },
+        {
+          "baseline": {
+            "phaseMs": 1000,
+            "bufferCapMs": 120,
+            "audibleStartMs": 40,
+            "gapCount": 1,
+            "gapMs": [
+              1301.3333333333333
+            ],
+            "latencyP50Ms": 61.333333333333336,
+            "latencyP95Ms": 61.333333333333336,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 0,
+            "externalRenderSilenceMs": 0
+          },
+          "largeReserve": {
+            "phaseMs": 1000,
+            "bufferCapMs": 220,
+            "audibleStartMs": 160,
+            "gapCount": 1,
+            "gapMs": [
+              1280
+            ],
+            "latencyP50Ms": 160,
+            "latencyP95Ms": 160,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 0,
+            "externalRenderSilenceMs": 0
+          }
+        },
+        {
+          "baseline": {
+            "phaseMs": 1001,
+            "bufferCapMs": 120,
+            "audibleStartMs": 40,
+            "gapCount": 1,
+            "gapMs": [
+              1281.3333333333333
+            ],
+            "latencyP50Ms": 61.333333333333336,
+            "latencyP95Ms": 61.333333333333336,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 0,
+            "externalRenderSilenceMs": 0
+          },
+          "largeReserve": {
+            "phaseMs": 1001,
+            "bufferCapMs": 220,
+            "audibleStartMs": 160,
+            "gapCount": 1,
+            "gapMs": [
+              1260
+            ],
+            "latencyP50Ms": 160,
+            "latencyP95Ms": 160,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 0,
+            "externalRenderSilenceMs": 0
+          }
+        },
+        {
+          "baseline": {
+            "phaseMs": 1002,
+            "bufferCapMs": 120,
+            "audibleStartMs": 40,
+            "gapCount": 1,
+            "gapMs": [
+              1281.3333333333333
+            ],
+            "latencyP50Ms": 61.333333333333336,
+            "latencyP95Ms": 61.333333333333336,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 0,
+            "externalRenderSilenceMs": 0
+          },
+          "largeReserve": {
+            "phaseMs": 1002,
+            "bufferCapMs": 220,
+            "audibleStartMs": 160,
+            "gapCount": 1,
+            "gapMs": [
+              1260
+            ],
+            "latencyP50Ms": 160,
+            "latencyP95Ms": 160,
+            "workletUnderruns": 1,
+            "rebufferCount": 1,
+            "trimmedMs": 0,
+            "externalRenderSilenceMs": 0
+          }
+        }
+      ]
+    },
+    {
+      "label": "long-client-render-stall",
+      "kind": "render",
+      "durationMs": 1270,
+      "repetitions": [
+        {
+          "baseline": {
+            "phaseMs": 998,
+            "bufferCapMs": 120,
+            "audibleStartMs": 40,
+            "gapCount": 1,
+            "gapMs": [
+              1269.3333333333333
+            ],
+            "latencyP50Ms": 100,
+            "latencyP95Ms": 100,
+            "workletUnderruns": 0,
+            "rebufferCount": 0,
+            "trimmedMs": 1209.3333333333333,
+            "externalRenderSilenceMs": 1269.3333333333333
+          },
+          "largeReserve": {
+            "phaseMs": 998,
+            "bufferCapMs": 220,
+            "audibleStartMs": 160,
+            "gapCount": 1,
+            "gapMs": [
+              1269.3333333333333
+            ],
+            "latencyP50Ms": 200,
+            "latencyP95Ms": 200,
+            "workletUnderruns": 0,
+            "rebufferCount": 0,
+            "trimmedMs": 1229.3333333333333,
+            "externalRenderSilenceMs": 1269.3333333333333
+          }
+        },
+        {
+          "baseline": {
+            "phaseMs": 999,
+            "bufferCapMs": 120,
+            "audibleStartMs": 40,
+            "gapCount": 1,
+            "gapMs": [
+              1269.3333333333333
+            ],
+            "latencyP50Ms": 100,
+            "latencyP95Ms": 100,
+            "workletUnderruns": 0,
+            "rebufferCount": 0,
+            "trimmedMs": 1209.3333333333333,
+            "externalRenderSilenceMs": 1269.3333333333333
+          },
+          "largeReserve": {
+            "phaseMs": 999,
+            "bufferCapMs": 220,
+            "audibleStartMs": 160,
+            "gapCount": 1,
+            "gapMs": [
+              1269.3333333333333
+            ],
+            "latencyP50Ms": 200,
+            "latencyP95Ms": 200,
+            "workletUnderruns": 0,
+            "rebufferCount": 0,
+            "trimmedMs": 1229.3333333333333,
+            "externalRenderSilenceMs": 1269.3333333333333
+          }
+        },
+        {
+          "baseline": {
+            "phaseMs": 1000,
+            "bufferCapMs": 120,
+            "audibleStartMs": 40,
+            "gapCount": 1,
+            "gapMs": [
+              1272
+            ],
+            "latencyP50Ms": 100,
+            "latencyP95Ms": 100,
+            "workletUnderruns": 0,
+            "rebufferCount": 0,
+            "trimmedMs": 1212,
+            "externalRenderSilenceMs": 1272
+          },
+          "largeReserve": {
+            "phaseMs": 1000,
+            "bufferCapMs": 220,
+            "audibleStartMs": 160,
+            "gapCount": 1,
+            "gapMs": [
+              1272
+            ],
+            "latencyP50Ms": 200,
+            "latencyP95Ms": 200,
+            "workletUnderruns": 0,
+            "rebufferCount": 0,
+            "trimmedMs": 1232,
+            "externalRenderSilenceMs": 1272
+          }
+        },
+        {
+          "baseline": {
+            "phaseMs": 1001,
+            "bufferCapMs": 120,
+            "audibleStartMs": 40,
+            "gapCount": 1,
+            "gapMs": [
+              1269.3333333333333
+            ],
+            "latencyP50Ms": 100,
+            "latencyP95Ms": 100,
+            "workletUnderruns": 0,
+            "rebufferCount": 0,
+            "trimmedMs": 1209.3333333333333,
+            "externalRenderSilenceMs": 1269.3333333333333
+          },
+          "largeReserve": {
+            "phaseMs": 1001,
+            "bufferCapMs": 220,
+            "audibleStartMs": 160,
+            "gapCount": 1,
+            "gapMs": [
+              1269.3333333333333
+            ],
+            "latencyP50Ms": 200,
+            "latencyP95Ms": 200,
+            "workletUnderruns": 0,
+            "rebufferCount": 0,
+            "trimmedMs": 1229.3333333333333,
+            "externalRenderSilenceMs": 1269.3333333333333
+          }
+        },
+        {
+          "baseline": {
+            "phaseMs": 1002,
+            "bufferCapMs": 120,
+            "audibleStartMs": 40,
+            "gapCount": 1,
+            "gapMs": [
+              1269.3333333333333
+            ],
+            "latencyP50Ms": 100,
+            "latencyP95Ms": 100,
+            "workletUnderruns": 0,
+            "rebufferCount": 0,
+            "trimmedMs": 1209.3333333333333,
+            "externalRenderSilenceMs": 1269.3333333333333
+          },
+          "largeReserve": {
+            "phaseMs": 1002,
+            "bufferCapMs": 220,
+            "audibleStartMs": 160,
+            "gapCount": 1,
+            "gapMs": [
+              1269.3333333333333
+            ],
+            "latencyP50Ms": 200,
+            "latencyP95Ms": 200,
+            "workletUnderruns": 0,
+            "rebufferCount": 0,
+            "trimmedMs": 1229.3333333333333,
+            "externalRenderSilenceMs": 1269.3333333333333
+          }
+        }
+      ]
+    }
+  ]
+}

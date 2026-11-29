@@ -1,0 +1,32 @@
+NNR inference profile
+=====================
+
+  29 frames timed, after 312 discarded for warm-up.
+  One frame is 16 ms of audio (hop 256 at 16000 Hz).
+
+  stage                  total (ms)   us/frame     share    core %
+  -------------------- ------------ ---------- --------- ---------
+  encoder 1                     0.4       15.4      0.6%     0.10%
+  encoder 2                     3.3      113.5      4.7%     0.71%
+  encoder 3                     5.3      183.4      7.6%     1.15%
+  encoder 4                     5.2      180.6      7.5%     1.13%
+  dual-path 1                   8.4      289.3     12.0%     1.81%
+  dual-path 2                   8.7      300.0     12.5%     1.87%
+  decoder 1                    10.7      367.4     15.3%     2.30%
+  decoder 2                     9.3      321.2     13.3%     2.01%
+  decoder 3                     7.9      273.5     11.4%     1.71%
+  decoder 4                    10.5      360.5     15.0%     2.25%
+  cond (normalizer)             0.1        4.4      0.2%     0.03%
+  deep filter head              0.1        4.4      0.2%     0.03%
+  TOTAL runCore                69.8     2408.3    100.0%    15.05%
+
+  'core %' is the share of ONE core this stage needs to keep up
+  in real time.  The TOTAL row is the number that decides whether a
+  model fits, and it is directly comparable between model sizes.
+
+  The stages sum to slightly less than the total; the difference
+  is the copies and concatenations between them.
+
+  MEASURE A RELEASE BUILD.  In Debug, MSVC inlines nothing, so the
+  small hot functions pay call overhead that Release removes - the
+  total is inflated and the shares between stages shift.

@@ -1,0 +1,2220 @@
+{
+  "arch": "aarch64",
+  "boot_id": "9741636c-1f1e-4f4a-833b-89fbbf80fb0a",
+  "bridge": {
+    "ActiveState": "active",
+    "CPUAffinity": "",
+    "CPUSchedulingPolicy": "0",
+    "CPUSchedulingPriority": "0",
+    "InvocationID": "93eac20e73f94682ad008ccb1106caad",
+    "MainPID": "3518",
+    "NRestarts": "0",
+    "exe": "/opt/saturn/bench-candidates/direct-4745e576-63e8beaf/saturn-bridge",
+    "sha256": "e27636a071a4722945e47b7cd3d116d8567be7e166c15fbff8250935be611918",
+    "threads": [
+      {
+        "affinity": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "name": "Wflush0",
+        "policy": 0,
+        "priority": 0,
+        "tid": 14852
+      },
+      {
+        "affinity": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "name": "Wchan0",
+        "policy": 0,
+        "priority": 0,
+        "tid": 14853
+      },
+      {
+        "affinity": [
+          0,
+          1,
+          2
+        ],
+        "name": "Wflush1",
+        "policy": 0,
+        "priority": 0,
+        "tid": 19289
+      },
+      {
+        "affinity": [
+          0,
+          1,
+          2
+        ],
+        "name": "PURESIGNAL",
+        "policy": 0,
+        "priority": 0,
+        "tid": 19298
+      },
+      {
+        "affinity": [
+          0,
+          1,
+          2
+        ],
+        "name": "Wchan1",
+        "policy": 0,
+        "priority": 0,
+        "tid": 19299
+      },
+      {
+        "affinity": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "name": "saturn-bridge",
+        "policy": 0,
+        "priority": 0,
+        "tid": 19312
+      },
+      {
+        "affinity": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "name": "saturn-bridge",
+        "policy": 0,
+        "priority": 0,
+        "tid": 19313
+      },
+      {
+        "affinity": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "name": "saturn-bridge",
+        "policy": 0,
+        "priority": 0,
+        "tid": 3518
+      },
+      {
+        "affinity": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "name": "pa-preset-saver",
+        "policy": 0,
+        "priority": 0,
+        "tid": 3528
+      },
+      {
+        "affinity": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "name": "saturn-mon",
+        "policy": 0,
+        "priority": 0,
+        "tid": 3530
+      },
+      {
+        "affinity": [
+          2
+        ],
+        "name": "saturn-xdma-rx",
+        "policy": 1,
+        "priority": 22,
+        "tid": 3533
+      },
+      {
+        "affinity": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "name": "saturn-bridge",
+        "policy": 0,
+        "priority": 0,
+        "tid": 3534
+      },
+      {
+        "affinity": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "name": "display-spectru",
+        "policy": 0,
+        "priority": 0,
+        "tid": 3535
+      },
+      {
+        "affinity": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "name": "ps-correction",
+        "policy": 0,
+        "priority": 0,
+        "tid": 3536
+      },
+      {
+        "affinity": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "name": "ps-rf-monitor",
+        "policy": 0,
+        "priority": 0,
+        "tid": 3537
+      },
+      {
+        "affinity": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "name": "saturn-rx-repla",
+        "policy": 0,
+        "priority": 0,
+        "tid": 3539
+      },
+      {
+        "affinity": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "name": "saturn-rx-dsp",
+        "policy": 0,
+        "priority": 0,
+        "tid": 3540
+      },
+      {
+        "affinity": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "name": "saturn-rx-displ",
+        "policy": 0,
+        "priority": 0,
+        "tid": 3548
+      },
+      {
+        "affinity": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "name": "saturn-shared-d",
+        "policy": 0,
+        "priority": 0,
+        "tid": 3549
+      },
+      {
+        "affinity": [
+          3
+        ],
+        "name": "saturn-shared-t",
+        "policy": 1,
+        "priority": 21,
+        "tid": 3550
+      },
+      {
+        "affinity": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "name": "rx-state-saver",
+        "policy": 0,
+        "priority": 0,
+        "tid": 3561
+      },
+      {
+        "affinity": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "name": "rx-opus",
+        "policy": 0,
+        "priority": 0,
+        "tid": 6528
+      },
+      {
+        "affinity": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "name": "rx-opus",
+        "policy": 0,
+        "priority": 0,
+        "tid": 6529
+      }
+    ]
+  },
+  "capture_epoch_ms": 1795974954925,
+  "g2_snapshot": {
+    "backend": "xdma",
+    "metrics": {
+      "adc": 0,
+      "app_version": "0.1.0",
+      "audio": 1,
+      "build_git_sha": "63e8beaf7852e5100d41e122bff50050b393e8d4",
+      "client": 1,
+      "connections": 2,
+      "ddc": 6,
+      "ddc_s": 843.885,
+      "fallback_config": false,
+      "firmware_major": 1,
+      "firmware_minor": 31,
+      "fpga_build_id": 1397096452,
+      "fpga_identity_source": "acquisition-owner-session-cache",
+      "frequency_hz": 27405000,
+      "iq": 1,
+      "legacy_performance_available": false,
+      "pcb_version": 2,
+      "pid": 3518,
+      "product_id": 1,
+      "pure_signal_available": true,
+      "rx_counter_v31": {
+        "ddc": [
+          {
+            "accepted_clamped_iq_components": null,
+            "accepted_pre_fir_pairs": null,
+            "exact": false,
+            "one_sided_valid_anomalies": null,
+            "partial_ready_anomalies": null,
+            "receiver": 0,
+            "refused_pre_fir_pair_candidates": null,
+            "status": "disabled"
+          },
+          {
+            "accepted_clamped_iq_components": null,
+            "accepted_pre_fir_pairs": null,
+            "exact": false,
+            "one_sided_valid_anomalies": null,
+            "partial_ready_anomalies": null,
+            "receiver": 1,
+            "refused_pre_fir_pair_candidates": null,
+            "status": "disabled"
+          },
+          {
+            "accepted_clamped_iq_components": null,
+            "accepted_pre_fir_pairs": null,
+            "exact": false,
+            "one_sided_valid_anomalies": null,
+            "partial_ready_anomalies": null,
+            "receiver": 2,
+            "refused_pre_fir_pair_candidates": null,
+            "status": "disabled"
+          },
+          {
+            "accepted_clamped_iq_components": null,
+            "accepted_pre_fir_pairs": null,
+            "exact": false,
+            "one_sided_valid_anomalies": null,
+            "partial_ready_anomalies": null,
+            "receiver": 3,
+            "refused_pre_fir_pair_candidates": null,
+            "status": "disabled"
+          },
+          {
+            "accepted_clamped_iq_components": null,
+            "accepted_pre_fir_pairs": null,
+            "exact": false,
+            "one_sided_valid_anomalies": null,
+            "partial_ready_anomalies": null,
+            "receiver": 4,
+            "refused_pre_fir_pair_candidates": null,
+            "status": "disabled"
+          },
+          {
+            "accepted_clamped_iq_components": null,
+            "accepted_pre_fir_pairs": null,
+            "exact": false,
+            "one_sided_valid_anomalies": null,
+            "partial_ready_anomalies": null,
+            "receiver": 5,
+            "refused_pre_fir_pair_candidates": null,
+            "status": "disabled"
+          },
+          {
+            "accepted_clamped_iq_components": null,
+            "accepted_pre_fir_pairs": null,
+            "exact": false,
+            "one_sided_valid_anomalies": null,
+            "partial_ready_anomalies": null,
+            "receiver": 6,
+            "refused_pre_fir_pair_candidates": null,
+            "status": "disabled"
+          },
+          {
+            "accepted_clamped_iq_components": null,
+            "accepted_pre_fir_pairs": null,
+            "exact": false,
+            "one_sided_valid_anomalies": null,
+            "partial_ready_anomalies": null,
+            "receiver": 7,
+            "refused_pre_fir_pair_candidates": null,
+            "status": "disabled"
+          },
+          {
+            "accepted_clamped_iq_components": null,
+            "accepted_pre_fir_pairs": null,
+            "exact": false,
+            "one_sided_valid_anomalies": null,
+            "partial_ready_anomalies": null,
+            "receiver": 8,
+            "refused_pre_fir_pair_candidates": null,
+            "status": "disabled"
+          },
+          {
+            "accepted_clamped_iq_components": null,
+            "accepted_pre_fir_pairs": null,
+            "exact": false,
+            "one_sided_valid_anomalies": null,
+            "partial_ready_anomalies": null,
+            "receiver": 9,
+            "refused_pre_fir_pair_candidates": null,
+            "status": "disabled"
+          }
+        ],
+        "host_acquisition_failures": 0,
+        "sampled_at_ms": 0,
+        "schema": "rxc1-v1",
+        "source_backend": "xdma",
+        "status": "disabled"
+      },
+      "sample_rate_hz": 384000,
+      "software_id": 4,
+      "source_pin": "946886a4ae606b99f1bddb28903fa52ad1b317e1133025a435438c0ea0a4c864",
+      "tx_keyed": false,
+      "tx_state_evidence": "shared-lifecycle-backend-receipt; physical RF unverified",
+      "tx_stream": false
+    },
+    "phase": "shared-ready-off",
+    "rf_qualified": false,
+    "rf_safe": null,
+    "rx_continuity": {
+      "accepted_pairs": 6051934632,
+      "display": {
+        "age": {
+          "bucket_model": "ceil-us-pow2-last-open",
+          "buckets": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            883,
+            3794348,
+            2114160,
+            647,
+            28,
+            12,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "count": 5910082,
+          "max_us": 74057
+        },
+        "backlog_high_water_blocks": 45,
+        "examined_pairs": 6051889232,
+        "pending_published_pairs": 0,
+        "publication_gap_pairs": 0,
+        "skipped_published_pairs": 44488
+      },
+      "dsp": {
+        "age": {
+          "bucket_model": "ceil-us-pow2-last-open",
+          "buckets": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1463,
+            5681819,
+            220399,
+            2443,
+            1319,
+            695,
+            307,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "count": 5908446,
+          "max_us": 88410
+        },
+        "backlog_high_water_blocks": 184,
+        "examined_pairs": 6050211000,
+        "pending_published_pairs": 0,
+        "publication_gap_pairs": 0,
+        "skipped_published_pairs": 1722720
+      },
+      "p2_missing_packets": 0,
+      "p2_old_packets": 0,
+      "producer_max_ns": 12494181,
+      "publication_dropped_pairs": 0,
+      "published_pairs": 6051933720,
+      "rx_disabled_pairs": 0,
+      "source_discontinuities": 256,
+      "storage_bytes": 15641408,
+      "transition_excluded_pairs": 346808
+    },
+    "schema_version": 1,
+    "shared_acquisition": {
+      "counters": {
+        "dma_bytes": 54476283904,
+        "dma_reads": 13299864,
+        "fifo_almost_full": 0,
+        "fifo_depth_hwm": 1626,
+        "fifo_empty_observations": 403,
+        "fifo_over_threshold": 0,
+        "fifo_overflows": 0,
+        "fifo_polls": 42299677,
+        "fifo_startup_empty_observations": 1,
+        "fifo_startup_over_threshold": 0,
+        "frames": 756535180,
+        "header_errors": 0,
+        "header_resyncs": 1,
+        "host_buffer_drop_bytes": 5734400,
+        "host_buffer_drops": 1400,
+        "host_discontinuities": 0,
+        "host_pool_starvations": 0,
+        "host_ring_depth_hwm": 256,
+        "samples": 6052281440
+      },
+      "dma_max_read_bytes": 32768,
+      "dma_min_read_bytes": 4096,
+      "feedback_fifo_poll_us": 250,
+      "fifo_flag_coverage": "host latch observations; V30/V31 overflow input tied low; not FPGA loss coverage",
+      "fifo_monitor_threshold_words": 16384,
+      "fifo_poll_us": 500,
+      "fifo_snapshot": {
+        "event_transitions": [
+          406,
+          5,
+          1,
+          1
+        ],
+        "generation": 15749,
+        "maximum_words": [
+          2896,
+          0,
+          0,
+          0
+        ],
+        "minimum_words": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "occupancy_words": [
+          491,
+          0,
+          0,
+          0
+        ],
+        "scope": "last owner snapshot; acquisition age unknown; min/max/events are FPGA boot lifetime",
+        "status": "available",
+        "valid": true
+      },
+      "latencies": {
+        "dma_completion_gap": {
+          "bucket_model": "ceil-us-pow2-last-open",
+          "buckets": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            13,
+            46,
+            27,
+            1,
+            44687,
+            13254832,
+            254,
+            2,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "count": 13299863,
+          "max_us": 8951
+        },
+        "dma_read": {
+          "bucket_model": "ceil-us-pow2-last-open",
+          "buckets": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            9428734,
+            3647035,
+            204795,
+            17759,
+            1536,
+            5,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "count": 13299864,
+          "max_us": 1301
+        },
+        "host_queue_age": {
+          "bucket_model": "ceil-us-pow2-last-open",
+          "buckets": [
+            1034,
+            3231,
+            6372,
+            11407,
+            39549,
+            178389,
+            479017,
+            906925,
+            1542028,
+            3197485,
+            6074695,
+            832691,
+            22966,
+            2258,
+            158,
+            23,
+            28,
+            57,
+            112,
+            35,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "count": 13298460,
+          "max_us": 302317
+        },
+        "parser": {
+          "bucket_model": "ceil-us-pow2-last-open",
+          "buckets": [
+            0,
+            0,
+            0,
+            0,
+            8667039,
+            4399361,
+            178374,
+            40300,
+            8913,
+            2886,
+            1181,
+            325,
+            76,
+            5,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "count": 13298460,
+          "max_us": 5213
+        }
+      },
+      "paused_wait_cap_us": 5000,
+      "reader_wait_mode": "notified-timer",
+      "rx_fifo_poll_cap_us": 500,
+      "schema": "xdma-acquisition-study-v1",
+      "scope": "cumulative RX session; layout changes may be included"
+    },
+    "shared_host": {
+      "clean_idle": true,
+      "receive_ready": true,
+      "rx_frames": 13298460,
+      "rx_iq_pairs": 6052281440,
+      "schema": "shared-owner-v1"
+    },
+    "shared_performance": {
+      "metrics": {
+        "rx_audio_frames": 723843,
+        "rx_dsp_input_pairs": 5906872320,
+        "rx_exchange_count": 2900310,
+        "rx_exchange_max_us": 20212,
+        "rx_exchange_p95_upper_us": 64,
+        "rx_exchange_p99_upper_us": 128,
+        "tx_active_turn_count": 0,
+        "tx_active_turn_max_us": 0,
+        "tx_active_turn_p95_upper_us": 0,
+        "tx_active_turn_p99_upper_us": 0,
+        "tx_feedback_pump_count": 0,
+        "tx_feedback_pump_max_us": 0,
+        "tx_feedback_pump_p95_upper_us": 0,
+        "tx_feedback_pump_p99_upper_us": 0,
+        "tx_output_gap_count": 0,
+        "tx_output_gap_max_us": 0,
+        "tx_output_gap_p95_upper_us": 0,
+        "tx_output_gap_p99_upper_us": 0,
+        "tx_output_submission_count": 0,
+        "tx_output_submission_max_us": 0,
+        "tx_output_submission_p95_upper_us": 0,
+        "tx_output_submission_p99_upper_us": 0,
+        "tx_render_count": 0,
+        "tx_render_max_us": 0,
+        "tx_render_p95_upper_us": 0,
+        "tx_render_p99_upper_us": 0,
+        "tx_source_age_count": 0,
+        "tx_source_age_max_us": 0,
+        "tx_source_age_p95_upper_us": 0,
+        "tx_source_age_p99_upper_us": 0,
+        "tx_stop_notification_to_receipt_count": 4,
+        "tx_stop_notification_to_receipt_max_us": 177,
+        "tx_stop_notification_to_receipt_p95_upper_us": 177,
+        "tx_stop_notification_to_receipt_p99_upper_us": 177
+      },
+      "scope": "Bridge session; exchange includes native worker wait; output submission includes backend transfer; source age starts at ingress; stop receipt is backend evidence"
+    },
+    "source": "saturn-bridge",
+    "status": "review-only",
+    "tx_owner": "shared",
+    "updated_at_ms": 1795974954374
+  },
+  "kernel": "6.18.50+rpt-rpi-v8",
+  "module_parameters": {
+    "c2h_timeout": "10",
+    "completion_kthread_priority": "20",
+    "completion_wq_highpri": "N",
+    "desc_blen_max": "268435455",
+    "enable_credit_mp": "1",
+    "h2c_timeout": "10",
+    "interrupt_mode": "0",
+    "poll_mode": "0",
+    "transfer_latency_warn_us": "5000"
+  },
+  "module_srcversion": "4745E576BDC5683B877F5CE",
+  "p2": {
+    "ActiveState": "inactive",
+    "MainPID": "0"
+  },
+  "stock": {
+    "connected": [
+      {
+        "bridge_commit": "76c6dc1f925e224262339680fb7ad8c431ce1a53",
+        "cpu_pct_core": 40.6464185486526,
+        "governors": {
+          "cpu0": "ondemand",
+          "cpu1": "ondemand",
+          "cpu2": "ondemand",
+          "cpu3": "ondemand"
+        },
+        "measurement": {
+          "counterDeltas": {
+            "dma_bytes": 207650816,
+            "dma_reads": 50696,
+            "fifo_almost_full": 0,
+            "fifo_empty_observations": 19,
+            "fifo_over_threshold": 0,
+            "fifo_overflows": 0,
+            "frames": 2884039,
+            "header_errors": 0,
+            "header_resyncs": 0,
+            "host_buffer_drop_bytes": 0,
+            "host_buffer_drops": 0,
+            "host_discontinuities": 0,
+            "host_pool_starvations": 0,
+            "samples": 23072312
+          },
+          "fifoPolls": null,
+          "fifoSessionHighWaterWords": 2367,
+          "fifoSnapshotAtEnd": {
+            "event_transitions": [
+              574308,
+              1452,
+              157880,
+              3009
+            ],
+            "generation": 496,
+            "maximum_words": [
+              16385,
+              4094,
+              257,
+              718
+            ],
+            "minimum_words": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "occupancy_words": [
+              324,
+              0,
+              257,
+              0
+            ],
+            "scope": "last owner snapshot; acquisition age unknown; min/max/events are FPGA boot lifetime",
+            "status": "available",
+            "valid": true
+          },
+          "latencies": {
+            "dma_completion_gap": {
+              "buckets": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                263,
+                50433,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "count": 50696,
+              "p95UpperUs": 2048,
+              "p99UpperUs": 2048,
+              "scope": "window bucket deltas; open last bucket has no finite bound",
+              "sessionMaxUsAtEnd": 50902,
+              "windowMaxUs": null
+            },
+            "dma_read": {
+              "buckets": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                42612,
+                7700,
+                360,
+                23,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "count": 50696,
+              "p95UpperUs": 128,
+              "p99UpperUs": 128,
+              "scope": "window bucket deltas; open last bucket has no finite bound",
+              "sessionMaxUsAtEnd": 1025,
+              "windowMaxUs": null
+            },
+            "host_queue_age": {
+              "buckets": [
+                10,
+                39,
+                63,
+                115,
+                355,
+                872,
+                1591,
+                3089,
+                5908,
+                12102,
+                24034,
+                2464,
+                45,
+                8,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "count": 50696,
+              "p95UpperUs": 1024,
+              "p99UpperUs": 2048,
+              "scope": "window bucket deltas; open last bucket has no finite bound",
+              "sessionMaxUsAtEnd": 302341,
+              "windowMaxUs": null
+            },
+            "parser": {
+              "buckets": [
+                0,
+                0,
+                0,
+                0,
+                36692,
+                13420,
+                435,
+                126,
+                14,
+                7,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "count": 50696,
+              "p95UpperUs": 32,
+              "p99UpperUs": 64,
+              "scope": "window bucket deltas; open last bucket has no finite bound",
+              "sessionMaxUsAtEnd": 4882,
+              "windowMaxUs": null
+            }
+          },
+          "limits": "FIFO high-water and latency maxima are session values. FPGA min/max/events are boot lifetime. No sub-second FIFO occupancy coverage, cancellation deadline, loss-free proof or longer-wait approval follows from this report.",
+          "observations": 61,
+          "publishedWindowSeconds": 60.084,
+          "radioAtEnd": {
+            "adc": 0,
+            "audio": 1,
+            "connections": 2,
+            "ddc": 6,
+            "frequency_hz": 7205000,
+            "iq": 1,
+            "sample_rate_hz": 384000
+          },
+          "radioAtStart": {
+            "adc": 0,
+            "audio": 1,
+            "connections": 2,
+            "ddc": 6,
+            "frequency_hz": 7205000,
+            "iq": 1,
+            "sample_rate_hz": 384000
+          },
+          "rates": {
+            "averageReadBytes": 4096.0,
+            "dmaBytesPerSecond": 3456008.5214033686,
+            "dmaReadsPerSecond": 843.7520804207443
+          },
+          "satpWindow": {
+            "counterDeltas": {
+              "frames_rx": 0,
+              "invalid": 22560,
+              "packets_rx": 0
+            },
+            "perSecond": {
+              "frames_rx": 0.0,
+              "invalid": 374.84423028993933,
+              "packets_rx": 0.0
+            },
+            "seconds": 60.185
+          },
+          "stableRadioAndClients": true,
+          "waitPolicyAtEnd": {
+            "feedback_fifo_poll_us": null,
+            "fifo_poll_us": 250,
+            "paused_wait_cap_us": null,
+            "reader_wait_mode": null,
+            "rx_fifo_poll_cap_us": null
+          }
+        },
+        "threads": [
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 19.250068963056805,
+            "cpuSeconds": 11.55,
+            "firstObservedSeconds": 0.0030182390473783016,
+            "lastObservedSeconds": 60.00280329002999,
+            "name": "Wchan0",
+            "observedSeconds": 59.99978505098261,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798636,
+            "tid": 1012615,
+            "windowCpuPercentOfOneCore": 19.248246028280974
+          },
+          {
+            "allowedCpus": [
+              2
+            ],
+            "cpuPercentOfOneCore": 5.8833682833868854,
+            "cpuSeconds": 3.53,
+            "firstObservedSeconds": 0.0017639221623539925,
+            "lastObservedSeconds": 60.001407493138686,
+            "name": "saturn-xdma-rx",
+            "observedSeconds": 59.99964357097633,
+            "priority": 22,
+            "samples": 61,
+            "scheduler": 1,
+            "startTicks": 120798608,
+            "tid": 1012601,
+            "windowCpuPercentOfOneCore": 5.882797270981112
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 5.016685389772138,
+            "cpuSeconds": 3.01,
+            "firstObservedSeconds": 0.0009532279800623655,
+            "lastObservedSeconds": 60.000729297986254,
+            "name": "saturn-bridge",
+            "observedSeconds": 59.99977607000619,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798590,
+            "tid": 1012574,
+            "windowCpuPercentOfOneCore": 5.0162095710065575
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 4.150023280036416,
+            "cpuSeconds": 2.49,
+            "firstObservedSeconds": 0.0043359079863876104,
+            "lastObservedSeconds": 60.00399933103472,
+            "name": "rx-opus",
+            "observedSeconds": 59.99966342304833,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120801333,
+            "tid": 1013113,
+            "windowCpuPercentOfOneCore": 4.149621871032003
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 1.1833398190997435,
+            "cpuSeconds": 0.71,
+            "firstObservedSeconds": 0.004700662102550268,
+            "lastObservedSeconds": 60.00437180814333,
+            "name": "saturn-bridge",
+            "observedSeconds": 59.99967114604078,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 124536708,
+            "tid": 1283726,
+            "windowCpuPercentOfOneCore": 1.183225513426796
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 1.1333399826548989,
+            "cpuSeconds": 0.68,
+            "firstObservedSeconds": 0.004525071941316128,
+            "lastObservedSeconds": 60.004173051100224,
+            "name": "saturn-bridge",
+            "observedSeconds": 59.99964797915891,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 124536703,
+            "tid": 1283725,
+            "windowCpuPercentOfOneCore": 1.1332300691974946
+          },
+          {
+            "allowedCpus": [
+              3
+            ],
+            "cpuPercentOfOneCore": 1.0833401233127944,
+            "cpuSeconds": 0.65,
+            "firstObservedSeconds": 0.003621102077886462,
+            "lastObservedSeconds": 60.003245044033974,
+            "name": "saturn-shared-t",
+            "observedSeconds": 59.99962394195609,
+            "priority": 21,
+            "samples": 61,
+            "scheduler": 1,
+            "startTicks": 120798660,
+            "tid": 1012623,
+            "windowCpuPercentOfOneCore": 1.0832346249681934
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2
+            ],
+            "cpuPercentOfOneCore": 0.9666720054826325,
+            "cpuSeconds": 0.58,
+            "firstObservedSeconds": 0.005079528084024787,
+            "lastObservedSeconds": 60.00474815513007,
+            "name": "PURESIGNAL",
+            "observedSeconds": 59.99966862704605,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 124536803,
+            "tid": 1283737,
+            "windowCpuPercentOfOneCore": 0.966578588433157
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.7833381484739074,
+            "cpuSeconds": 0.47,
+            "firstObservedSeconds": 0.0039915230590850115,
+            "lastObservedSeconds": 60.00362270604819,
+            "name": "saturn-satp",
+            "observedSeconds": 59.999631182989106,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798711,
+            "tid": 1012634,
+            "windowCpuPercentOfOneCore": 0.783261959592386
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.5333363363460742,
+            "cpuSeconds": 0.32,
+            "firstObservedSeconds": 0.0033690130803734064,
+            "lastObservedSeconds": 60.00303117604926,
+            "name": "saturn-shared-d",
+            "observedSeconds": 59.99966216296889,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798660,
+            "tid": 1012622,
+            "windowCpuPercentOfOneCore": 0.5332847384458799
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.4000022206532185,
+            "cpuSeconds": 0.24,
+            "firstObservedSeconds": 0.0015387211460620165,
+            "lastObservedSeconds": 60.00120562501252,
+            "name": "saturn-mon",
+            "observedSeconds": 59.999666903866455,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798603,
+            "tid": 1012592,
+            "windowCpuPercentOfOneCore": 0.39996355383440985
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.1166673501116524,
+            "cpuSeconds": 0.07,
+            "firstObservedSeconds": 0.001941364025697112,
+            "lastObservedSeconds": 60.00158988009207,
+            "name": "saturn-bridge",
+            "observedSeconds": 59.99964851606637,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798609,
+            "tid": 1012602,
+            "windowCpuPercentOfOneCore": 0.11665603653503623
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.06666704523204035,
+            "cpuSeconds": 0.04,
+            "firstObservedSeconds": 0.002125676954165101,
+            "lastObservedSeconds": 60.00178497005254,
+            "name": "display-spectru",
+            "observedSeconds": 59.999659293098375,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798609,
+            "tid": 1012603,
+            "windowCpuPercentOfOneCore": 0.06666059230573498
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.06666702348205522,
+            "cpuSeconds": 0.04,
+            "firstObservedSeconds": 0.0023026741109788418,
+            "lastObservedSeconds": 60.00198154198006,
+            "name": "ps-correction",
+            "observedSeconds": 59.99967886786908,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798609,
+            "tid": 1012604,
+            "windowCpuPercentOfOneCore": 0.06666059230573498
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.016666762660771602,
+            "cpuSeconds": 0.01,
+            "firstObservedSeconds": 0.002520930953323841,
+            "lastObservedSeconds": 60.002175354165956,
+            "name": "ps-rf-monitor",
+            "observedSeconds": 59.99965442321263,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798609,
+            "tid": 1012605,
+            "windowCpuPercentOfOneCore": 0.016665148076433746
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.016666772166779628,
+            "cpuSeconds": 0.01,
+            "firstObservedSeconds": 0.003813729155808687,
+            "lastObservedSeconds": 60.00343393115327,
+            "name": "rx-state-saver",
+            "observedSeconds": 59.99962020199746,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798711,
+            "tid": 1012633,
+            "windowCpuPercentOfOneCore": 0.016665148076433746
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.0,
+            "cpuSeconds": 0.0,
+            "firstObservedSeconds": 0.0012936501298099756,
+            "lastObservedSeconds": 60.000993720954284,
+            "name": "pa-preset-saver",
+            "observedSeconds": 59.999700070824474,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798600,
+            "tid": 1012588,
+            "windowCpuPercentOfOneCore": 0.0
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.0,
+            "cpuSeconds": 0.0,
+            "firstObservedSeconds": 0.0027968899812549353,
+            "lastObservedSeconds": 60.0024582950864,
+            "name": "Wflush0",
+            "observedSeconds": 59.999661405105144,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798609,
+            "tid": 1012606,
+            "windowCpuPercentOfOneCore": 0.0
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.0,
+            "cpuSeconds": 0.0,
+            "firstObservedSeconds": 0.004160095006227493,
+            "lastObservedSeconds": 60.00381766608916,
+            "name": "rx-opus",
+            "observedSeconds": 59.999657571082935,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120801333,
+            "tid": 1013112,
+            "windowCpuPercentOfOneCore": 0.0
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2
+            ],
+            "cpuPercentOfOneCore": 0.0,
+            "cpuSeconds": 0.0,
+            "firstObservedSeconds": 0.004899993073195219,
+            "lastObservedSeconds": 60.004558600950986,
+            "name": "Wflush1",
+            "observedSeconds": 59.99965860787779,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 124536790,
+            "tid": 1283732,
+            "windowCpuPercentOfOneCore": 0.0
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2
+            ],
+            "cpuPercentOfOneCore": 0.0,
+            "cpuSeconds": 0.0,
+            "firstObservedSeconds": 0.005277191987261176,
+            "lastObservedSeconds": 60.00493061495945,
+            "name": "Wchan1",
+            "observedSeconds": 59.99965342297219,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 124536804,
+            "tid": 1283738,
+            "windowCpuPercentOfOneCore": 0.0
+          }
+        ],
+        "window": "baseline-connected"
+      },
+      {
+        "bridge_commit": "76c6dc1f925e224262339680fb7ad8c431ce1a53",
+        "cpu_pct_core": 41.359757829234816,
+        "governors": {
+          "cpu0": "ondemand",
+          "cpu1": "ondemand",
+          "cpu2": "ondemand",
+          "cpu3": "ondemand"
+        },
+        "measurement": {
+          "counterDeltas": {
+            "dma_bytes": 207642624,
+            "dma_reads": 50693,
+            "fifo_almost_full": 0,
+            "fifo_empty_observations": 34,
+            "fifo_over_threshold": 0,
+            "fifo_overflows": 0,
+            "frames": 2883925,
+            "header_errors": 0,
+            "header_resyncs": 0,
+            "host_buffer_drop_bytes": 0,
+            "host_buffer_drops": 0,
+            "host_discontinuities": 0,
+            "host_pool_starvations": 0,
+            "samples": 23071400
+          },
+          "fifoPolls": null,
+          "fifoSessionHighWaterWords": 4654,
+          "fifoSnapshotAtEnd": {
+            "event_transitions": [
+              574508,
+              1452,
+              157880,
+              3009
+            ],
+            "generation": 2794,
+            "maximum_words": [
+              16385,
+              4094,
+              257,
+              718
+            ],
+            "minimum_words": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "occupancy_words": [
+              324,
+              0,
+              257,
+              0
+            ],
+            "scope": "last owner snapshot; acquisition age unknown; min/max/events are FPGA boot lifetime",
+            "status": "available",
+            "valid": true
+          },
+          "latencies": {
+            "dma_completion_gap": {
+              "buckets": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                201,
+                50490,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "count": 50693,
+              "p95UpperUs": 2048,
+              "p99UpperUs": 2048,
+              "scope": "window bucket deltas; open last bucket has no finite bound",
+              "sessionMaxUsAtEnd": 50902,
+              "windowMaxUs": null
+            },
+            "dma_read": {
+              "buckets": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                42599,
+                7943,
+                151,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "count": 50693,
+              "p95UpperUs": 128,
+              "p99UpperUs": 128,
+              "scope": "window bucket deltas; open last bucket has no finite bound",
+              "sessionMaxUsAtEnd": 1372,
+              "windowMaxUs": null
+            },
+            "host_queue_age": {
+              "buckets": [
+                12,
+                40,
+                57,
+                128,
+                359,
+                888,
+                1601,
+                3159,
+                5906,
+                12038,
+                24003,
+                2478,
+                19,
+                5,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "count": 50693,
+              "p95UpperUs": 1024,
+              "p99UpperUs": 2048,
+              "scope": "window bucket deltas; open last bucket has no finite bound",
+              "sessionMaxUsAtEnd": 302341,
+              "windowMaxUs": null
+            },
+            "parser": {
+              "buckets": [
+                0,
+                0,
+                0,
+                0,
+                37179,
+                12964,
+                424,
+                110,
+                12,
+                4,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "count": 50693,
+              "p95UpperUs": 32,
+              "p99UpperUs": 64,
+              "scope": "window bucket deltas; open last bucket has no finite bound",
+              "sessionMaxUsAtEnd": 14918,
+              "windowMaxUs": null
+            }
+          },
+          "limits": "FIFO high-water and latency maxima are session values. FPGA min/max/events are boot lifetime. No sub-second FIFO occupancy coverage, cancellation deadline, loss-free proof or longer-wait approval follows from this report.",
+          "observations": 61,
+          "publishedWindowSeconds": 60.081,
+          "radioAtEnd": {
+            "adc": 0,
+            "audio": 1,
+            "connections": 2,
+            "ddc": 6,
+            "frequency_hz": 7205000,
+            "iq": 1,
+            "sample_rate_hz": 384000
+          },
+          "radioAtStart": {
+            "adc": 0,
+            "audio": 1,
+            "connections": 2,
+            "ddc": 6,
+            "frequency_hz": 7205000,
+            "iq": 1,
+            "sample_rate_hz": 384000
+          },
+          "rates": {
+            "averageReadBytes": 4096.080800110469,
+            "dmaBytesPerSecond": 3456044.7396015376,
+            "dmaReadsPerSecond": 843.744278557281
+          },
+          "satpWindow": {
+            "counterDeltas": {
+              "frames_rx": 0,
+              "invalid": 22576,
+              "packets_rx": 0
+            },
+            "perSecond": {
+              "frames_rx": 0.0,
+              "invalid": 374.96678182301355,
+              "packets_rx": 0.0
+            },
+            "seconds": 60.208
+          },
+          "stableRadioAndClients": true,
+          "waitPolicyAtEnd": {
+            "feedback_fifo_poll_us": null,
+            "fifo_poll_us": 250,
+            "paused_wait_cap_us": null,
+            "reader_wait_mode": null,
+            "rx_fifo_poll_cap_us": null
+          }
+        },
+        "threads": [
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 19.699952749337942,
+            "cpuSeconds": 11.82,
+            "firstObservedSeconds": 0.0030655921436846256,
+            "lastObservedSeconds": 60.00320950313471,
+            "name": "Wchan0",
+            "observedSeconds": 60.00014391099103,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798636,
+            "tid": 1012615,
+            "windowCpuPercentOfOneCore": 19.696757611021816
+          },
+          {
+            "allowedCpus": [
+              2
+            ],
+            "cpuPercentOfOneCore": 5.9000174097629055,
+            "cpuSeconds": 3.54,
+            "firstObservedSeconds": 0.001870661973953247,
+            "lastObservedSeconds": 60.00169361406006,
+            "name": "saturn-xdma-rx",
+            "observedSeconds": 59.999822952086106,
+            "priority": 22,
+            "samples": 61,
+            "scheduler": 1,
+            "startTicks": 120798608,
+            "tid": 1012601,
+            "windowCpuPercentOfOneCore": 5.899028929189275
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 5.066678394514067,
+            "cpuSeconds": 3.04,
+            "firstObservedSeconds": 0.0009363770950585604,
+            "lastObservedSeconds": 60.0007974950131,
+            "name": "saturn-bridge",
+            "observedSeconds": 59.999861117918044,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798590,
+            "tid": 1012574,
+            "windowCpuPercentOfOneCore": 5.065832752750112
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 4.033195862456751,
+            "cpuSeconds": 2.42,
+            "firstObservedSeconds": 0.004124060971662402,
+            "lastObservedSeconds": 60.00616915198043,
+            "name": "rx-opus",
+            "observedSeconds": 60.00204509100877,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120801333,
+            "tid": 1013113,
+            "windowCpuPercentOfOneCore": 4.03266949396555
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 1.333282645235278,
+            "cpuSeconds": 0.8,
+            "firstObservedSeconds": 0.004292706958949566,
+            "lastObservedSeconds": 60.00657375808805,
+            "name": "saturn-bridge",
+            "observedSeconds": 60.0022810511291,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 124536703,
+            "tid": 1283725,
+            "windowCpuPercentOfOneCore": 1.3331138823026611
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 1.2499454357993571,
+            "cpuSeconds": 0.75,
+            "firstObservedSeconds": 0.004467556020244956,
+            "lastObservedSeconds": 60.00708675198257,
+            "name": "saturn-bridge",
+            "observedSeconds": 60.002619195962325,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 124536708,
+            "tid": 1283726,
+            "windowCpuPercentOfOneCore": 1.2497942646587448
+          },
+          {
+            "allowedCpus": [
+              3
+            ],
+            "cpuPercentOfOneCore": 1.1166550545312994,
+            "cpuSeconds": 0.67,
+            "firstObservedSeconds": 0.003427457995712757,
+            "lastObservedSeconds": 60.00405140011571,
+            "name": "saturn-shared-t",
+            "observedSeconds": 60.00062394212,
+            "priority": 21,
+            "samples": 61,
+            "scheduler": 1,
+            "startTicks": 120798660,
+            "tid": 1012623,
+            "windowCpuPercentOfOneCore": 1.1164828764284787
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2
+            ],
+            "cpuPercentOfOneCore": 0.9999412509864323,
+            "cpuSeconds": 0.6,
+            "firstObservedSeconds": 0.00481812609359622,
+            "lastObservedSeconds": 60.00834327400662,
+            "name": "PURESIGNAL",
+            "observedSeconds": 60.003525147913024,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 124536803,
+            "tid": 1283737,
+            "windowCpuPercentOfOneCore": 0.9998354117269957
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.7499830787570058,
+            "cpuSeconds": 0.45,
+            "firstObservedSeconds": 0.0037708980962634087,
+            "lastObservedSeconds": 60.00512462807819,
+            "name": "saturn-satp",
+            "observedSeconds": 60.00135372998193,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798711,
+            "tid": 1012634,
+            "windowCpuPercentOfOneCore": 0.7498765587952468
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.5666632332836258,
+            "cpuSeconds": 0.34,
+            "firstObservedSeconds": 0.0032387941610068083,
+            "lastObservedSeconds": 60.003602331038564,
+            "name": "saturn-shared-d",
+            "observedSeconds": 60.00036353687756,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798660,
+            "tid": 1012622,
+            "windowCpuPercentOfOneCore": 0.566573399978631
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.41666857441208527,
+            "cpuSeconds": 0.25,
+            "firstObservedSeconds": 0.0016726651228964329,
+            "lastObservedSeconds": 60.00139795104042,
+            "name": "saturn-mon",
+            "observedSeconds": 59.99972528591752,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798603,
+            "tid": 1012592,
+            "windowCpuPercentOfOneCore": 0.4165980882195816
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.13333337336210702,
+            "cpuSeconds": 0.08,
+            "firstObservedSeconds": 0.0020601600408554077,
+            "lastObservedSeconds": 60.00204214709811,
+            "name": "saturn-bridge",
+            "observedSeconds": 59.999981987057254,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798609,
+            "tid": 1012602,
+            "windowCpuPercentOfOneCore": 0.13331138823026611
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.06666661616780792,
+            "cpuSeconds": 0.04,
+            "firstObservedSeconds": 0.0022458061575889587,
+            "lastObservedSeconds": 60.00229125516489,
+            "name": "display-spectru",
+            "observedSeconds": 60.0000454490073,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798609,
+            "tid": 1012603,
+            "windowCpuPercentOfOneCore": 0.06665569411513306
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.06666658283454663,
+            "cpuSeconds": 0.04,
+            "firstObservedSeconds": 0.002514895051717758,
+            "lastObservedSeconds": 60.002590344054624,
+            "name": "ps-correction",
+            "observedSeconds": 60.00007544900291,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798609,
+            "tid": 1012604,
+            "windowCpuPercentOfOneCore": 0.06665569411513306
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.016666728187217324,
+            "cpuSeconds": 0.01,
+            "firstObservedSeconds": 0.0012883171439170837,
+            "lastObservedSeconds": 60.00106684397906,
+            "name": "pa-preset-saver",
+            "observedSeconds": 59.999778526835144,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798600,
+            "tid": 1012588,
+            "windowCpuPercentOfOneCore": 0.016663923528783264
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.016666638769527717,
+            "cpuSeconds": 0.01,
+            "firstObservedSeconds": 0.0027118001598864794,
+            "lastObservedSeconds": 60.00281223002821,
+            "name": "ps-rf-monitor",
+            "observedSeconds": 60.000100429868326,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798609,
+            "tid": 1012605,
+            "windowCpuPercentOfOneCore": 0.016663923528783264
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.0,
+            "cpuSeconds": 0.0,
+            "firstObservedSeconds": 0.0028863900806754827,
+            "lastObservedSeconds": 60.002998820040375,
+            "name": "Wflush0",
+            "observedSeconds": 60.0001124299597,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798609,
+            "tid": 1012606,
+            "windowCpuPercentOfOneCore": 0.0
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.0,
+            "cpuSeconds": 0.0,
+            "firstObservedSeconds": 0.003601697040721774,
+            "lastObservedSeconds": 60.004749428946525,
+            "name": "rx-state-saver",
+            "observedSeconds": 60.0011477319058,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120798711,
+            "tid": 1012633,
+            "windowCpuPercentOfOneCore": 0.0
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "cpuPercentOfOneCore": 0.0,
+            "cpuSeconds": 0.0,
+            "firstObservedSeconds": 0.003953081090003252,
+            "lastObservedSeconds": 60.00565488100983,
+            "name": "rx-opus",
+            "observedSeconds": 60.00170179991983,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 120801333,
+            "tid": 1013112,
+            "windowCpuPercentOfOneCore": 0.0
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2
+            ],
+            "cpuPercentOfOneCore": 0.0,
+            "cpuSeconds": 0.0,
+            "firstObservedSeconds": 0.004651942988857627,
+            "lastObservedSeconds": 60.00776567007415,
+            "name": "Wflush1",
+            "observedSeconds": 60.00311372708529,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 124536790,
+            "tid": 1283732,
+            "windowCpuPercentOfOneCore": 0.0
+          },
+          {
+            "allowedCpus": [
+              0,
+              1,
+              2
+            ],
+            "cpuPercentOfOneCore": 0.0,
+            "cpuSeconds": 0.0,
+            "firstObservedSeconds": 0.004993643146008253,
+            "lastObservedSeconds": 60.008807379053906,
+            "name": "Wchan1",
+            "observedSeconds": 60.0038137359079,
+            "priority": 0,
+            "samples": 61,
+            "scheduler": 0,
+            "startTicks": 124536804,
+            "tid": 1283738,
+            "windowCpuPercentOfOneCore": 0.0
+          }
+        ],
+        "window": "baseline-before-switch"
+      }
+    ],
+    "driver": {
+      "kernel": "6.18.50+rpt-rpi-v8",
+      "modulePath": "/lib/modules/6.18.50+rpt-rpi-v8/updates/dkms/xdma.ko.xz",
+      "moduleSha256": "bca711ff7e3acf3149d18c4ada3ff7eb0e79475a7c8e4f7c431496f47ed30cc9",
+      "parameters": {
+        "c2h_timeout": "10",
+        "h2c_timeout": "10",
+        "interrupt_mode": "0",
+        "poll_mode": "0",
+        "transfer_latency_warn_us": "5000"
+      }
+    }
+  }
+}

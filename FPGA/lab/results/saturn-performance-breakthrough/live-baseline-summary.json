@@ -1,0 +1,22 @@
+{
+    "type": "summary",
+    "duration_seconds": 59.097,
+    "matched_owner_samples": 31,
+    "workload_keys": [
+        "xdma|client=1|connections=2|iq=1|audio=1"
+    ],
+    "iq_pairs_per_sec": 383999.323146691,
+    "dma_reads_per_sec": 843.7484136250571,
+    "dma_MiB_per_sec": 3.2958922407228792,
+    "cpu_pct_core": 54.76389120640748,
+    "counter_deltas": {
+        "dma_reads": 49863,
+        "dma_bytes": 204238848,
+        "iq_pairs": 22693208,
+        "published_pairs": 22692864,
+        "host_buffer_drops": 0,
+        "publication_dropped_pairs": 0,
+        "source_discontinuities": 0,
+        "xdma_irq": 50565
+    }
+}

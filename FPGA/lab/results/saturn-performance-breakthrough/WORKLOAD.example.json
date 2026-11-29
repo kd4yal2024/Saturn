@@ -1,0 +1,44 @@
+{
+  "qualification": "example pending physical review",
+  "radio": {
+    "kernel": "6.18.50+rpt-rpi-v8",
+    "fpga_image": "0x53460004",
+    "fpga_firmware": "1.31.002",
+    "backend": "direct-xdma",
+    "receiver": 6,
+    "adc": 0,
+    "sample_rate_hz": 384000,
+    "minimum_dma_read_bytes": 4096,
+    "fifo_rx_poll_cap_us": 500,
+    "frequency_hz": 27385000,
+    "rx_antenna": null,
+    "rx_attenuation_db": null,
+    "satp": false,
+    "rxc1_poll": false,
+    "rf_enabled": false
+  },
+  "workload": {
+    "recorded_signal_sha256": null,
+    "demodulation": "USB",
+    "filter_low_hz": null,
+    "filter_high_hz": null,
+    "agc_mode": null,
+    "noise_reduction": ["OFF", "NNR", "NNR_PREMIUM"],
+    "collect_noise_reduction_in_separate_runs": true,
+    "display_profiles": [
+      {"kind": "server-spectrum", "fft_size": 16384, "refresh_interval_ms": 100},
+      {"kind": "server-spectrum", "fft_size": 4096, "refresh_interval_ms": 33},
+      {"kind": "raw-iq", "client_resolution": null, "refresh_interval_ms": null}
+    ],
+    "collect_display_profiles_in_separate_runs": true,
+    "listeners": 2,
+    "audio_codec": "pcm",
+    "audio_rate_hz": 48000,
+    "playout_cap_ms": 120,
+    "network_path": null,
+    "cpu_affinity": null,
+    "cpu_governor": null,
+    "minimum_mem_available_mib": 128,
+    "maximum_bridge_rss_mib": 256
+  }
+}

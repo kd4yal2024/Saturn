@@ -1,0 +1,190 @@
+
+added 78 packages in 3s
+
+> saturn-remote-web@0.1.0 typecheck
+> tsc --noEmit
+
+
+> saturn-remote-web@0.1.0 check:seam
+> node scripts/check-template-seam.mjs
+
+check-template-seam: OK — 255 api entries, all referenced by the template; 28 inline script blocks parse across 13 templates
+
+> saturn-remote-web@0.1.0 test
+> vitest run
+
+
+ RUN  v1.6.1 /home/jd/worktrees/saturn-performance-01/update_manager/remote-web
+
+ ✓ tests/split-sockets.test.ts  (9 tests) 7ms
+ ✓ tests/tx-opus-encoder.test.ts  (10 tests) 10ms
+ ✓ tests/tx-generation-review.test.ts  (13 tests) 23ms
+ ✓ tests/tx-uplink.test.ts  (16 tests) 12ms
+ ✓ tests/settings-layout.test.ts  (15 tests) 30ms
+ ✓ tests/tx-path.test.ts  (17 tests) 29ms
+ ✓ tests/spectrum-row.test.ts  (13 tests) 138ms
+ ✓ tests/display-fft-producer.test.ts  (14 tests) 100ms
+ ✓ tests/tx-release-matrix.test.ts  (15 tests) 184ms
+ ✓ tests/puresignal-test-view.test.ts  (28 tests) 31ms
+ ✓ tests/settings-normalize.test.ts  (11 tests) 30ms
+ ✓ tests/tci-apply.test.ts  (32 tests) 47ms
+ ✓ tests/rf-monitor.test.ts  (15 tests) 131ms
+ ✓ tests/managed-pcm.test.ts  (89 tests) 268ms
+ ✓ tests/rx-opus-template.test.ts  (14 tests) 156ms
+ ✓ tests/correction-monitor.test.ts  (14 tests) 244ms
+ ✓ tests/receive-only-validation-template.test.ts  (22 tests) 586ms
+ ✓ tests/terrain.test.ts  (22 tests) 280ms
+ ✓ tests/band-guide.test.ts  (14 tests) 359ms
+ ✓ tests/rx-counter-v31-template.test.ts  (10 tests) 31ms
+ ✓ tests/settings-registry.test.ts  (21 tests) 455ms
+ ✓ tests/app-state.test.ts  (42 tests) 81ms
+ ✓ tests/rx-opus.test.ts  (10 tests) 25ms
+ ✓ tests/display.test.ts  (26 tests) 46ms
+ ✓ tests/display-profile.test.ts  (10 tests) 116ms
+ ✓ tests/tx-fault-ready-lock.test.ts  (2 tests) 33ms
+ ✓ tests/legacy-socket-adapter.test.ts  (7 tests) 54ms
+ ✓ tests/meter-math.test.ts  (31 tests) 25ms
+ ✓ tests/tx-opus-acceptance.test.ts  (3 tests) 47ms
+ ✓ tests/perf-snapshot.test.ts  (4 tests) 13ms
+ ✓ tests/managed-microphone-startup.test.ts  (7 tests) 32ms
+ ✓ tests/phase2-phone-menu.test.ts  (10 tests) 38ms
+ ✓ tests/band-settings-roundtrip.test.ts  (30 tests) 1192ms
+ ✓ tests/apply-prefs.test.ts  (14 tests) 68ms
+ ✓ tests/display-reviewed-template.test.ts  (5 tests) 163ms
+ ✓ tests/satp.test.ts  (7 tests) 115ms
+ ✓ tests/reconnect-supervisor.test.ts  (8 tests) 31ms
+ ✓ tests/setup-tx-controls.test.ts  (4 tests) 50ms
+ ✓ tests/audio.test.ts  (15 tests) 70ms
+ ✓ tests/commands.test.ts  (13 tests) 20ms
+ ✓ tests/tx-presentation.test.ts  (14 tests) 15ms
+ ✓ tests/hardware-ptt.test.ts  (9 tests) 19ms
+ ✓ tests/rx-spectrum-measure.test.ts  (5 tests) 232ms
+ ✓ tests/operator-controls-template.test.ts  (8 tests) 66ms
+ ✓ tests/tx-visual-state-template.test.ts  (11 tests) 52ms
+ ✓ tests/managed-ps-actions.test.ts  (42 tests) 1927ms
+ ✓ tests/helpers.test.ts  (33 tests) 20ms
+ ✓ tests/spectrum-row-template.test.ts  (62 tests) 1518ms
+ ✓ tests/per-ddc-almost-full-template.test.ts  (5 tests) 59ms
+ ✓ tests/bridge-command-guards-template.test.ts  (8 tests) 21ms
+ ✓ tests/puresignal-freshness.test.ts  (6 tests) 29ms
+ ✓ tests/display-response.test.ts  (4 tests) 37ms
+ ✓ tests/fpga-adc-v30-template.test.ts  (5 tests) 7ms
+ ✓ tests/display-clarity.test.ts  (2 tests) 20ms
+ ✓ tests/managed-mic-presentation.test.ts  (3 tests) 26ms
+ ✓ tests/fpga-image-identity-template.test.ts  (6 tests) 8ms
+ ✓ tests/tx-display.test.ts  (6 tests) 61ms
+ ✓ tests/display-workspace-template.test.ts  (6 tests) 16ms
+ ✓ tests/pa-calibration.test.ts  (4 tests) 50ms
+ ✓ tests/rx-telemetry.test.ts  (4 tests) 23ms
+ ✓ tests/operations-drawer-template.test.ts  (6 tests) 35ms
+ ✓ tests/settings-workbench.test.ts  (7 tests) 75ms
+ ✓ tests/remote-next-smoke.test.ts  (1 test) 35ms
+ ✓ tests/setup-drawer-template.test.ts  (6 tests) 49ms
+ ✓ tests/passband.test.ts  (9 tests) 20ms
+ ✓ tests/rx-playback-buffer.test.ts  (11 tests) 1852ms
+ ✓ tests/signal-monitor.test.ts  (6 tests) 23ms
+ ✓ tests/waterfall-palette.test.ts  (13 tests) 59ms
+ ✓ tests/rx-apply.test.ts  (5 tests) 23ms
+ ✓ tests/dsp-presets.test.ts  (15 tests) 23ms
+ ✓ tests/prefs-from-state.test.ts  (5 tests) 68ms
+ ✓ tests/speaker-pacing-diagnostics-template.test.ts  (3 tests) 8ms
+ ✓ tests/performance-lab-template.test.ts  (1 test) 6ms
+ ✓ tests/peak-assist.test.ts  (7 tests) 8ms
+ ✓ tests/display-cleanup.test.ts  (6 tests) 2304ms
+ ✓ tests/rx-frame.test.ts  (5 tests) 22ms
+ ✓ tests/controller.test.ts  (4 tests) 34ms
+ ✓ tests/peak-tune-toggle.test.ts  (2 tests) 46ms
+ ✓ tests/rx-underrun-recorder.test.ts  (5 tests) 73ms
+ ✓ tests/tx-monitor.test.ts  (6 tests) 33ms
+ ✓ tests/band.test.ts  (8 tests) 17ms
+ ✓ tests/control-context-template.test.ts  (5 tests) 32ms
+ ✓ tests/fpga-fifo-v29-template.test.ts  (4 tests) 20ms
+ ✓ tests/tx-safety-template.test.ts  (5 tests) 30ms
+ ✓ tests/transport-mode.test.ts  (5 tests) 8ms
+ ✓ tests/rx-sab-start.test.ts  (2 tests) 62ms
+ ✓ tests/runtime-session.test.ts  (3 tests) 63ms
+ ✓ tests/tx-power-edit.test.ts  (3 tests) 155ms
+ ✓ tests/direct-xdma-duc-template.test.ts  (3 tests) 7ms
+ ✓ tests/browser-capture-review.test.ts  (2 tests) 17ms
+ ✓ tests/overview-appliance-controls-template.test.ts  (4 tests) 10ms
+ ✓ tests/ps-panel-layout.test.ts  (4 tests) 24ms
+ ✓ tests/runtime-storage.test.ts  (2 tests) 13ms
+ ✓ tests/tx-audio-profile.test.ts  (3 tests) 10ms
+ ✓ tests/fft-parity.test.ts  (3 tests) 70ms
+ ✓ tests/display-layout.test.ts  (3 tests) 5ms
+ ✓ tests/display-bridge-replay.test.mjs  (1 test) 124ms
+ ✓ tests/puresignal-measurement-contract.test.ts  (1 test) 4ms
+ ✓ tests/rx-audio-template.test.ts  (3 tests) 16ms
+ ✓ tests/fft.test.ts  (7 tests) 1337ms
+ ✓ tests/control-context.test.ts  (4 tests) 6ms
+ ✓ tests/operations-drawer.test.ts  (3 tests) 6ms
+ ✓ tests/responsive-layout.test.ts  (3 tests) 5ms
+ ✓ tests/tci-parser.test.ts  (4 tests) 8ms
+ ✓ tests/rx-profile.test.ts  (3 tests) 7ms
+ ✓ tests/frequency.test.ts  (4 tests) 7ms
+ ✓ tests/audio-scope.test.ts  (2 tests) 10ms
+ ✓ tests/tci-frame.test.ts  (2 tests) 14ms
+ ✓ tests/template-script-scope.test.ts  (15 tests) 1292ms
+ ✓ tests/setup-navigation.test.ts  (3 tests) 8ms
+ ✓ tests/display-scratch.test.ts  (3 tests) 2298ms
+ ✓ tests/timing-probe.test.ts  (8 tests) 1164ms
+
+ Test Files  112 passed (112)
+      Tests  1153 passed (1153)
+   Start at  13:15:08
+   Duration  7.69s (transform 14.15s, setup 24ms, collect 29.73s, tests 21.22s, environment 69ms, prepare 30.94s)
+
+
+> saturn-remote-web@0.1.0 build
+> vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 85 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/saturn-remote-next.js  585.52 kB │ gzip: 207.42 kB │ map: 1,090.94 kB
+✓ built in 870ms
+
+> saturn-remote-web@0.1.0 postbuild
+> npm run check:ui-assets
+
+
+> saturn-remote-web@0.1.0 check:ui-assets
+> node scripts/check-ui-asset-budget.mjs
+
+Font + icon encoded payload: 116195 / 250000 bytes, in one IIFE
+
+> saturn-remote-web@0.1.0 validate:rx-playback
+> node scripts/validate-rx-playback.mjs --output=/home/jd/builds/saturn-performance-01/chrome-playout
+
+{
+  "status": "passed",
+  "runs": [
+    {
+      "enabled": false,
+      "underruns": 4,
+      "overflows": 0,
+      "targetMs": 0
+    },
+    {
+      "enabled": true,
+      "underruns": 1,
+      "overflows": 0,
+      "targetMs": 64
+    },
+    {
+      "enabled": true,
+      "underruns": 0,
+      "overflows": 0,
+      "targetMs": 48
+    },
+    {
+      "enabled": false,
+      "underruns": 4,
+      "overflows": 0,
+      "targetMs": 0
+    }
+  ],
+  "output": "/home/jd/builds/saturn-performance-01/chrome-playout"
+}

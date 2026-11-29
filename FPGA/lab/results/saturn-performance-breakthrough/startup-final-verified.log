@@ -1,0 +1,2 @@
+before: total drops 8805, cold starts with drops 20/20, stream-to-first-poll median 804463.5 us
+after: total drops 0, cold starts with drops 0/20, stream-to-first-poll median 12.0 us

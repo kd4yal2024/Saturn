@@ -1,0 +1,6 @@
+WDSP211 model=0 finite_audio=yes energy=4273.24995 mean_exchange_ms=1.542616 max_exchange_ms=7.715199 synthetic_audio_seconds=5.546667
+WDSP211 model=1 finite_audio=yes energy=1642.90793 mean_exchange_ms=3.333118 max_exchange_ms=16.666759 synthetic_audio_seconds=5.546667
+WDSP211 model=2 finite_audio=yes energy=2116.27125 mean_exchange_ms=1.690108 max_exchange_ms=9.025059 synthetic_audio_seconds=5.546667
+WDSP211 model=3 finite_audio=yes energy=1.04787261e-06 mean_exchange_ms=3.813812 max_exchange_ms=17.862690 synthetic_audio_seconds=5.546667
+WDSP211 version/alignment/wisdom/four-model/close contracts passed; RF untested
+NNR stage profile reports: 4

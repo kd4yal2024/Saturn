@@ -1,0 +1,154 @@
+{
+    "type": "summary",
+    "seconds": 50.00072909400001,
+    "connections": [
+        2
+    ],
+    "frequencies": [
+        27345000,
+        27365000,
+        27385000
+    ],
+    "thread_stats": [
+        {
+            "thread": "Wchan0",
+            "cpu_pct_core": 22.69512665838648,
+            "wait_ms_per_sec": 27.645126702079843
+        },
+        {
+            "thread": "saturn-bridge",
+            "cpu_pct_core": 11.617382540721875,
+            "wait_ms_per_sec": 59.59471623699919
+        },
+        {
+            "thread": "saturn-xdma-rx",
+            "cpu_pct_core": 6.220844292395029,
+            "wait_ms_per_sec": 0.27543274367278364
+        },
+        {
+            "thread": "saturn-rx-dsp",
+            "cpu_pct_core": 5.201597492929549,
+            "wait_ms_per_sec": 21.42958353638442
+        },
+        {
+            "thread": "rx-opus",
+            "cpu_pct_core": 4.124683380361908,
+            "wait_ms_per_sec": 8.773453686551155
+        },
+        {
+            "thread": "saturn-rx-displ",
+            "cpu_pct_core": 2.0419849280208173,
+            "wait_ms_per_sec": 25.90600908168429
+        },
+        {
+            "thread": "saturn-shared-t",
+            "cpu_pct_core": 1.8906410348993057,
+            "wait_ms_per_sec": 0.01916708050793208
+        },
+        {
+            "thread": "PURESIGNAL",
+            "cpu_pct_core": 1.199596803623361,
+            "wait_ms_per_sec": 21.08395911623824
+        },
+        {
+            "thread": "saturn-shared-d",
+            "cpu_pct_core": 0.6910659429593475,
+            "wait_ms_per_sec": 13.21224816058279
+        },
+        {
+            "thread": "saturn-mon",
+            "cpu_pct_core": 0.5077130905886386,
+            "wait_ms_per_sec": 8.25174775400446
+        },
+        {
+            "thread": "saturn-rx-repla",
+            "cpu_pct_core": 0.322385469013777,
+            "wait_ms_per_sec": 2.3969567078649203
+        },
+        {
+            "thread": "Wflush0",
+            "cpu_pct_core": 0.10728788954086925,
+            "wait_ms_per_sec": 0.30805586796629997
+        },
+        {
+            "thread": "display-spectru",
+            "cpu_pct_core": 0.08823439537663473,
+            "wait_ms_per_sec": 2.599565653445589
+        },
+        {
+            "thread": "ps-correction",
+            "cpu_pct_core": 0.07137994314623462,
+            "wait_ms_per_sec": 1.3046832752650417
+        },
+        {
+            "thread": "ps-rf-monitor",
+            "cpu_pct_core": 0.016357021483875564,
+            "wait_ms_per_sec": 0.3713208254442818
+        },
+        {
+            "thread": "rx-state-saver",
+            "cpu_pct_core": 0.011210872524402154,
+            "wait_ms_per_sec": 0.22241049683682435
+        },
+        {
+            "thread": "pa-preset-saver",
+            "cpu_pct_core": 0.006754799502324232,
+            "wait_ms_per_sec": 0.34922448765042796
+        },
+        {
+            "thread": "Wflush1",
+            "cpu_pct_core": 0.0,
+            "wait_ms_per_sec": 0.0
+        },
+        {
+            "thread": "Wchan1",
+            "cpu_pct_core": 0.0,
+            "wait_ms_per_sec": 0.0
+        }
+    ],
+    "main_thread": {
+        "cpu_pct_core": 5.933764398559591,
+        "wait_ms_per_sec": 25.92579367318775
+    },
+    "delta": {
+        "accepted": 19214320,
+        "publication_drops": 0,
+        "source_gaps": 0,
+        "dsp_skips": 0,
+        "display_skips": 0,
+        "audio_frames": 2340
+    },
+    "acquisition_delta": {
+        "dma_reads": 42262,
+        "host_buffer_drops": 0,
+        "host_discontinuities": 0,
+        "header_resyncs": 0,
+        "fifo_over_threshold": 0
+    },
+    "window_percentiles": {
+        "dma_read": {
+            "p95_upper_us": 128,
+            "p99_upper_us": 256
+        },
+        "dma_completion_gap": {
+            "p95_upper_us": 2048,
+            "p99_upper_us": 2048
+        },
+        "host_queue_age": {
+            "p95_upper_us": 2048,
+            "p99_upper_us": 2048
+        },
+        "parser": {
+            "p95_upper_us": 32,
+            "p99_upper_us": 64
+        },
+        "dsp_age": {
+            "p95_upper_us": 8192,
+            "p99_upper_us": 8192
+        },
+        "display_age": {
+            "p95_upper_us": 8192,
+            "p99_upper_us": 8192
+        }
+    }
+}

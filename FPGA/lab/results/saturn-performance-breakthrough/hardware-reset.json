@@ -1,0 +1,17 @@
+{
+  "boot_id": "9741636c-1f1e-4f4a-833b-89fbbf80fb0a",
+  "verified_fpga_and_host_reset": true,
+  "operator_confirmation": "reboot completed",
+  "observed_at_utc": "2026-11-29T13:33:09.416692+00:00",
+  "host_evidence": "Clean system power-off target in previous boot journal, observed network outage, new boot ID, fresh PCIe link and hardened XDMA probe",
+  "fpga_evidence": {
+    "identity": "FPGA 1.31, PCB2, image 0x53460004",
+    "adc_marker": "0x56333000",
+    "pre_reset_adc_snapshot_valid": true,
+    "pre_reset_adc1_episode_count": 4294967295,
+    "pre_reset_adc1_high_clocks": 4294967295,
+    "post_reset_snapshot_status": 0,
+    "post_reset_adc1_latched_episode_count": 0,
+    "post_reset_adc1_latched_high_clocks": 0
+  }
+}

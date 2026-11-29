@@ -1,0 +1,56 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running unittests src/main.rs (/home/jd/builds/saturn-continuity-01/target/x86_64-unknown-linux-gnu/debug/deps/saturn_bridge-6b0fd60c0ff71b5f)
+
+running 1 test
+test shared_backend::runtime_tests::actual_run_inner_wan_spectrum_receive_both_backends ... saturn-bridge: TCI websocket listening on 127.0.0.1:33229
+saturn-bridge: TCP_NODELAY on accepted TCI sockets: on
+saturn-bridge: shared TX lifecycle phase=ReadyOff stop_id=0 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=0 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=ReadyOff stop_id=0 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+saturn-bridge: shared TX lifecycle phase=AwaitingAuthority stop_id=1 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=16256 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=AwaitingAuthority stop_id=1 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+runtime fixture slow step=receive us=22694
+saturn-bridge: shared TX lifecycle phase=CleaningNative stop_id=1 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=257475 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=CleaningNative stop_id=1 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+saturn-bridge: shared TX lifecycle phase=ReadyOff stop_id=1 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=257475 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=ReadyOff stop_id=1 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+saturn-bridge: TCI websocket client 1 connected from 127.0.0.1:58348
+saturn-bridge: TCI client 1 assigned operator role (1 connected)
+saturn-bridge: TCI client 1 tx_codec_caps={Pcm} selected=Some(Pcm)
+saturn-bridge: TCI websocket client 2 connected from 127.0.0.1:58350
+saturn-bridge: TCI client 2 assigned viewer role (2 connected)
+saturn-bridge: TCI iq_start requested
+saturn-bridge: TCI audio_start requested
+saturn-bridge: TCI iq_start requested
+saturn-bridge: TCI audio_start requested
+saturn-bridge: startup backend=p2 io_prepared_us=90 continuity_ready_us=10292 rx_workers_ready_us=319141 native_owner_ready_us=409796 acquisition_started_us=90 first_iq_us=433895 ready_snapshot_us=1410840
+run_inner received IQ and audio: iq_frames=0 audio_frames=1523
+
+thread '<unnamed>' (1741680) panicked at src/shared_backend_tests.rs:887:29:
+assertion failed: operator.spectrum_frames >= 10
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+saturn-bridge: shared TX lifecycle phase=AwaitingAuthority stop_id=2 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=68986367 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=AwaitingAuthority stop_id=2 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+saturn-bridge: TCI websocket read error from 127.0.0.1:58350: WebSocket protocol error: Connection reset without closing handshake
+saturn-bridge: TCI client 2 disconnected from 127.0.0.1:58350 (1 connected)
+saturn-bridge: TCI websocket read error from 127.0.0.1:58348: WebSocket protocol error: Connection reset without closing handshake
+saturn-bridge: TCI client 1 disconnected from 127.0.0.1:58348 (0 connected)
+runtime fixture slow step=receive us=24612
+runtime fixture slow step=receive us=22802
+saturn-bridge: shared TX lifecycle phase=CleaningNative stop_id=2 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=68986367 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=CleaningNative stop_id=2 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+saturn-bridge: shared TX lifecycle phase=ReadyOff stop_id=2 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=69271730 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=ReadyOff stop_id=2 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+shared owner completed counters=Counters { performance: SharedTxPerformance { turn: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 0, max_us: 0 }, pump: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 0, max_us: 0 }, render: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 0, max_us: 0 }, output_submission: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 0, max_us: 0 }, output_gap: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 0, max_us: 0 }, source_age: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 0, max_us: 0 }, stop_receipt: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 2, max_us: 56932 } }, last_stale: None, turns: 1979, rejected: 0, mic_blocks: 0, iq_packets: 0, input_component_peak: 0.0, native_iq_component_peak: 0.0, configurations: 2, deadline_stops: 0, max_turn_ns: 69271730, active_max_turn_ns: 0, max_pump_ns: 0, max_feedback_age_ns: 0, active_max_hook_ns: 0, active_max_publish_ns: 0, active_max_render_ns: 0 }
+
+thread 'shared_backend::runtime_tests::actual_run_inner_wan_spectrum_receive_both_backends' (1741660) panicked at src/shared_backend_tests.rs:1932:54:
+called `Result::unwrap()` on an `Err` value: Any { .. }
+FAILED
+
+failures:
+
+failures:
+    shared_backend::runtime_tests::actual_run_inner_wan_spectrum_receive_both_backends
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 847 filtered out; finished in 9.33s
+
+error: test failed, to rerun pass `--bin saturn-bridge`

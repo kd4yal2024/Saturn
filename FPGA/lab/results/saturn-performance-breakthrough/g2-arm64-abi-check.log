@@ -1,0 +1,16 @@
+98a557e367671e353363057ed97855f4cd4b54bdfa6cd453ca018574eb9ea19c  saturn-bridge-aarch64
+270e3e340ca5f112c29a1bdc8fcf14c937ba169356bb0809f5edda11771ebcb0  saturn-go-aarch64
+{"format":"saturn-native-build-info-v1","target":"aarch64","sourcePin":"21a0794b679da0c1a0ecfa33f2a5dca6c6fc8acb4e9f0ba72e0dd40806144434","wdspVersion":211,"wdspArchiveSha256":"2b144f675b9fb6671b147a09c6a410a351090e685711043cf801810e5e922b3f","wdspHeaderSha256":"3c4e9f9094a49bc7651686b28a15e8cf3733baac19af66e1cf6d56a9b6f6c20f","stubNative":false,"defaultTxOwner":"legacy","productionManagedWiring":"opt-in-review","rfQualified":false}
+	linux-vdso.so.1 (0x0000007f8b57c000)
+	libgcc_s.so.1 => /lib/aarch64-linux-gnu/libgcc_s.so.1 (0x0000007f8a930000)
+	libm.so.6 => /lib/aarch64-linux-gnu/libm.so.6 (0x0000007f8a880000)
+	libc.so.6 => /lib/aarch64-linux-gnu/libc.so.6 (0x0000007f8a6c0000)
+	/lib/ld-linux-aarch64.so.1 (0x0000007f8b540000)
+MainPID=3518
+NRestarts=0
+Id=saturn-bridge.service
+
+MainPID=0
+NRestarts=0
+Id=p2app.service
+4745E576BDC5683B877F5CE
