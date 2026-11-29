@@ -1,11 +1,11 @@
 //! FreeDV 700D through the system Codec2 library. Codec and rate conversion
 //! run on normal-priority workers. Radio threads only move bounded PCM blocks.
 use std::{
-    ffi::{CStr, c_int, c_void},
+    ffi::{c_int, c_void, CStr},
     sync::{
-        Arc, Mutex, OnceLock,
         atomic::{AtomicBool, AtomicU64, Ordering},
-        mpsc::{Receiver, SyncSender, TryRecvError, TrySendError, sync_channel},
+        mpsc::{sync_channel, Receiver, SyncSender, TryRecvError, TrySendError},
+        Arc, Mutex, OnceLock,
     },
     time::{Duration, Instant},
 };
@@ -86,9 +86,18 @@ impl Api {
                 max_modem_samples: load!("freedv_get_n_max_modem_samples", Count),
                 nin: load!("freedv_nin", Count),
                 tx: load!("freedv_tx", Audio),
-                rx: load!("freedv_rx", unsafe extern "C" fn(*mut c_void, *mut i16, *mut i16) -> c_int),
-                stats: load!("freedv_get_modem_stats", unsafe extern "C" fn(*mut c_void, *mut c_int, *mut f32)),
-                squelch: load!("freedv_set_squelch_en", unsafe extern "C" fn(*mut c_void, bool)),
+                rx: load!(
+                    "freedv_rx",
+                    unsafe extern "C" fn(*mut c_void, *mut i16, *mut i16) -> c_int
+                ),
+                stats: load!(
+                    "freedv_get_modem_stats",
+                    unsafe extern "C" fn(*mut c_void, *mut c_int, *mut f32)
+                ),
+                squelch: load!(
+                    "freedv_set_squelch_en",
+                    unsafe extern "C" fn(*mut c_void, bool)
+                ),
                 set_sync: load!("freedv_set_sync", unsafe extern "C" fn(*mut c_void, c_int)),
             })
         }

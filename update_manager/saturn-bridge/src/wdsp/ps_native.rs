@@ -459,7 +459,10 @@ impl ScheduledNative for FullNative {
             desired.tx_dexp_enabled = false;
             desired.tx_speech_processor_enabled = false;
             desired.tx_cessb_enabled = false;
-            self.engine.as_mut().ok_or(Fault::NativeFailure)?.sync_model(&temporary);
+            self.engine
+                .as_mut()
+                .ok_or(Fault::NativeFailure)?
+                .sync_model(&temporary);
             if self.mic_gain_readback() != 1.0 {
                 return Err(Fault::NativeFailure);
             }

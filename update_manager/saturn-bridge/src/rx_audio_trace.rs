@@ -1,11 +1,15 @@
 //! Opt-in host-side RX timing. Each producer uses one try-lock and drops a
 //! diagnostic event on contention. Export runs on a separate thread.
 use std::collections::VecDeque;
-#[cfg(feature = "managed-puresignal")]
-use std::{fs::OpenOptions, io::{BufWriter, Write}, path::PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+#[cfg(feature = "managed-puresignal")]
+use std::{
+    fs::OpenOptions,
+    io::{BufWriter, Write},
+    path::PathBuf,
+};
 
 const CAPACITY: usize = 4096;
 const AFTER_INCIDENT: usize = 512;
@@ -61,14 +65,14 @@ impl Trace {
     }
 
     #[cfg(feature = "managed-puresignal")]
-    pub(crate) fn start(backend: crate::config::RadioBackend) -> std::io::Result<Option<Arc<Self>>> {
+    pub(crate) fn start(
+        backend: crate::config::RadioBackend,
+    ) -> std::io::Result<Option<Arc<Self>>> {
         let Some(directory) = std::env::var_os("SATURN_RX_AUDIO_TRACE_DIR") else {
             return Ok(None);
         };
-        let path = PathBuf::from(directory).join(format!(
-            "rx-audio-{}-{backend:?}.json",
-            std::process::id()
-        ));
+        let path = PathBuf::from(directory)
+            .join(format!("rx-audio-{}-{backend:?}.json", std::process::id()));
         let trace = Arc::new(Self {
             origin: Instant::now(),
             ring: Arc::new(Mutex::new(Ring {

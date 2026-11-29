@@ -132,7 +132,10 @@ impl P2Session {
         self.shared_receive_keepalive(&stopped).map(|_| ())
     }
     #[cfg(feature = "managed-puresignal")]
-    pub(crate) fn shared_receive_keepalive(&self, model: &RadioModel) -> io::Result<Option<Instant>> {
+    pub(crate) fn shared_receive_keepalive(
+        &self,
+        model: &RadioModel,
+    ) -> io::Result<Option<Instant>> {
         let fence = self
             .offline_output_fence
             .as_ref()
@@ -406,7 +409,7 @@ impl P2Session {
                             return Ok(ReceiveOutcome {
                                 event: Some(P2Event::ManagedFeedback),
                                 consumed: true,
-                            observation: Some((_observed, self.kernel_ingress.is_some())),
+                                observation: Some((_observed, self.kernel_ingress.is_some())),
                             });
                         }
                         if let Some(stream) = m.stream.as_mut() {
@@ -427,7 +430,7 @@ impl P2Session {
                 Ok(ReceiveOutcome {
                     event: self.decode_event(&buffer[..size], source.port()),
                     consumed: true,
-                            observation: Some((_observed, self.kernel_ingress.is_some())),
+                    observation: Some((_observed, self.kernel_ingress.is_some())),
                 })
             }
             Err(error)

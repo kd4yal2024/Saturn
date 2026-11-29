@@ -162,9 +162,10 @@ impl History {
             Err(TryLockError::WouldBlock) => return Err(ReplayError::Busy),
             Err(TryLockError::Poisoned(error)) => error.into_inner(),
         };
-        let Some(frame) = slot.frame.filter(|frame| {
-            frame.id == id && frame.end() > first_requested_pair
-        }) else {
+        let Some(frame) = slot
+            .frame
+            .filter(|frame| frame.id == id && frame.end() > first_requested_pair)
+        else {
             return Ok(None);
         };
         scratch[..frame.pairs * 2].copy_from_slice(&slot.iq[..frame.pairs * 2]);
@@ -240,7 +241,10 @@ impl History {
     }
 
     fn replay_start_block(&self, bounds: &Range<u64>, first_pair: u64) -> u64 {
-        let oldest = self.slot(bounds.start).try_lock().ok()
+        let oldest = self
+            .slot(bounds.start)
+            .try_lock()
+            .ok()
             .and_then(|slot| slot.frame.filter(|frame| frame.id == bounds.start));
         let Some(oldest) = oldest else {
             return bounds.start;
@@ -410,7 +414,11 @@ impl Publisher {
         };
         if let Some(trace) = &self.history.audio_trace {
             trace.record(
-                if published { "iq_publish" } else { "iq_publish_drop" },
+                if published {
+                    "iq_publish"
+                } else {
+                    "iq_publish_drop"
+                },
                 Instant::now(),
                 frame.input.observed.elapsed(),
                 frame.input.stream.epoch,
@@ -547,18 +555,26 @@ mod tests {
         for _ in 0..200 {
             let begin = Instant::now();
             let mut pairs = 0;
-            publisher.history.replay(range.clone(), |frame, iq| {
-                assert_eq!(frame.first_pair, range.start + pairs);
-                assert_eq!(iq.len(), BLOCK_FLOATS);
-                assert!(iq.iter().zip(pattern.iter()).all(|(a, b)| a.to_bits() == b.to_bits()));
-                pairs += frame.pairs as u64;
-            }).unwrap();
+            publisher
+                .history
+                .replay(range.clone(), |frame, iq| {
+                    assert_eq!(frame.first_pair, range.start + pairs);
+                    assert_eq!(iq.len(), BLOCK_FLOATS);
+                    assert!(iq
+                        .iter()
+                        .zip(pattern.iter())
+                        .all(|(a, b)| a.to_bits() == b.to_bits()));
+                    pairs += frame.pairs as u64;
+                })
+                .unwrap();
             times.push(begin.elapsed().as_nanos());
             assert_eq!(pairs, range.end - range.start);
         }
         times.sort_unstable();
-        println!("tail_replay intervals=200 pairs=16384 p50_ns={} p95_ns={} p99_ns={} max_ns={}",
-            times[99], times[189], times[197], times[199]);
+        println!(
+            "tail_replay intervals=200 pairs=16384 p50_ns={} p95_ns={} p99_ns={} max_ns={}",
+            times[99], times[189], times[197], times[199]
+        );
     }
 
     #[test]

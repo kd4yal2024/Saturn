@@ -184,7 +184,11 @@ pub(crate) struct RxMediaStamp {
 impl RxMediaStamp {
     #[cfg(feature = "managed-puresignal")]
     pub(crate) fn new(epoch: Arc<AtomicU64>, id: u64) -> Self {
-        Self { epoch, id, timing: None }
+        Self {
+            epoch,
+            id,
+            timing: None,
+        }
     }
 
     #[cfg(feature = "managed-puresignal")]
@@ -193,9 +197,23 @@ impl RxMediaStamp {
         self
     }
 
-    pub(crate) fn trace(&self, stage: &'static str, elapsed: Duration, detail: u64, incident: bool) {
+    pub(crate) fn trace(
+        &self,
+        stage: &'static str,
+        elapsed: Duration,
+        detail: u64,
+        incident: bool,
+    ) {
         if let Some(anchor) = &self.timing {
-            anchor.trace.record(stage, Instant::now(), elapsed, anchor.stream_epoch, anchor.iq_position, detail, incident);
+            anchor.trace.record(
+                stage,
+                Instant::now(),
+                elapsed,
+                anchor.stream_epoch,
+                anchor.iq_position,
+                detail,
+                incident,
+            );
         }
     }
 
@@ -720,7 +738,12 @@ impl ClientOutbound {
             queues.audio_sequence = queues.audio_sequence.wrapping_add(1).max(1);
             message = message.with_audio_sequence(queues.audio_sequence);
             if let Some(stamp) = &stamp {
-                stamp.trace("audio_queue", Duration::ZERO, u64::from(queues.audio_sequence), false);
+                stamp.trace(
+                    "audio_queue",
+                    Duration::ZERO,
+                    u64::from(queues.audio_sequence),
+                    false,
+                );
             }
         }
 
@@ -927,7 +950,10 @@ impl ClientOutbound {
             return queues.display.take();
         };
         let now = Instant::now();
-        let expired_epoch = queues.display.as_ref().and_then(|item| item.rx_stamp.as_ref())
+        let expired_epoch = queues
+            .display
+            .as_ref()
+            .and_then(|item| item.rx_stamp.as_ref())
             .is_some_and(|stamp| !stamp.current());
         if expired_epoch || row.is_stale(now) {
             if let Some(old) = queues.display.take() {
@@ -1531,7 +1557,12 @@ impl BufferedSender {
                     _ => 0,
                 };
                 let age = item.enqueued_at.elapsed();
-                stamp.trace("audio_write_complete", age, u64::from(sequence), age.as_millis() > 120);
+                stamp.trace(
+                    "audio_write_complete",
+                    age,
+                    u64::from(sequence),
+                    age.as_millis() > 120,
+                );
             }
         }
         self.outbound
@@ -1571,7 +1602,8 @@ impl BufferedSender {
             }
         }
         if item.rx_stamp.as_ref().is_some_and(|stamp| !stamp.current()) {
-            self.outbound.record_bulk_send_drop(item.class, IqDropReason::ExpiredRxEpoch);
+            self.outbound
+                .record_bulk_send_drop(item.class, IqDropReason::ExpiredRxEpoch);
             if let Some(drops) = &self.general_drop_count {
                 drops.fetch_add(1, Ordering::Relaxed);
             }

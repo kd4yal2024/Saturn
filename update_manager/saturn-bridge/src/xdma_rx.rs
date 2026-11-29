@@ -907,7 +907,9 @@ fn run_operational_reader(
         let mut reader_stats = stats
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        reader_stats.first_dma_completion.get_or_insert(completed_at);
+        reader_stats
+            .first_dma_completion
+            .get_or_insert(completed_at);
         reader_stats.dma_reads += 1;
         reader_stats.dma_bytes += read as u64;
         reader_stats
@@ -1542,15 +1544,21 @@ impl OperationalRxSession {
             host_pool_starvations
         );
         let relative = |at: Option<Instant>| {
-            at.map(|at| at.saturating_duration_since(self.prepared_at).as_micros().to_string())
-                .unwrap_or_else(|| "null".into())
+            at.map(|at| {
+                at.saturating_duration_since(self.prepared_at)
+                    .as_micros()
+                    .to_string()
+            })
+            .unwrap_or_else(|| "null".into())
         };
         let first_drop = stats.first_host_drop.map_or_else(
             || "null".into(),
             |drop| {
                 format!(
                     "{{\"at_us\":{},\"next_dma_sequence\":{},\"bytes\":{}}}",
-                    relative(Some(drop.at)), drop.next_read_sequence, drop.bytes
+                    relative(Some(drop.at)),
+                    drop.next_read_sequence,
+                    drop.bytes
                 )
             },
         );
@@ -1801,7 +1809,7 @@ impl OperationalRxSession {
                         samples_ready: false,
                         sample_pairs: 0,
                         requires_drain: self.pool.ready_len() != 0,
-                    source: Some(source),
+                        source: Some(source),
                     });
                 }
                 let scope = stream.scope();
@@ -1836,7 +1844,7 @@ impl OperationalRxSession {
                         samples_ready: false,
                         sample_pairs: 0,
                         requires_drain: self.pool.ready_len() != 0,
-                    source: Some(source),
+                        source: Some(source),
                     });
                 }
                 return Ok(OperationalRxRead {
@@ -1847,7 +1855,11 @@ impl OperationalRxSession {
                 });
             }
         }
-        let pending_source = if self.parser.pending.is_empty() { None } else { self.pending_source };
+        let pending_source = if self.parser.pending.is_empty() {
+            None
+        } else {
+            self.pending_source
+        };
         if let Some((sequence, started)) = pending_source {
             source.first_sequence = sequence;
             source.read_started = started;
@@ -1876,7 +1888,7 @@ impl OperationalRxSession {
             samples_ready: self.parser.stats.samples != samples_before,
             sample_pairs: self.parser.stats.samples.saturating_sub(samples_before),
             requires_drain: self.pool.ready_len() != 0,
-                    source: Some(source),
+            source: Some(source),
         })
     }
 

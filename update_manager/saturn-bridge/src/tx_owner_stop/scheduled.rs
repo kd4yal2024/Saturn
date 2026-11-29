@@ -187,7 +187,9 @@ fn remote_media_with_native<N: ScheduledNative>(
     now = now.max(origin.elapsed().as_nanos() as u64);
     if freedv {
         let deadline = Instant::now() + Duration::from_millis(140);
-        while Instant::now() < deadline && (r.counters.native_iq_component_peak <= 0.001 || r.counters.iq_packets == 0) {
+        while Instant::now() < deadline
+            && (r.counters.native_iq_component_peak <= 0.001 || r.counters.iq_packets == 0)
+        {
             std::thread::sleep(Duration::from_millis(1));
             now = (now + 1_000_000).max(origin.elapsed().as_nanos() as u64);
             r.turn(now);
@@ -3731,9 +3733,9 @@ fn scheduled_owner_release_cancels_queued_config_audio_and_arm_before_drain() {
     not(saturn_bridge_stub_native)
 ))]
 mod native {
-    use crate::tx_owner_stop::native_replay::{Evidence, FeedbackTarget, Replay};
     use super::*;
     use crate::ps_native_port::{OfflineNative, Stats};
+    use crate::tx_owner_stop::native_replay::{Evidence, FeedbackTarget, Replay};
     struct FeedbackQueue<'a> {
         sender: &'a SyncSender<Box<PairBlock>>,
         status: saturn_bridge::puresignal::controller::Status,
@@ -5114,13 +5116,17 @@ fn sstv_dispatch_case<N: ScheduledNative>(action: &str, native: impl FnOnce(&Rad
     let outbound = clients.lock().unwrap().get(&7).unwrap().outbound.clone();
     let origin = Instant::now();
     let (mut r, ingress) = OwnerLoop::with_shared_ingress(
-        life, issuer, Arc::new(Mutex::new(model.clone())), origin,
+        life,
+        issuer,
+        Arc::new(Mutex::new(model.clone())),
+        origin,
         Timing {
             mic_age_ns: 150_000_000,
             source_stall_ns: 500_000_000,
             tx_duration_ns: 0,
         },
-    ).unwrap();
+    )
+    .unwrap();
     let mut now = 1_000_000;
     for _ in 0..40 {
         r.turn(now);
@@ -5129,7 +5135,9 @@ fn sstv_dispatch_case<N: ScheduledNative>(action: &str, native: impl FnOnce(&Rad
     let mut config = cfg(11);
     config.enabled = false;
     config.automatic = false;
-    ingress.bootstrap(model, config, TxAudioSource::Tci).unwrap();
+    ingress
+        .bootstrap(model, config, TxAudioSource::Tci)
+        .unwrap();
     for _ in 0..40 {
         r.turn(now);
         now += 1_000_000;
@@ -5137,9 +5145,17 @@ fn sstv_dispatch_case<N: ScheduledNative>(action: &str, native: impl FnOnce(&Rad
     assert!(ingress.startup_ready());
     let (legacy, _) = mpsc::channel();
     let control = Arc::new(Mutex::new(None));
-    let dispatch_message = |id, message| crate::tci::handle_incoming_message_shared(
-        message, &legacy, &clients, &operator, &control, id, Some(&ingress),
-    );
+    let dispatch_message = |id, message| {
+        crate::tci::handle_incoming_message_shared(
+            message,
+            &legacy,
+            &clients,
+            &operator,
+            &control,
+            id,
+            Some(&ingress),
+        )
+    };
     let dispatch = |id, text: &str| dispatch_message(id, tungstenite::Message::Text(text.into()));
     let replies = || {
         let mut replies = Vec::new();
@@ -5151,22 +5167,41 @@ fn sstv_dispatch_case<N: ScheduledNative>(action: &str, native: impl FnOnce(&Rad
         replies
     };
     dispatch(7, "saturn_sstv:tx,3,1;");
-    assert!(replies().iter().any(|s| s.starts_with("saturn_sstv:tx,1,rejected,")));
+    assert!(replies()
+        .iter()
+        .any(|s| s.starts_with("saturn_sstv:tx,1,rejected,")));
     let rgb = vec![128; 320 * 240 * 3];
     for (i, data) in rgb.chunks(16_384).enumerate() {
-        dispatch(7, &format!("saturn_sstv:upload,3,{},{};", i * 16_384, STANDARD.encode(data)));
+        dispatch(
+            7,
+            &format!(
+                "saturn_sstv:upload,3,{},{};",
+                i * 16_384,
+                STANDARD.encode(data)
+            ),
+        );
     }
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
         dispatch(7, "saturn_sstv:prepared,3;");
-        if replies().iter().any(|s| s.starts_with("saturn_sstv:prepared,3,")) {
+        if replies()
+            .iter()
+            .any(|s| s.starts_with("saturn_sstv:prepared,3,"))
+        {
             break;
         }
         assert!(Instant::now() < deadline, "waveform was never prepared");
         std::thread::sleep(Duration::from_millis(5));
     }
     dispatch(8, "saturn_sstv:tx,3,2;");
-    let authorization = clients.lock().unwrap().get(&7).unwrap().state.authorization_live.clone();
+    let authorization = clients
+        .lock()
+        .unwrap()
+        .get(&7)
+        .unwrap()
+        .state
+        .authorization_live
+        .clone();
     authorization.store(false, std::sync::atomic::Ordering::SeqCst);
     dispatch(7, "saturn_sstv:tx,3,2;");
     assert_eq!(replies(), ["saturn_sstv:tx,2,rejected,TxAuthority;"]);
@@ -5185,7 +5220,9 @@ fn sstv_dispatch_case<N: ScheduledNative>(action: &str, native: impl FnOnce(&Rad
         }
         assert!(!d.radio.snapshot().keyed);
         assert_eq!(r.counters.iq_packets, 0);
-        assert!(replies().iter().any(|s| s.starts_with("saturn_sstv:tx,2,rejected,")));
+        assert!(replies()
+            .iter()
+            .any(|s| s.starts_with("saturn_sstv:tx,2,rejected,")));
         return;
     }
 
@@ -5202,7 +5239,10 @@ fn sstv_dispatch_case<N: ScheduledNative>(action: &str, native: impl FnOnce(&Rad
         peak = peak.max(r.counters.native_iq_component_peak);
         if keyed && peak > 0.01 && !stopped {
             match action {
-                "stop" => { dispatch(7, "trx:0,false;"); stopped = true; }
+                "stop" => {
+                    dispatch(7, "trx:0,false;");
+                    stopped = true;
+                }
                 "disconnect" => {
                     dispatch_message(7, tungstenite::Message::Close(None));
                     stopped = true;
@@ -5214,12 +5254,24 @@ fn sstv_dispatch_case<N: ScheduledNative>(action: &str, native: impl FnOnce(&Rad
             break;
         }
     }
-    assert!(keyed && peak > 0.01, "SSTV failed to deliver nonzero IQ: {result:?}");
+    assert!(
+        keyed && peak > 0.01,
+        "SSTV failed to deliver nonzero IQ: {result:?}"
+    );
     assert!(!d.radio.snapshot().keyed);
     assert_eq!(r.life.status().phase, Phase::ReadyOff);
     assert_eq!(r.life.status().primary_fault, None, "{result:?}");
     assert!(r.counters.iq_packets > 0);
     assert!(result.iter().any(|s| s == "saturn_sstv:tx,2,accepted;"));
-    let terminal = if action == "complete" { "complete" } else { "stopped" };
-    assert!(result.iter().any(|s| s == &format!("saturn_sstv:tx,2,{terminal};")), "{result:?}");
+    let terminal = if action == "complete" {
+        "complete"
+    } else {
+        "stopped"
+    };
+    assert!(
+        result
+            .iter()
+            .any(|s| s == &format!("saturn_sstv:tx,2,{terminal};")),
+        "{result:?}"
+    );
 }

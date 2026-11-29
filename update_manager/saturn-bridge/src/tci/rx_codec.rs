@@ -249,7 +249,12 @@ impl RxOpusIngress {
         self.offer_rx(samples, recipients, None)
     }
 
-    pub(crate) fn offer_rx(&self, samples: &[f32], recipients: Vec<Arc<ClientOutbound>>, stamp: Option<RxMediaStamp>) -> bool {
+    pub(crate) fn offer_rx(
+        &self,
+        samples: &[f32],
+        recipients: Vec<Arc<ClientOutbound>>,
+        stamp: Option<RxMediaStamp>,
+    ) -> bool {
         if self.failed.load(Ordering::Acquire)
             || self.tx_priority.load(Ordering::Acquire)
             || stamp.as_ref().is_some_and(|stamp| !stamp.current())
@@ -260,19 +265,30 @@ impl RxOpusIngress {
         let Ok(mut queue) = mutex.try_lock() else {
             self.contention_drops.fetch_add(1, Ordering::Relaxed);
             if let Some(stamp) = &stamp {
-                stamp.trace("opus_offer_contention", Duration::ZERO, samples.len() as u64 / u64::from(self.channels), false);
+                stamp.trace(
+                    "opus_offer_contention",
+                    Duration::ZERO,
+                    samples.len() as u64 / u64::from(self.channels),
+                    false,
+                );
             }
             return false;
         };
         let max_samples = MAX_QUEUED_FRAMES * self.channels as usize;
         let now = Instant::now();
-        if queue.stamp != stamp || queue
-            .last_offer_at
-            .map(|last| now.saturating_duration_since(last) > INPUT_GAP_RESET)
-            .unwrap_or(false)
+        if queue.stamp != stamp
+            || queue
+                .last_offer_at
+                .map(|last| now.saturating_duration_since(last) > INPUT_GAP_RESET)
+                .unwrap_or(false)
         {
             if let Some(stamp) = &stamp {
-                stamp.trace("opus_reset", Duration::ZERO, queue.samples.len() as u64 / u64::from(self.channels), false);
+                stamp.trace(
+                    "opus_reset",
+                    Duration::ZERO,
+                    queue.samples.len() as u64 / u64::from(self.channels),
+                    false,
+                );
             }
             queue.clear_samples();
             self.epoch.fetch_add(1, Ordering::AcqRel);
@@ -327,7 +343,12 @@ impl RxOpusIngress {
         self.overflow_samples
             .fetch_add(overflow as u64, Ordering::Relaxed);
         if let Some(stamp) = &queue.stamp {
-            stamp.trace("opus_offer", Duration::ZERO, (length - overflow.min(length)) as u64 / u64::from(self.channels), false);
+            stamp.trace(
+                "opus_offer",
+                Duration::ZERO,
+                (length - overflow.min(length)) as u64 / u64::from(self.channels),
+                false,
+            );
         }
         let overflow = queue
             .samples
@@ -415,7 +436,9 @@ fn worker_loop(
             queue.take_frame(frame_len, &mut frame, &mut recipients);
             (epoch.load(Ordering::Acquire), queue.stamp.clone())
         };
-        if tx_priority.load(Ordering::Acquire) || stamp.as_ref().is_some_and(|stamp| !stamp.current()) {
+        if tx_priority.load(Ordering::Acquire)
+            || stamp.as_ref().is_some_and(|stamp| !stamp.current())
+        {
             continue;
         }
         let started = stamp.as_ref().map(|_| Instant::now());
@@ -431,7 +454,12 @@ fn worker_loop(
             continue;
         };
         if let (Some(stamp), Some(started)) = (&stamp, started) {
-            stamp.trace("opus_encoded", started.elapsed(), FRAME_SAMPLES as u64, false);
+            stamp.trace(
+                "opus_encoded",
+                started.elapsed(),
+                FRAME_SAMPLES as u64,
+                false,
+            );
         }
         health.record(true);
         for outbound in &recipients {
@@ -439,13 +467,16 @@ fn worker_loop(
                 break;
             }
             if let Some(outbound) = outbound.upgrade() {
-                outbound.enqueue_rx(OutboundMessage::OpusAudioFrame {
-                    receiver: 0,
-                    sample_rate: RATE_HZ,
-                    channels,
-                    packet: packet.clone(),
-                    sequence: 0,
-                }, stamp.clone());
+                outbound.enqueue_rx(
+                    OutboundMessage::OpusAudioFrame {
+                        receiver: 0,
+                        sample_rate: RATE_HZ,
+                        channels,
+                        packet: packet.clone(),
+                        sequence: 0,
+                    },
+                    stamp.clone(),
+                );
             }
         }
     }

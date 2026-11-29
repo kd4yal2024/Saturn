@@ -13,15 +13,15 @@ mod radio_model;
 #[cfg(feature = "managed-puresignal")]
 mod rf_monitor;
 mod rx_audio_trace;
+#[cfg(feature = "managed-puresignal")]
+mod rx_continuity;
 mod rx_counter_v31;
+#[cfg(feature = "managed-puresignal")]
+mod rx_replay;
 mod rx_state;
 mod rx_thread;
 #[cfg(feature = "managed-puresignal")]
-mod rx_continuity;
-#[cfg(feature = "managed-puresignal")]
 mod rx_worker;
-#[cfg(feature = "managed-puresignal")]
-mod rx_replay;
 mod satp;
 mod satp_control;
 #[cfg(feature = "managed-puresignal")]

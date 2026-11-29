@@ -245,7 +245,9 @@ impl Workers {
         } else {
             0
         };
-        self.shared.audio_epoch.store(audio_epoch, Ordering::Release);
+        self.shared
+            .audio_epoch
+            .store(audio_epoch, Ordering::Release);
         true
     }
 
@@ -361,8 +363,15 @@ fn run_dsp(
             applied_audio_epoch = settings.audio_epoch;
             applied_version = version;
             if let (Some(trace), Some(start)) = (&history.audio_trace, start) {
-                trace.record("dsp_config", Instant::now(), start.elapsed(),
-                    settings.epoch, cursor.position, version, false);
+                trace.record(
+                    "dsp_config",
+                    Instant::now(),
+                    start.elapsed(),
+                    settings.epoch,
+                    cursor.position,
+                    version,
+                    false,
+                );
             }
         }
         let backlog = cursor.backlog(history);
@@ -378,8 +387,15 @@ fn run_dsp(
             let parked = history.audio_trace.as_ref().map(|_| Instant::now());
             thread::park_timeout(IDLE_WAIT);
             if let (Some(trace), Some(parked)) = (&history.audio_trace, parked) {
-                trace.record("dsp_wake", Instant::now(), parked.elapsed(),
-                    settings.epoch, cursor.position, cursor.backlog(history), false);
+                trace.record(
+                    "dsp_wake",
+                    Instant::now(),
+                    parked.elapsed(),
+                    settings.epoch,
+                    cursor.position,
+                    cursor.backlog(history),
+                    false,
+                );
             }
             continue;
         };
@@ -420,29 +436,38 @@ fn run_dsp(
         let rate = engine.audio_sample_rate_hz();
         let volume = settings.model.desired.rx_volume_db;
         let start = history.audio_trace.as_ref().map(|_| Instant::now());
-        engine.process_iq_observed(&scratch[..frame.pairs * 2], |samples| {
-            if !stamp.current() {
-                return;
-            }
-            stamp.trace("pcm_produced", Duration::ZERO, (samples.len() / 2) as u64, false);
-            if settings.headphones && rate == 48_000 {
-                if let Some(radio) = local_audio {
-                    radio.push_rx_headphone_audio(samples, volume);
+        engine.process_iq_observed(
+            &scratch[..frame.pairs * 2],
+            |samples| {
+                if !stamp.current() {
+                    return;
                 }
-            }
-            front.publish_rx_audio_frame(rate, samples, volume, Some(stamp.clone()));
-        }, |elapsed| {
-            stamp.trace("wdsp_exchange", elapsed, 0, false);
-            #[cfg(test)]
-            {
-                let delay_ms = history.test_exchange_delay_ms.load(Ordering::Acquire);
-                if delay_ms != 0 {
-                    let start = Instant::now();
-                    thread::sleep(Duration::from_millis(delay_ms));
-                    stamp.trace("injected_exchange_delay", start.elapsed(), delay_ms, false);
+                stamp.trace(
+                    "pcm_produced",
+                    Duration::ZERO,
+                    (samples.len() / 2) as u64,
+                    false,
+                );
+                if settings.headphones && rate == 48_000 {
+                    if let Some(radio) = local_audio {
+                        radio.push_rx_headphone_audio(samples, volume);
+                    }
                 }
-            }
-        });
+                front.publish_rx_audio_frame(rate, samples, volume, Some(stamp.clone()));
+            },
+            |elapsed| {
+                stamp.trace("wdsp_exchange", elapsed, 0, false);
+                #[cfg(test)]
+                {
+                    let delay_ms = history.test_exchange_delay_ms.load(Ordering::Acquire);
+                    if delay_ms != 0 {
+                        let start = Instant::now();
+                        thread::sleep(Duration::from_millis(delay_ms));
+                        stamp.trace("injected_exchange_delay", start.elapsed(), delay_ms, false);
+                    }
+                }
+            },
+        );
         if let Some(start) = start {
             stamp.trace("dsp_process", start.elapsed(), frame.pairs as u64, false);
         }

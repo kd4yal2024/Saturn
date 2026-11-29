@@ -265,20 +265,23 @@ fn run_worker(
                             .lock_unpoisoned()
                             .record(captured_at.elapsed());
                         stats.rows_computed.fetch_add(1, Ordering::Relaxed);
-                        tci.publish_spectrum_row(Arc::new(SpectrumRow {
-                            span_hz,
-                            fft_size,
-                            interval,
-                            center_hz,
-                            captured_at,
-                            capture_to_enqueue_us: captured_at
-                                .elapsed()
-                                .as_micros()
-                                .min(u128::from(u32::MAX))
-                                as u32,
-                            server_ms: captured_at.duration_since(epoch).as_millis() as u32,
-                            codes,
-                        }), stamp);
+                        tci.publish_spectrum_row(
+                            Arc::new(SpectrumRow {
+                                span_hz,
+                                fft_size,
+                                interval,
+                                center_hz,
+                                captured_at,
+                                capture_to_enqueue_us: captured_at
+                                    .elapsed()
+                                    .as_micros()
+                                    .min(u128::from(u32::MAX))
+                                    as u32,
+                                server_ms: captured_at.duration_since(epoch).as_millis() as u32,
+                                codes,
+                            }),
+                            stamp,
+                        );
                     }
                     None => {
                         stats.captures_skipped.fetch_add(1, Ordering::Relaxed);

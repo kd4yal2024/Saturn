@@ -4,12 +4,12 @@ use crate::{
     config::{BridgeConfig, RadioBackend},
     p2::session::{P2Event, P2Session},
     radio_model::{RadioModel, TxPhase},
+    rx_continuity::{ClockStage, EpochEvidence, Gap, Input, P2Sequence, Publisher, Source, Stream},
+    rx_worker::{AudioControls, Settings, Workers},
     sync_ext::MutexExt,
     tci::{TciCommand, TciFrontend},
     tx_audio::TxAudioIngress,
     tx_thread::production_owner::{self, Options, Radio},
-    rx_continuity::{ClockStage, EpochEvidence, Gap, Input, P2Sequence, Publisher, Source, Stream},
-    rx_worker::{AudioControls, Settings, Workers},
     xdma_rx::OperationalRxSession,
     xdma_tx_radio::DirectXdmaTxRadio,
 };
@@ -428,7 +428,13 @@ fn run_inner_with_state_store<I: RuntimeIo>(
             let Ok(command) = commands.try_recv() else {
                 break;
             };
-            receive_control(command, &frontend, &model, &runtime.ingress, &mut audio_controls);
+            receive_control(
+                command,
+                &frontend,
+                &model,
+                &runtime.ingress,
+                &mut audio_controls,
+            );
         }
         let mut snapshot = model.lock_unpoisoned().clone();
         if let Some(input) = runtime.ingress.rf_monitor.get() {
@@ -440,11 +446,22 @@ fn run_inner_with_state_store<I: RuntimeIo>(
             snapshot.desired.rx_antenna,
             snapshot.desired.rx_attenuation_db,
         );
-        let key = (requested, snapshot.desired.ddc0_adc, snapshot.desired.rx_ddc_index,
-            snapshot.desired.ddc0_sample_rate_khz, transmitting);
-        let processing = (snapshot.desired.mode, snapshot.desired.rx_fft_size,
-            snapshot.desired.rx_low_latency);
-        let passband = (snapshot.desired.filter_low_hz, snapshot.desired.filter_high_hz);
+        let key = (
+            requested,
+            snapshot.desired.ddc0_adc,
+            snapshot.desired.rx_ddc_index,
+            snapshot.desired.ddc0_sample_rate_khz,
+            transmitting,
+        );
+        let processing = (
+            snapshot.desired.mode,
+            snapshot.desired.rx_fft_size,
+            snapshot.desired.rx_low_latency,
+        );
+        let passband = (
+            snapshot.desired.filter_low_hz,
+            snapshot.desired.filter_high_hz,
+        );
         let hardware_changed = stream_key != Some(key);
         let hard_boundary = hardware_changed || dsp_key != Some(processing);
         if hard_boundary || passband_key != Some(passband) {
@@ -474,7 +491,8 @@ fn run_inner_with_state_store<I: RuntimeIo>(
         }
         frontend.set_tx_media_priority_active(transmitting);
         let demand = frontend.media_demand();
-        let headphones = snapshot.desired.rx_headphones_available && snapshot.desired.rx_headphones_enabled;
+        let headphones =
+            snapshot.desired.rx_headphones_available && snapshot.desired.rx_headphones_enabled;
         let receiving = !transmitting && !stopping;
         workers.configure(Settings {
             epoch,
@@ -487,7 +505,10 @@ fn run_inner_with_state_store<I: RuntimeIo>(
             receiving,
             audio: demand.audio_stream_enabled,
             headphones,
-            dsp: demand.audio_stream_enabled || headphones || demand.iq_stream_enabled || demand.client_active,
+            dsp: demand.audio_stream_enabled
+                || headphones
+                || demand.iq_stream_enabled
+                || demand.client_active,
             raw_iq: demand.raw_iq_stream_enabled,
             spectrum: demand.spectrum_stream_enabled,
             audio_controls,
@@ -513,7 +534,9 @@ fn run_inner_with_state_store<I: RuntimeIo>(
             }
             match &mut acquisition {
                 Acquisition::P2(p2) => {
-                    if receiving && (new_epoch || last_keepalive.elapsed() >= config.high_priority_period) {
+                    if receiving
+                        && (new_epoch || last_keepalive.elapsed() >= config.high_priority_period)
+                    {
                         last_keepalive = Instant::now();
                         if let Some(sent) = p2.shared_receive_keepalive(&snapshot)? {
                             if new_epoch {
@@ -536,7 +559,9 @@ fn run_inner_with_state_store<I: RuntimeIo>(
                             received_frames = received_frames.saturating_add(1);
                             received_pairs =
                                 received_pairs.saturating_add((frame.iq_samples.len() / 2) as u64);
-                            let (observed, kernel) = received.observation.expect("decoded P2 input has a timestamp");
+                            let (observed, kernel) = received
+                                .observation
+                                .expect("decoded P2 input has a timestamp");
                             let source_gap = p2_sequence.observe(frame.sequence, observed);
                             match source_gap {
                                 Ok(gap) => {
@@ -546,35 +571,61 @@ fn run_inner_with_state_store<I: RuntimeIo>(
                                         if gap == Gap::P2SequenceReset {
                                             workers.invalidate();
                                             publisher.flush();
-                                            epoch = epoch.checked_add(1).expect("RX tuning epoch exhausted");
+                                            epoch = epoch
+                                                .checked_add(1)
+                                                .expect("RX tuning epoch exhausted");
                                             audio_epoch = epoch;
                                             acquisition_generation = acquisition_generation
-                                                .checked_add(1).expect("RX acquisition generation exhausted");
+                                                .checked_add(1)
+                                                .expect("RX acquisition generation exhausted");
                                             pending_boundary = true;
                                             let mut current = model.lock_unpoisoned();
                                             clear_rx_observations(&mut current);
                                             clear_rx_observations(&mut snapshot);
                                         }
                                     }
-                                    if receiving && !new_epoch
+                                    if receiving
+                                        && !new_epoch
                                         && applied_after.is_none_or(|boundary| observed > boundary)
                                     {
-                                        if publisher.push(Input {
-                                            stream: Stream { generation: acquisition_generation, epoch, ..stream },
-                                            source: Source::P2 { first: frame.sequence, last: frame.sequence },
-                                            observed,
-                                            clock: if kernel { ClockStage::P2KernelIngress } else { ClockStage::P2SocketReceive },
-                                            boundary: std::mem::take(&mut pending_boundary),
-                                            gap: pending_gap.take(),
-                                        }, &frame.iq_samples) {
+                                        if publisher.push(
+                                            Input {
+                                                stream: Stream {
+                                                    generation: acquisition_generation,
+                                                    epoch,
+                                                    ..stream
+                                                },
+                                                source: Source::P2 {
+                                                    first: frame.sequence,
+                                                    last: frame.sequence,
+                                                },
+                                                observed,
+                                                clock: if kernel {
+                                                    ClockStage::P2KernelIngress
+                                                } else {
+                                                    ClockStage::P2SocketReceive
+                                                },
+                                                boundary: std::mem::take(&mut pending_boundary),
+                                                gap: pending_gap.take(),
+                                            },
+                                            &frame.iq_samples,
+                                        ) {
                                             workers.wake();
                                         }
                                     } else {
-                                        record_excluded(&publisher, frame.iq_samples.len() / 2, receiving);
+                                        record_excluded(
+                                            &publisher,
+                                            frame.iq_samples.len() / 2,
+                                            receiving,
+                                        );
                                     }
                                 }
                                 Err(()) => {
-                                    publisher.history.counters.p2_old_packets.fetch_add(1, Ordering::Relaxed);
+                                    publisher
+                                        .history
+                                        .counters
+                                        .p2_old_packets
+                                        .fetch_add(1, Ordering::Relaxed);
                                 }
                             }
                             model.lock_unpoisoned().apply_ddc_frame(frame);
@@ -635,18 +686,27 @@ fn run_inner_with_state_store<I: RuntimeIo>(
                         first_iq_us.get_or_insert_with(startup_us);
                         received_frames = received_frames.saturating_add(1);
                         received_pairs = received_pairs.saturating_add((iq.len() / 2) as u64);
-                        let source = outcome.source.expect("parsed XDMA IQ has a DMA observation");
-                        if receiving && !new_epoch
+                        let source = outcome
+                            .source
+                            .expect("parsed XDMA IQ has a DMA observation");
+                        if receiving
+                            && !new_epoch
                             && applied_after.is_none_or(|boundary| source.read_started > boundary)
                         {
-                            if publisher.push(Input {
-                                stream,
-                                source: Source::Dma { first_read: source.first_sequence, last_read: source.sequence },
-                                observed: source.completed_at,
-                                clock: ClockStage::DmaReadComplete,
-                                boundary: std::mem::take(&mut pending_boundary),
-                                gap: pending_gap.take(),
-                            }, &iq) {
+                            if publisher.push(
+                                Input {
+                                    stream,
+                                    source: Source::Dma {
+                                        first_read: source.first_sequence,
+                                        last_read: source.sequence,
+                                    },
+                                    observed: source.completed_at,
+                                    clock: ClockStage::DmaReadComplete,
+                                    boundary: std::mem::take(&mut pending_boundary),
+                                    gap: pending_gap.take(),
+                                },
+                                &iq,
+                            ) {
                                 workers.wake();
                             }
                         } else {
@@ -688,7 +748,11 @@ fn run_inner_with_state_store<I: RuntimeIo>(
             rx_performance = report.performance;
             if report.epoch == epoch && receiving {
                 let meter = report.meter.map(|raw| {
-                    crate::rx_thread::correct_smeter_dbm(raw, snapshot.desired.rx_attenuation_db, config.smeter_calibration_db)
+                    crate::rx_thread::correct_smeter_dbm(
+                        raw,
+                        snapshot.desired.rx_attenuation_db,
+                        config.smeter_calibration_db,
+                    )
                 });
                 let mut current = model.lock_unpoisoned();
                 current.observed.ddc0_meter_dbm = meter;
@@ -831,15 +895,23 @@ fn clear_rx_observations(model: &mut RadioModel) {
 
 fn record_excluded(publisher: &Publisher, pairs: usize, receiving: bool) {
     let counters = &publisher.history.counters;
-    let counter = if receiving { &counters.transition_excluded } else { &counters.tx_excluded };
+    let counter = if receiving {
+        &counters.transition_excluded
+    } else {
+        &counters.tx_excluded
+    };
     counter.fetch_add(pairs as u64, Ordering::Relaxed);
 }
 
 fn record_source_gap(publisher: &Publisher, gap: Gap) {
     let counters = &publisher.history.counters;
-    counters.source_discontinuities.fetch_add(1, Ordering::Relaxed);
+    counters
+        .source_discontinuities
+        .fetch_add(1, Ordering::Relaxed);
     if let Gap::P2MissingPackets(count) = gap {
-        counters.p2_missing_packets.fetch_add(u64::from(count), Ordering::Relaxed);
+        counters
+            .p2_missing_packets
+            .fetch_add(u64::from(count), Ordering::Relaxed);
     }
 }
 

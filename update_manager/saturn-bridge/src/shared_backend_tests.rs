@@ -809,13 +809,17 @@ impl RuntimeIo for Io {
                         && (case != Case::ReceiveSpectrum
                             || driver_started.elapsed() >= Duration::from_millis(500))
                         && history.as_ref().is_none_or(|history| {
-                            history.retained_bounds().is_some_and(|bounds| bounds.end > 50_000)
+                            history
+                                .retained_bounds()
+                                .is_some_and(|bounds| bounds.end > 50_000)
                         }) =>
                     {
                         // The continuity case waits for recorded IQ before a
                         // client subscribes. Native startup time can vary.
                         let mut c = Client::open_unpaired(address);
-                        if case == Case::Continuity && std::env::var_os("SATURN_FIXTURE_AUDIO_WORKLOAD").is_some() {
+                        if case == Case::Continuity
+                            && std::env::var_os("SATURN_FIXTURE_AUDIO_WORKLOAD").is_some()
+                        {
                             c.text("audio_gain:client;audio_codec:opus;");
                         }
                         if check_persistence {
@@ -831,7 +835,9 @@ impl RuntimeIo for Io {
                             ));
                             let mut other = Client::open_unpaired(address);
                             other.ack_spectrum_fft = Some(16_384);
-                            other.text("saturn_display:spectrum,16384,100;iq_start:0;audio_start:0;");
+                            other.text(
+                                "saturn_display:spectrum,16384,100;iq_start:0;audio_start:0;",
+                            );
                             viewer = Some(other);
                         } else if case == Case::ReceiveSpectrum {
                             c.text("saturn_display:spectrum,1024,50;");
@@ -872,12 +878,22 @@ impl RuntimeIo for Io {
                         );
                         if case == Case::Continuity {
                             if let Ok(workload) = std::env::var("SATURN_FIXTURE_AUDIO_WORKLOAD") {
-                                measure_audio_workload(history.as_ref().unwrap(),
-                                    client.as_mut().unwrap(), &perf_path, direct, &workload, address);
+                                measure_audio_workload(
+                                    history.as_ref().unwrap(),
+                                    client.as_mut().unwrap(),
+                                    &perf_path,
+                                    direct,
+                                    &workload,
+                                    address,
+                                );
                             } else {
                                 verify_continuity_stalls(
-                                    history.as_ref().unwrap(), &writer, &telemetry_front,
-                                    client.as_mut().unwrap(), &perf_path, direct,
+                                    history.as_ref().unwrap(),
+                                    &writer,
+                                    &telemetry_front,
+                                    client.as_mut().unwrap(),
+                                    &perf_path,
+                                    direct,
                                 );
                             }
                             assert_eq!(status.phase, Phase::ReadyOff);
@@ -1659,9 +1675,10 @@ impl RuntimeIo for Io {
                 packet[14..16].copy_from_slice(&238u16.to_be_bytes());
                 if self.case == Case::Continuity || self.nnr_stress.is_some() {
                     let origin = *self.p2_trial_started.get_or_insert_with(Instant::now);
-                    let due = origin + Duration::from_nanos(
-                        (self.p2_trial_sent * 238_000_000_000).div_ceil(384_000),
-                    );
+                    let due = origin
+                        + Duration::from_nanos(
+                            (self.p2_trial_sent * 238_000_000_000).div_ceil(384_000),
+                        );
                     let wait = due.saturating_duration_since(Instant::now());
                     if !wait.is_zero() {
                         thread::sleep(wait);
@@ -2277,7 +2294,8 @@ impl RuntimeIo for StartupIo {
         assert_eq!(backend, RadioBackend::Xdma);
         let mut model = model.lock_unpoisoned();
         if std::env::var("SATURN_FIXTURE_STARTUP_NNR").as_deref() == Ok("premium") {
-            model.desired.rx_noise_reduction_mode = crate::radio_model::NoiseReductionMode::NnrPremium;
+            model.desired.rx_noise_reduction_mode =
+                crate::radio_model::NoiseReductionMode::NnrPremium;
         }
         let files = DirectFixture::new();
         files.write(0x100c, 0x100000);
@@ -2308,8 +2326,12 @@ impl RuntimeIo for StartupIo {
     }
 
     fn before_receive(&mut self, acquisition: &mut Acquisition) -> Result<bool, Box<dyn Error>> {
-        let Acquisition::Direct(rx) = acquisition else { unreachable!() };
-        let origin = self.origin.expect("receive loop entered before stream start");
+        let Acquisition::Direct(rx) = acquisition else {
+            unreachable!()
+        };
+        let origin = self
+            .origin
+            .expect("receive loop entered before stream start");
         let elapsed = origin.elapsed();
         self.first_poll_us.get_or_insert(elapsed.as_micros());
         let due = (elapsed.as_nanos() * 3_456_000 / 4_096_000_000_000) as u64;
@@ -2326,7 +2348,10 @@ impl RuntimeIo for StartupIo {
             }
             let completion_ns = ((self.next_read + 1) * 4_096_000_000_000).div_ceil(3_456_000);
             direct_rx::startup_completion(
-                rx, &completion, self.next_read, origin + Duration::from_nanos(completion_ns),
+                rx,
+                &completion,
+                self.next_read,
+                origin + Duration::from_nanos(completion_ns),
             );
             self.next_read += 1;
         }
@@ -2339,7 +2364,10 @@ impl RuntimeIo for StartupIo {
                 stats.host_buffer_drops, stats.host_buffer_drop_bytes,
                 stats.host_ring_depth_hwm, stats.samples,
             );
-            println!("startup_fixture_acquisition {}", rx.acquisition_study_json());
+            println!(
+                "startup_fixture_acquisition {}",
+                rx.acquisition_study_json()
+            );
             self.finished = true;
         }
         Ok(true)
@@ -2372,10 +2400,21 @@ fn startup_fixture(fail_start: bool) {
     };
     let directory = std::env::temp_dir().join(format!("saturn-startup-{}", std::process::id()));
     std::fs::create_dir(&directory).unwrap();
-    let mut io = StartupIo { fail_start, ..StartupIo::default() };
+    let mut io = StartupIo {
+        fail_start,
+        ..StartupIo::default()
+    };
     let ready = directory.join("ready.json");
     let perf = directory.join("perf.json");
-    let result = run_inner_with_state_store(config, RadioBackend::Xdma, options(), &ready, &perf, &mut io, None);
+    let result = run_inner_with_state_store(
+        config,
+        RadioBackend::Xdma,
+        options(),
+        &ready,
+        &perf,
+        &mut io,
+        None,
+    );
     if let Ok(snapshot) = std::fs::read_to_string(&perf) {
         println!("startup_fixture_status {}", snapshot.trim());
     }
@@ -2386,7 +2425,10 @@ fn startup_fixture(fail_start: bool) {
     }
     std::fs::remove_dir(directory).unwrap();
     if fail_start {
-        assert_eq!(result.unwrap_err().to_string(), "fixture stream start rejected");
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            "fixture stream start rejected"
+        );
         assert!(io.first_poll_us.is_none());
         io.files.as_ref().unwrap().assert_off();
     } else {
@@ -2410,7 +2452,10 @@ fn measure_audio_workload(
     address: std::net::SocketAddr,
 ) {
     let backend = if direct { "xdma" } else { "p2" };
-    assert!(matches!(workload, "normal" | "underproduction" | "controls" | "mixed"));
+    assert!(matches!(
+        workload,
+        "normal" | "underproduction" | "controls" | "mixed"
+    ));
     let mut viewer = (workload == "mixed").then(|| {
         let mut viewer = Client::open_unpaired(address);
         viewer.ack_spectrum_fft = Some(16_384);
@@ -2428,8 +2473,14 @@ fn measure_audio_workload(
                 let first = bounds.end - 24_576;
                 let result = history.replay(first..first + 8192, |_, data| {
                     for sample in data.chunks_exact(2) {
-                        assert_eq!(sample[0].to_bits(), (0x12_34_56 as f32 / 8_388_608.).to_bits());
-                        assert_eq!(sample[1].to_bits(), (-0x10_54_33 as f32 / 8_388_608.).to_bits());
+                        assert_eq!(
+                            sample[0].to_bits(),
+                            (0x12_34_56 as f32 / 8_388_608.).to_bits()
+                        );
+                        assert_eq!(
+                            sample[1].to_bits(),
+                            (-0x10_54_33 as f32 / 8_388_608.).to_bits()
+                        );
                     }
                 });
                 if result.is_ok() {
@@ -2446,16 +2497,27 @@ fn measure_audio_workload(
     let mut rows_at_recovery = None;
     while start.elapsed() < Duration::from_secs(6) {
         let elapsed = start.elapsed();
-        let impaired = elapsed >= Duration::from_secs(1)
-            && elapsed < Duration::from_millis(4_200);
+        let impaired = elapsed >= Duration::from_secs(1) && elapsed < Duration::from_millis(4_200);
         if workload == "underproduction" {
-            history.test_exchange_delay_ms.store(if impaired { 16 } else { 0 }, Ordering::Release);
+            history
+                .test_exchange_delay_ms
+                .store(if impaired { 16 } else { 0 }, Ordering::Release);
         }
-        if matches!(workload, "controls" | "mixed") && impaired && elapsed.as_millis() >= 1000 + step * 100 {
+        if matches!(workload, "controls" | "mixed")
+            && impaired
+            && elapsed.as_millis() >= 1000 + step * 100
+        {
             if step == 0 && client.capture_opus_payload {
                 if let Some(trace) = &history.audio_trace {
-                    trace.record("fixture_first_passband_change", Instant::now(), Duration::ZERO,
-                        0, 0, 0, true);
+                    trace.record(
+                        "fixture_first_passband_change",
+                        Instant::now(),
+                        Duration::ZERO,
+                        0,
+                        0,
+                        0,
+                        true,
+                    );
                 }
             }
             let hilimit = if step % 2 == 0 { 2500 } else { 2800 };
@@ -2482,7 +2544,10 @@ fn measure_audio_workload(
     history.test_exchange_delay_ms.store(0, Ordering::Release);
     let arrivals = client.opus_arrivals.take().unwrap();
     assert!(!arrivals.is_empty(), "fixture did not negotiate RX Opus");
-    assert_eq!(history.counters.publication_drops.load(Ordering::Acquire), drops);
+    assert_eq!(
+        history.counters.publication_drops.load(Ordering::Acquire),
+        drops
+    );
     if let Some(trace) = &history.audio_trace {
         trace.finish_fixture();
     }
@@ -2494,8 +2559,10 @@ fn measure_audio_workload(
         // The deliberate epoch changes can interrupt acquisition of an FFT
         // row. Gate resolution for every row and the cadence after the last
         // change. Report the churn and settled window counts separately.
-        assert!(settled_rows >= 15 && viewer.audio_frames >= 800 && checks >= 80,
-            "mixed workload lost media or replay coverage");
+        assert!(
+            settled_rows >= 15 && viewer.audio_frames >= 800 && checks >= 80,
+            "mixed workload lost media or replay coverage"
+        );
     }
     if client.capture_opus_payload {
         use std::fmt::Write;
@@ -2504,7 +2571,13 @@ fn measure_audio_workload(
             if index > 0 {
                 packets.push(',');
             }
-            write!(&mut packets, "[{}, {},\"", arrival.at.duration_since(start).as_micros(), arrival.sequence).unwrap();
+            write!(
+                &mut packets,
+                "[{}, {},\"",
+                arrival.at.duration_since(start).as_micros(),
+                arrival.sequence
+            )
+            .unwrap();
             for byte in arrival.packet.as_ref().unwrap() {
                 write!(&mut packets, "{byte:02x}").unwrap();
             }
@@ -2512,11 +2585,22 @@ fn measure_audio_workload(
         }
         println!("opus_payload {{\"backend\":\"{backend}\",\"workload\":\"{workload}\",\"channels\":2,\"packets\":[{packets}]}}");
     }
-    let arrivals = arrivals.iter().map(|arrival| {
-        format!("[{},{}]", arrival.at.duration_since(start).as_micros(), arrival.sequence)
-    }).collect::<Vec<_>>().join(",");
+    let arrivals = arrivals
+        .iter()
+        .map(|arrival| {
+            format!(
+                "[{},{}]",
+                arrival.at.duration_since(start).as_micros(),
+                arrival.sequence
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",");
     println!("audio_workload {{\"backend\":\"{backend}\",\"workload\":\"{workload}\",\"duration_ms\":6000,\"impairment_start_ms\":1000,\"impairment_end_ms\":4200,\"packet_frames\":960,\"arrivals\":[{arrivals}]}}");
-    println!("audio_workload_status {}", std::fs::read_to_string(perf).unwrap().trim());
+    println!(
+        "audio_workload_status {}",
+        std::fs::read_to_string(perf).unwrap().trim()
+    );
 }
 
 fn verify_continuity_stalls(
@@ -2527,12 +2611,19 @@ fn verify_continuity_stalls(
     perf: &std::path::Path,
     direct: bool,
 ) {
-    let expected = [0x12_34_56 as f32 / 8_388_608., -0x10_54_33 as f32 / 8_388_608.];
+    let expected = [
+        0x12_34_56 as f32 / 8_388_608.,
+        -0x10_54_33 as f32 / 8_388_608.,
+    ];
     let observed = |n: &AtomicU64| n.load(Ordering::Acquire);
     let label = if direct { "DirectXdma" } else { "P2" };
     for (pause_ms, paused, operation) in [
         (&history.test_pause_dsp_ms, &history.test_dsp_paused, "wdsp"),
-        (&writer.test_pause_writer_ms, &writer.test_writer_paused, "network-writer"),
+        (
+            &writer.test_pause_writer_ms,
+            &writer.test_writer_paused,
+            "network-writer",
+        ),
     ] {
         let initial_frames = client.iq_frames;
         let initial_audio = client.audio_frames;
@@ -2542,7 +2633,10 @@ fn verify_continuity_stalls(
         pause_ms.store(1270, Ordering::Release);
         let deadline = Instant::now() + Duration::from_secs(4);
         while !paused.load(Ordering::Acquire) {
-            assert!(Instant::now() < deadline, "{label} {operation} did not pause");
+            assert!(
+                Instant::now() < deadline,
+                "{label} {operation} did not pause"
+            );
             client.drain();
             thread::sleep(Duration::from_millis(2));
         }
@@ -2553,25 +2647,47 @@ fn verify_continuity_stalls(
             thread::sleep(Duration::from_millis(2));
         }
         let end = history.retained_bounds().unwrap().end;
-        assert!(end - first >= 450_000, "{label} {operation} {} pairs", end - first);
-        assert_eq!(observed(&history.counters.source_discontinuities), discontinuities);
-        assert_eq!(observed(&history.counters.p2_missing_packets), missed_packets);
+        assert!(
+            end - first >= 450_000,
+            "{label} {operation} {} pairs",
+            end - first
+        );
+        assert_eq!(
+            observed(&history.counters.source_discontinuities),
+            discontinuities
+        );
+        assert_eq!(
+            observed(&history.counters.p2_missing_packets),
+            missed_packets
+        );
         assert_eq!(observed(&history.counters.publication_drops), drops);
         let mut replayed = 0;
-        history.replay(first..end, |frame, data| {
-            assert_eq!(frame.first_pair, first + replayed);
-            assert_eq!(frame.input.stream.rate_hz, 384_000);
-            assert_eq!(frame.input.stream.backend, if direct { RadioBackend::Xdma } else { RadioBackend::P2 });
-            assert!(frame.input.gap.is_none() && !frame.input.boundary);
-            for sample in data.chunks_exact(2) {
-                assert_eq!(sample[0].to_bits(), expected[0].to_bits());
-                assert_eq!(sample[1].to_bits(), expected[1].to_bits());
-            }
-            replayed += frame.pairs as u64;
-        }).unwrap();
+        history
+            .replay(first..end, |frame, data| {
+                assert_eq!(frame.first_pair, first + replayed);
+                assert_eq!(frame.input.stream.rate_hz, 384_000);
+                assert_eq!(
+                    frame.input.stream.backend,
+                    if direct {
+                        RadioBackend::Xdma
+                    } else {
+                        RadioBackend::P2
+                    }
+                );
+                assert!(frame.input.gap.is_none() && !frame.input.boundary);
+                for sample in data.chunks_exact(2) {
+                    assert_eq!(sample[0].to_bits(), expected[0].to_bits());
+                    assert_eq!(sample[1].to_bits(), expected[1].to_bits());
+                }
+                replayed += frame.pairs as u64;
+            })
+            .unwrap();
         assert_eq!(replayed, end - first);
         while client.iq_frames <= initial_frames + 3 || client.audio_frames <= initial_audio + 3 {
-            assert!(Instant::now() < deadline, "{label} {operation} media did not recover");
+            assert!(
+                Instant::now() < deadline,
+                "{label} {operation} media did not recover"
+            );
             client.drain();
             thread::sleep(Duration::from_millis(2));
         }
@@ -2581,7 +2697,10 @@ fn verify_continuity_stalls(
             observed(&history.counters.publication_drops), discontinuities,
             snapshot.full_rate_iq_written_deliveries_total, client.audio_frames,
             snapshot.full_rate_iq_dropped_deliveries_total);
-        println!("continuity telemetry {}", std::fs::read_to_string(perf).unwrap().trim());
+        println!(
+            "continuity telemetry {}",
+            std::fs::read_to_string(perf).unwrap().trim()
+        );
     }
 }
 
@@ -2811,7 +2930,8 @@ fn shared_rx_headphones_receive_processed_audio_without_browser_subscription_and
         Arc::new(front),
         Arc::new(crate::display_spectrum::LatestIqRing::new(7_200_000)),
         Some(radio.radio.clone()),
-    ).unwrap();
+    )
+    .unwrap();
     // A real-sample 1 kHz tone in complex RX IQ: USB must produce nonzero audio.
     let iq: Vec<f32> = (0..12_288)
         .flat_map(|n| {
@@ -2840,14 +2960,20 @@ fn shared_rx_headphones_receive_processed_audio_without_browser_subscription_and
             epoch_evidence: EpochEvidence::DirectRegisterWrite,
         };
         for sequence in 0..20 {
-            publisher.push(Input {
-                stream,
-                observed: Instant::now(),
-                clock: ClockStage::DmaReadComplete,
-                source: Source::Dma { first_read: sequence, last_read: sequence },
-                boundary: sequence == 0,
-                gap: None,
-            }, &iq);
+            publisher.push(
+                Input {
+                    stream,
+                    observed: Instant::now(),
+                    clock: ClockStage::DmaReadComplete,
+                    source: Source::Dma {
+                        first_read: sequence,
+                        last_read: sequence,
+                    },
+                    boundary: sequence == 0,
+                    gap: None,
+                },
+                &iq,
+            );
             workers.wake();
             thread::sleep(Duration::from_millis(8));
         }

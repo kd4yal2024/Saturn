@@ -173,19 +173,26 @@ impl Client {
                             17 => {
                                 self.audio_frames += 1;
                                 if let Some(arrivals) = &mut self.opus_arrivals {
-                                    let sequence = u32::from_le_bytes(bytes[32..36].try_into().unwrap());
+                                    let sequence =
+                                        u32::from_le_bytes(bytes[32..36].try_into().unwrap());
                                     arrivals.push(OpusArrival {
                                         at: Instant::now(),
                                         sequence,
-                                        packet: self.capture_opus_payload.then(|| bytes[64..].to_vec()),
+                                        packet: self
+                                            .capture_opus_payload
+                                            .then(|| bytes[64..].to_vec()),
                                     });
                                 }
                             }
                             16 => {
                                 self.spectrum_frames += 1;
                                 if let Some(fft) = self.ack_spectrum_fft {
-                                    assert_eq!(u32::from_le_bytes(bytes[12..16].try_into().unwrap()), fft);
-                                    let sequence = u32::from_le_bytes(bytes[32..36].try_into().unwrap());
+                                    assert_eq!(
+                                        u32::from_le_bytes(bytes[12..16].try_into().unwrap()),
+                                        fft
+                                    );
+                                    let sequence =
+                                        u32::from_le_bytes(bytes[32..36].try_into().unwrap());
                                     self.text(&format!("saturn_display_ack:{sequence};"));
                                 }
                             }

@@ -516,11 +516,15 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
             }
         }
         if self.sstv_run.as_ref().is_some_and(|(_, stop)| {
-            status.stop_id > *stop && status.phase == Phase::ReadyOff
+            status.stop_id > *stop
+                && status.phase == Phase::ReadyOff
                 && status.cleanup_completed_ns.is_some()
         }) {
             if let Some((mut ticket, _)) = self.sstv_run.take() {
-                let fault = status.primary_fault.or(status.authority_fault).or(status.cleanup_fault);
+                let fault = status
+                    .primary_fault
+                    .or(status.authority_fault)
+                    .or(status.cleanup_fault);
                 if let Some(fault) = fault {
                     ticket.finish(&format!("fault,{fault:?}"));
                 } else if self.sstv_drained {
@@ -842,13 +846,15 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
                         None
                     };
                     if let Some(sstv) = &arm.sstv {
-                        if self.sstv_run.is_some() || self.selected != TxAudioSource::Tci
+                        if self.sstv_run.is_some()
+                            || self.selected != TxAudioSource::Tci
                             || (self.timing.tx_duration_ns != 0
                                 && self.timing.tx_duration_ns < super::sstv::MAX_RUN_NS)
                         {
                             return Err(Fault::InvalidConfig);
                         }
-                        let received = sstv.requested_at
+                        let received = sstv
+                            .requested_at
                             .checked_duration_since(self.origin)
                             .and_then(|d| u64::try_from(d.as_nanos()).ok())
                             .ok_or(Fault::FutureObservation)?;
@@ -859,11 +865,14 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
                     if let Some(freedv) = &arm.freedv {
                         if self.selected != TxAudioSource::Tci
                             || self.freedv_encoder.is_some()
-                            || arm.trial.is_some() || arm.sstv.is_some() || arm.hardware_ptt.is_some()
+                            || arm.trial.is_some()
+                            || arm.sstv.is_some()
+                            || arm.hardware_ptt.is_some()
                         {
                             return Err(Fault::InvalidConfig);
                         }
-                        let received = freedv.requested_at
+                        let received = freedv
+                            .requested_at
                             .checked_duration_since(self.origin)
                             .and_then(|d| u64::try_from(d.as_nanos()).ok())
                             .ok_or(Fault::FutureObservation)?;
@@ -894,7 +903,8 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
                         .offline_owner()
                         .auto_attenuation_for_arm(auto_att)?;
                     if arm.sstv.is_some() || arm.freedv.is_some() {
-                        self.life.offline_clean_configure(now, |n| n.digital_audio_profile())?;
+                        self.life
+                            .offline_clean_configure(now, |n| n.digital_audio_profile())?;
                     }
                     let retained = self
                         .life
@@ -912,7 +922,9 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
                         self.life.fresh_tx_action(action, now)
                     };
                     if let Err(fault) = arm_result {
-                        if (arm.trial.is_some() || arm.sstv.is_some() || arm.freedv.is_some()) && self.life.status().phase == Phase::ReadyOff {
+                        if (arm.trial.is_some() || arm.sstv.is_some() || arm.freedv.is_some())
+                            && self.life.status().phase == Phase::ReadyOff
+                        {
                             self.life.offline_clean_configure(now, |n| {
                                 n.diagnostic_stimulus(Default::default())?;
                                 n.measurement_mic_gain(false)
@@ -948,7 +960,11 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
                     self.last_arrival = Some(now);
                     self.next_mic = now;
                     self.next_iq = now;
-                    self.two_tone_deadline = trial_deadline.or_else(|| arm.sstv.as_ref().map(|_| now.saturating_add(super::sstv::MAX_RUN_NS)));
+                    self.two_tone_deadline = trial_deadline.or_else(|| {
+                        arm.sstv
+                            .as_ref()
+                            .map(|_| now.saturating_add(super::sstv::MAX_RUN_NS))
+                    });
                     Ok(())
                 })();
                 match result {
@@ -1202,7 +1218,8 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
         Ok(())
     }
     fn accept_audio(&mut self, audio: Audio, now: u64) -> Result<(), Fault> {
-        if self.sstv_run.is_some() || !self.audio_matches(audio.stamp)
+        if self.sstv_run.is_some()
+            || !self.audio_matches(audio.stamp)
             || audio.stamp.output.is_none()
             || !matches!(self.life.status().phase, Phase::AwaitingKey | Phase::Active)
         {
@@ -1739,7 +1756,9 @@ impl<'a, N: ScheduledNative> OwnerLoop<'a, N> {
                     let leveling = self.life.offline_owner().startup_leveling_active();
                     let block = ticket.playback.block(keyed, leveling);
                     self.last_arrival = Some(now);
-                    self.life.offline_owner().note_source(output_stamp, now)
+                    self.life
+                        .offline_owner()
+                        .note_source(output_stamp, now)
                         .map(|_| (now, block))
                 } else if let Some(encoder) = self.freedv_encoder.as_mut() {
                     // Modem frames have their own bounded playout age. Only

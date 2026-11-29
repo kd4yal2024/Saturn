@@ -265,8 +265,8 @@ pub(crate) struct SharedIngress {
     #[cfg(feature = "managed-puresignal")]
     pub(crate) rf_monitor: Arc<OnceLock<crate::rf_monitor::Input>>,
 }
-mod sstv_wire;
 mod freedv_wire;
+mod sstv_wire;
 pub(super) use freedv_wire::FreeDvArm;
 
 pub(super) struct SstvTrial {
@@ -2367,7 +2367,9 @@ impl SharedIngress {
         data: &[u8],
     ) -> Result<(), Fault> {
         if self.sstv_pending.load(Ordering::Acquire)
-            || !self.selected_active(TxAudioSource::Tci) || capture.source != TxAudioSource::Tci {
+            || !self.selected_active(TxAudioSource::Tci)
+            || capture.source != TxAudioSource::Tci
+        {
             return Err(Fault::GenerationMismatch);
         }
         let (samples, oldest) = self.media.decode(

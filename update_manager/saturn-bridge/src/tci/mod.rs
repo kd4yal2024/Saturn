@@ -452,7 +452,8 @@ impl TciFrontend {
         if slot.is_some() {
             return Err(io::Error::other("TX owner already selected"));
         }
-        self.digital_ingress.set(ingress.clone())
+        self.digital_ingress
+            .set(ingress.clone())
             .map_err(|_| io::Error::other("Digital ingress already installed"))?;
         *slot = Some(ingress);
         Ok(())
@@ -481,7 +482,9 @@ impl TciFrontend {
     /// cannot drift out of sync because there is no browser-owned state to
     /// forget to clear.
     pub fn set_tx_media_priority_active(&self, active: bool) {
-        let previous = self.tx_media_priority_active.swap(active, Ordering::Relaxed);
+        let previous = self
+            .tx_media_priority_active
+            .swap(active, Ordering::Relaxed);
         if previous != active {
             self.reset_digital_rx_audio();
         }
@@ -735,11 +738,14 @@ impl TciFrontend {
 
     /// Latest-wins delivery of one row to every client in its group.
     pub(crate) fn publish_spectrum_row(&self, row: Arc<SpectrumRow>, stamp: Option<RxMediaStamp>) {
-        self.send_rx_message(OutboundMessage::SpectrumRow {
-            row,
-            sequence: 0,
-            credit_blocked: false,
-        }, stamp);
+        self.send_rx_message(
+            OutboundMessage::SpectrumRow {
+                row,
+                sequence: 0,
+                credit_blocked: false,
+            },
+            stamp,
+        );
     }
 
     pub(crate) fn publish_observer_capabilities(&self) {
@@ -781,11 +787,17 @@ impl TciFrontend {
             if let Some(ingress) = self.digital_ingress.get() {
                 ingress.freedv_rx_context(d);
             }
-            let hz = if d.active_vfo == 0 { d.vfo_a_hz } else { d.vfo_b_hz };
+            let hz = if d.active_vfo == 0 {
+                d.vfo_a_hz
+            } else {
+                d.vfo_b_hz
+            };
             let low = d.filter_low_hz.clamp(-32_768, 32_767) as u16;
             let high = d.filter_high_hz.clamp(-32_768, 32_767) as u16;
             let context = ((u64::from(hz) & 0x0fff_ffff) << 36)
-                | (d.mode as u64) << 32 | u64::from(low) << 16 | u64::from(high);
+                | (d.mode as u64) << 32
+                | u64::from(low) << 16
+                | u64::from(high);
             if self.digital_rx_context.swap(context, Ordering::Relaxed) != context {
                 self.reset_digital_rx_audio();
             }
@@ -873,10 +885,13 @@ impl TciFrontend {
             "rx_wbfm_deemphasis:0,{};",
             model.desired.rx_wbfm_deemphasis
         ));
-        self.send_rx_message(OutboundMessage::Text(format!(
-            "rx_wbfm_stereo:0,{};",
-            model.observed.rx_wbfm_stereo_detected
-        )), stamp.clone());
+        self.send_rx_message(
+            OutboundMessage::Text(format!(
+                "rx_wbfm_stereo:0,{};",
+                model.observed.rx_wbfm_stereo_detected
+            )),
+            stamp.clone(),
+        );
         self.send_text(format!(
             "rx_filter_band:0,{},{};",
             model.desired.filter_low_hz, model.desired.filter_high_hz
@@ -1451,16 +1466,24 @@ impl TciFrontend {
         self.publish_rx_full_rate_iq_frame(sample_rate_hz, iq_samples, None)
     }
 
-    pub(crate) fn publish_rx_full_rate_iq_frame(&self, sample_rate_hz: u32, iq_samples: &[f32], stamp: Option<RxMediaStamp>) -> bool {
+    pub(crate) fn publish_rx_full_rate_iq_frame(
+        &self,
+        sample_rate_hz: u32,
+        iq_samples: &[f32],
+        stamp: Option<RxMediaStamp>,
+    ) -> bool {
         if !self.is_iq_stream_enabled() {
             return false;
         }
 
-        self.send_rx_message(OutboundMessage::FullRateIqFrame {
-            receiver: 0,
-            sample_rate: sample_rate_hz,
-            iq_samples: iq_samples.to_vec(),
-        }, stamp) != 0
+        self.send_rx_message(
+            OutboundMessage::FullRateIqFrame {
+                receiver: 0,
+                sample_rate: sample_rate_hz,
+                iq_samples: iq_samples.to_vec(),
+            },
+            stamp,
+        ) != 0
     }
 
     pub fn publish_tx_iq_frame(&self, sample_rate_hz: u32, iq_samples: &[f32]) {
@@ -1517,7 +1540,13 @@ impl TciFrontend {
         self.publish_rx_audio_frame(sample_rate_hz, audio_samples, volume_db, None);
     }
 
-    pub(crate) fn publish_rx_audio_frame(&self, sample_rate_hz: u32, audio_samples: &[f32], volume_db: f64, stamp: Option<RxMediaStamp>) {
+    pub(crate) fn publish_rx_audio_frame(
+        &self,
+        sample_rate_hz: u32,
+        audio_samples: &[f32],
+        volume_db: f64,
+        stamp: Option<RxMediaStamp>,
+    ) {
         if stamp.as_ref().is_some_and(|stamp| !stamp.current()) {
             return;
         }
@@ -1547,7 +1576,11 @@ impl TciFrontend {
             self.drop_count.fetch_add(drops, Ordering::Relaxed);
         };
         #[cfg(feature = "offline-puresignal-owner-adapters")]
-        if let Some(ingress) = self.digital_ingress.get().filter(|i| !priority && i.freedv_listening()) {
+        if let Some(ingress) = self
+            .digital_ingress
+            .get()
+            .filter(|i| !priority && i.freedv_listening())
+        {
             thread_local! {
                 static DECODED_AUDIO: std::cell::RefCell<Vec<f32>> = const { std::cell::RefCell::new(Vec::new()) };
             }
@@ -1754,7 +1787,8 @@ fn enqueue_rx_audio_for_clients(
     };
     for (outbound, profile, gain_mode, codec, uses_digital) in targets {
         if codec == RxAudioCodec::Opus {
-            opus_recipients[usize::from(uses_digital)][(profile.1.clamp(1, 2) - 1) as usize].push(outbound);
+            opus_recipients[usize::from(uses_digital)][(profile.1.clamp(1, 2) - 1) as usize]
+                .push(outbound);
             continue;
         }
         let apply_gain = gain_mode == RxAudioGain::Bridge;
@@ -1789,11 +1823,19 @@ fn enqueue_rx_audio_for_clients(
                 continue;
             }
             let uses_digital = stream == 1;
-            let transport = if uses_digital { RxOpusTransport::current_freedv() } else { opus };
+            let transport = if uses_digital {
+                RxOpusTransport::current_freedv()
+            } else {
+                opus
+            };
             let channels = index as u32 + 1;
             let count = recipients.len() as u64;
             let (_, _, samples) = shape_rx_audio_for_transport(
-                samples_for(uses_digital), sample_rate_hz, 2, 48_000, channels,
+                samples_for(uses_digital),
+                sample_rate_hz,
+                2,
+                48_000,
+                channels,
             );
             if !transport
                 .and_then(|transport| transport.profile(channels))

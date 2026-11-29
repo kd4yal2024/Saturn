@@ -25,16 +25,14 @@ pub(crate) mod feedback_owner;
 #[cfg(feature = "offline-puresignal-owner-adapters")]
 pub(crate) mod feedback_stream;
 #[cfg(feature = "offline-puresignal-owner-adapters")]
+mod freedv;
+#[cfg(feature = "offline-puresignal-owner-adapters")]
 pub(crate) mod owner_mailbox;
 pub(crate) mod owner_selection;
 #[cfg(feature = "managed-puresignal")]
 pub(crate) mod production_owner;
 #[cfg(feature = "offline-puresignal-owner-adapters")]
 pub(crate) mod ps_ingress;
-#[cfg(feature = "offline-puresignal-owner-adapters")]
-mod sstv;
-#[cfg(feature = "offline-puresignal-owner-adapters")]
-mod freedv;
 #[cfg(feature = "offline-puresignal-owner-adapters")]
 pub(crate) mod ps_measurement;
 #[cfg(feature = "offline-puresignal-owner-adapters")]
@@ -46,6 +44,8 @@ pub(crate) mod ps_owner_queue;
 #[cfg(feature = "offline-puresignal-owner-adapters")]
 mod satp_provenance;
 mod scheduler;
+#[cfg(feature = "offline-puresignal-owner-adapters")]
+mod sstv;
 
 const TX_SILENCE_GAP: Duration = Duration::from_millis(250);
 const TX_KEEPALIVE_RESUME_FRAMES: u8 = 3;
