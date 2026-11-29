@@ -2719,6 +2719,7 @@ fn shared_rx_headphones_receive_processed_audio_without_browser_subscription_and
     let mut publisher = Publisher::new().unwrap();
     let settings = |epoch, m: &RadioModel, transmitting: bool| Settings {
         epoch,
+        audio_epoch: epoch,
         model: m.clone(),
         receiving: !transmitting,
         audio: false,

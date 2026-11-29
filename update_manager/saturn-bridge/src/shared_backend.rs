@@ -274,6 +274,7 @@ fn run_inner_with_state_store<I: RuntimeIo>(
     let mut workers = Workers::spawn(
         Settings {
             epoch: 1,
+            audio_epoch: 1,
             model: model.lock_unpoisoned().clone(),
             receiving: false,
             audio: false,
@@ -361,8 +362,10 @@ fn run_inner_with_state_store<I: RuntimeIo>(
     let mut received_pairs = 0u64;
     let mut p2_sequence = P2Sequence::default();
     let mut epoch = 1u64;
+    let mut audio_epoch = epoch;
     let mut stream_key = None;
     let mut dsp_key = None;
+    let mut passband_key = None;
     let mut new_epoch = true;
     let mut applied_after = None;
     let mut pending_gap = None;
@@ -439,18 +442,31 @@ fn run_inner_with_state_store<I: RuntimeIo>(
         );
         let key = (requested, snapshot.desired.ddc0_adc, snapshot.desired.rx_ddc_index,
             snapshot.desired.ddc0_sample_rate_khz, transmitting);
-        let processing = (snapshot.desired.mode, snapshot.desired.filter_low_hz,
-            snapshot.desired.filter_high_hz, snapshot.desired.rx_fft_size, snapshot.desired.rx_low_latency);
+        let processing = (snapshot.desired.mode, snapshot.desired.rx_fft_size,
+            snapshot.desired.rx_low_latency);
+        let passband = (snapshot.desired.filter_low_hz, snapshot.desired.filter_high_hz);
         let hardware_changed = stream_key != Some(key);
-        if hardware_changed || dsp_key != Some(processing) {
-            workers.invalidate();
+        let hard_boundary = hardware_changed || dsp_key != Some(processing);
+        if hard_boundary || passband_key != Some(passband) {
+            if hard_boundary {
+                workers.invalidate();
+            } else {
+                // The IQ stream is physically continuous. Retain its replay
+                // boundary, but let WDSP switch passbands on the running RX
+                // channel and keep partial PCM/Opus frames from this tune.
+                workers.invalidate_iq();
+            }
             publisher.flush();
             if stream_key.is_some() {
                 epoch = epoch.checked_add(1).expect("RX tuning epoch exhausted");
                 pending_boundary = true;
             }
+            if hard_boundary {
+                audio_epoch = epoch;
+            }
             stream_key = Some(key);
             dsp_key = Some(processing);
+            passband_key = Some(passband);
             new_epoch |= hardware_changed;
             let mut current = model.lock_unpoisoned();
             clear_rx_observations(&mut current);
@@ -462,6 +478,7 @@ fn run_inner_with_state_store<I: RuntimeIo>(
         let receiving = !transmitting && !stopping;
         workers.configure(Settings {
             epoch,
+            audio_epoch,
             model: RadioModel {
                 desired: snapshot.desired.clone(),
                 satp: Default::default(),
@@ -530,6 +547,7 @@ fn run_inner_with_state_store<I: RuntimeIo>(
                                             workers.invalidate();
                                             publisher.flush();
                                             epoch = epoch.checked_add(1).expect("RX tuning epoch exhausted");
+                                            audio_epoch = epoch;
                                             acquisition_generation = acquisition_generation
                                                 .checked_add(1).expect("RX acquisition generation exhausted");
                                             pending_boundary = true;

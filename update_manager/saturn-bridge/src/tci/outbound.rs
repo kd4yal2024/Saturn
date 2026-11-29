@@ -195,7 +195,7 @@ impl RxMediaStamp {
 
     pub(crate) fn trace(&self, stage: &'static str, elapsed: Duration, detail: u64, incident: bool) {
         if let Some(anchor) = &self.timing {
-            anchor.trace.record(stage, Instant::now(), elapsed, self.id, anchor.iq_position, detail, incident);
+            anchor.trace.record(stage, Instant::now(), elapsed, anchor.stream_epoch, anchor.iq_position, detail, incident);
         }
     }
 

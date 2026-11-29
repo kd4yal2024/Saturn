@@ -45,6 +45,7 @@ impl std::fmt::Debug for Ring {
 pub(crate) struct Anchor {
     pub(crate) trace: Arc<Trace>,
     pub(crate) iq_position: u64,
+    pub(crate) stream_epoch: u64,
 }
 
 fn micros(duration: Duration) -> u64 {

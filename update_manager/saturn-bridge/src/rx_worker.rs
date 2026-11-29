@@ -27,6 +27,7 @@ pub(crate) struct AudioControls {
 #[derive(Clone)]
 pub(crate) struct Settings {
     pub epoch: u64,
+    pub audio_epoch: u64,
     pub model: RadioModel,
     pub receiving: bool,
     pub audio: bool,
@@ -40,6 +41,7 @@ pub(crate) struct Settings {
 impl Settings {
     fn same_configuration(&self, other: &Self) -> bool {
         self.epoch == other.epoch
+            && self.audio_epoch == other.audio_epoch
             && self.receiving == other.receiving
             && self.model.desired == other.model.desired
             && self.audio == other.audio
@@ -100,6 +102,7 @@ impl CursorReport {
 struct Shared {
     stop: AtomicBool,
     epoch: Arc<AtomicU64>,
+    audio_epoch: Arc<AtomicU64>,
     settings: Mutex<Settings>,
     version: AtomicU64,
     report: Mutex<DspReport>,
@@ -130,6 +133,7 @@ impl Shared {
 
     fn fail(&self, error: String) {
         *self.failure.lock().unwrap_or_else(|e| e.into_inner()) = Some(error);
+        self.audio_epoch.store(0, Ordering::Release);
         self.epoch.store(0, Ordering::Release);
         self.stop.store(true, Ordering::Release);
     }
@@ -154,6 +158,7 @@ impl Workers {
         let shared = Arc::new(Shared {
             stop: AtomicBool::new(false),
             epoch: Arc::new(AtomicU64::new(0)),
+            audio_epoch: Arc::new(AtomicU64::new(0)),
             settings: Mutex::new(initial.clone()),
             version: AtomicU64::new(1),
             report: Mutex::new(DspReport::default()),
@@ -209,6 +214,11 @@ impl Workers {
     }
 
     pub(crate) fn invalidate(&self) {
+        self.shared.audio_epoch.store(0, Ordering::Release);
+        self.invalidate_iq();
+    }
+
+    pub(crate) fn invalidate_iq(&self) {
         self.shared.epoch.store(0, Ordering::Release);
     }
 
@@ -230,6 +240,12 @@ impl Workers {
             0
         };
         self.shared.epoch.store(epoch, Ordering::Release);
+        let audio_epoch = if self.last_settings.receiving {
+            self.last_settings.audio_epoch
+        } else {
+            0
+        };
+        self.shared.audio_epoch.store(audio_epoch, Ordering::Release);
         true
     }
 
@@ -304,7 +320,7 @@ fn run_dsp(
     let mut version = 0;
     let mut cursor = Cursor::default();
     let mut scratch = [0.0; BLOCK_PAIRS * 2];
-    let mut applied_epoch = 0;
+    let mut applied_audio_epoch = 0;
     let mut audio_controls = AudioControls::default();
     let mut report_due = Instant::now();
     let mut applied_version = 0;
@@ -322,10 +338,10 @@ fn run_dsp(
             thread::park_timeout(IDLE_WAIT);
             continue;
         }
-        let new_epoch = applied_epoch != settings.epoch;
-        if applied_version != version || new_epoch {
+        let new_audio_epoch = applied_audio_epoch != settings.audio_epoch;
+        if applied_version != version || new_audio_epoch {
             let start = history.audio_trace.as_ref().map(|_| Instant::now());
-            if new_epoch || !settings.dsp || !settings.receiving {
+            if new_audio_epoch || !settings.dsp || !settings.receiving {
                 engine.suspend_for_tx();
             }
             if let Err(error) = engine.sync_model(&settings.model) {
@@ -342,10 +358,7 @@ fn run_dsp(
                 }
             }
             audio_controls = settings.audio_controls;
-            if settings.dsp && settings.receiving {
-                engine.resume_from_tx();
-            }
-            applied_epoch = settings.epoch;
+            applied_audio_epoch = settings.audio_epoch;
             applied_version = version;
             if let (Some(trace), Some(start)) = (&history.audio_trace, start) {
                 trace.record("dsp_config", Instant::now(), start.elapsed(),
@@ -380,15 +393,16 @@ fn run_dsp(
         {
             continue;
         }
-        let mut stamp = shared.stamp(settings.epoch);
+        let mut stamp = RxMediaStamp::new(shared.audio_epoch.clone(), settings.audio_epoch);
         if let Some(trace) = &history.audio_trace {
             stamp = stamp.with_timing(crate::rx_audio_trace::Anchor {
                 trace: trace.clone(),
                 iq_position: frame.first_pair,
+                stream_epoch: frame.input.stream.epoch,
             });
             stamp.trace("dsp_read", frame.input.observed.elapsed(), backlog, false);
         }
-        if skipped || frame.input.boundary || frame.input.gap.is_some() {
+        if skipped || frame.input.gap.is_some() {
             let lost = cursor.skipped - skipped_before;
             let start = history.audio_trace.as_ref().map(|_| Instant::now());
             if skipped {
@@ -399,12 +413,15 @@ fn run_dsp(
             if let Some(start) = start {
                 stamp.trace("dsp_gap_reset", start.elapsed(), lost, false);
             }
+        } else {
+            // A hard epoch remains stopped until this first current IQ block.
+            engine.resume_from_tx();
         }
         let rate = engine.audio_sample_rate_hz();
         let volume = settings.model.desired.rx_volume_db;
         let start = history.audio_trace.as_ref().map(|_| Instant::now());
         engine.process_iq_observed(&scratch[..frame.pairs * 2], |samples| {
-            if !shared.current(settings.epoch) {
+            if !stamp.current() {
                 return;
             }
             stamp.trace("pcm_produced", Duration::ZERO, (samples.len() / 2) as u64, false);
