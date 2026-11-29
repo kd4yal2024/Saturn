@@ -515,6 +515,35 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "bounded exact tail-replay benchmark"]
+    fn recent_iq_window_from_full_history() {
+        let mut publisher = Publisher::with_blocks(TRIAL_PAIRS / BLOCK_PAIRS).unwrap();
+        let pattern: [f32; BLOCK_FLOATS] =
+            std::array::from_fn(|index| f32::from_bits(0x3f80_0000 | index as u32));
+        for block in 0..TRIAL_PAIRS / BLOCK_PAIRS {
+            publisher.push(input(block as u32), &pattern);
+        }
+        let end = publisher.history.retained_bounds().unwrap().end;
+        let range = end - 32_768..end - 16_384;
+        let mut times = Vec::with_capacity(200);
+        for _ in 0..200 {
+            let begin = Instant::now();
+            let mut pairs = 0;
+            publisher.history.replay(range.clone(), |frame, iq| {
+                assert_eq!(frame.first_pair, range.start + pairs);
+                assert_eq!(iq.len(), BLOCK_FLOATS);
+                assert!(iq.iter().zip(pattern.iter()).all(|(a, b)| a.to_bits() == b.to_bits()));
+                pairs += frame.pairs as u64;
+            }).unwrap();
+            times.push(begin.elapsed().as_nanos());
+            assert_eq!(pairs, range.end - range.start);
+        }
+        times.sort_unstable();
+        println!("tail_replay intervals=200 pairs=16384 p50_ns={} p95_ns={} p99_ns={} max_ns={}",
+            times[99], times[189], times[197], times[199]);
+    }
+
+    #[test]
     fn suspended_reader_never_blocks_producer_and_missing_interval_is_exact() {
         let mut tx = Publisher::with_blocks(2).unwrap();
         let history = tx.history.clone();

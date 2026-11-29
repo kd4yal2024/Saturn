@@ -2443,6 +2443,7 @@ fn measure_audio_workload(
     client.opus_arrivals = Some(Vec::with_capacity(360));
     client.capture_opus_payload = std::env::var_os("SATURN_FIXTURE_OPUS_CAPTURE").is_some();
     let mut step = 0;
+    let mut rows_at_recovery = None;
     while start.elapsed() < Duration::from_secs(6) {
         let elapsed = start.elapsed();
         let impaired = elapsed >= Duration::from_secs(1)
@@ -2472,6 +2473,9 @@ fn measure_audio_workload(
         client.drain();
         if let Some(viewer) = viewer.as_mut() {
             viewer.drain();
+            if elapsed >= Duration::from_millis(4_200) {
+                rows_at_recovery.get_or_insert(viewer.spectrum_frames);
+            }
         }
         thread::sleep(Duration::from_millis(1));
     }
@@ -2484,10 +2488,14 @@ fn measure_audio_workload(
     }
     if let (Some(viewer), Some(replay_worker)) = (viewer, replay_worker) {
         let checks = replay_worker.join().unwrap();
-        assert!(viewer.spectrum_frames >= 40 && viewer.audio_frames >= 800 && checks >= 80,
-            "mixed workload lost media or replay coverage");
-        println!("mixed_workload backend={backend} fft_bins=16384 interval_ms=100 rows={} viewer_audio={} exact_replay_checks={checks}",
+        let settled_rows = viewer.spectrum_frames - rows_at_recovery.unwrap();
+        println!("mixed_workload backend={backend} fft_bins=16384 interval_ms=100 rows={} settled_rows={settled_rows} viewer_audio={} exact_replay_checks={checks}",
             viewer.spectrum_frames, viewer.audio_frames);
+        // The deliberate epoch changes can interrupt acquisition of an FFT
+        // row. Gate resolution for every row and the cadence after the last
+        // change. Report the churn and settled window counts separately.
+        assert!(settled_rows >= 15 && viewer.audio_frames >= 800 && checks >= 80,
+            "mixed workload lost media or replay coverage");
     }
     if client.capture_opus_payload {
         use std::fmt::Write;
