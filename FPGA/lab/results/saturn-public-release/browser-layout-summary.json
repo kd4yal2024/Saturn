@@ -1,0 +1,6164 @@
+{
+  "generatedAt": "2026-11-29T20:13:03.538Z",
+  "reports": [
+    {
+      "scenario": {
+        "name": "phone-portrait",
+        "width": 390,
+        "height": 844,
+        "layout": "phone",
+        "drawerOpen": false
+      },
+      "ok": true,
+      "layout": "phone",
+      "viewport": {
+        "width": 500,
+        "height": 701
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 500,
+          "bottom": 4306.56,
+          "width": 500,
+          "height": 4306.56
+        },
+        "width": "500px",
+        "maxWidth": "560px"
+      },
+      "stripRect": {
+        "left": 18,
+        "top": 60,
+        "right": 482,
+        "bottom": 112,
+        "width": 464,
+        "height": 52
+      },
+      "drawer": {
+        "open": false,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "sheetRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "groupCount": 0,
+        "rowCount": 0
+      },
+      "setup": {
+        "open": false,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 10,
+          "top": 3985.56,
+          "right": 490,
+          "bottom": 4037.56,
+          "width": 480,
+          "height": 52
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 11,
+          "top": 899,
+          "right": 489,
+          "bottom": 1298.56,
+          "width": 478,
+          "height": 399.56
+        },
+        "spectrumRect": {
+          "left": 23,
+          "top": 899,
+          "right": 477,
+          "bottom": 1139.28,
+          "width": 454,
+          "height": 240.28
+        },
+        "waterfallRect": {
+          "left": 23,
+          "top": 1139.28,
+          "right": 477,
+          "bottom": 1286.56,
+          "width": 454,
+          "height": 147.28
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 23,
+            "top": 65,
+            "right": 133.5,
+            "bottom": 107,
+            "width": 110.5,
+            "height": 42
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerUnexpectedlyVisible": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupUnexpectedlyVisible": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "phone-portrait-drawer",
+        "width": 390,
+        "height": 844,
+        "layout": "phone",
+        "drawerOpen": true
+      },
+      "ok": true,
+      "layout": "phone",
+      "viewport": {
+        "width": 500,
+        "height": 701
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 500,
+          "bottom": 4306.56,
+          "width": 500,
+          "height": 4306.56
+        },
+        "width": "500px",
+        "maxWidth": "560px"
+      },
+      "stripRect": {
+        "left": 18,
+        "top": 60,
+        "right": 482,
+        "bottom": 112,
+        "width": 464,
+        "height": 52
+      },
+      "drawer": {
+        "open": true,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 500,
+          "bottom": 701,
+          "width": 500,
+          "height": 701
+        },
+        "sheetRect": {
+          "left": 10,
+          "top": 126.19,
+          "right": 490,
+          "bottom": 701,
+          "width": 480,
+          "height": 574.81
+        },
+        "groupCount": 5,
+        "rowCount": 29
+      },
+      "setup": {
+        "open": false,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 10,
+          "top": 3985.56,
+          "right": 490,
+          "bottom": 4037.56,
+          "width": 480,
+          "height": 52
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 11,
+          "top": 899,
+          "right": 489,
+          "bottom": 1298.56,
+          "width": 478,
+          "height": 399.56
+        },
+        "spectrumRect": {
+          "left": 23,
+          "top": 899,
+          "right": 477,
+          "bottom": 1139.28,
+          "width": 454,
+          "height": 240.28
+        },
+        "waterfallRect": {
+          "left": 23,
+          "top": 1139.28,
+          "right": 477,
+          "bottom": 1286.56,
+          "width": 454,
+          "height": 147.28
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 23,
+            "top": 65,
+            "right": 133.5,
+            "bottom": 107,
+            "width": 110.5,
+            "height": 42
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerHidden": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupUnexpectedlyVisible": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "phone-landscape",
+        "width": 844,
+        "height": 390,
+        "layout": "phone",
+        "drawerOpen": false
+      },
+      "ok": true,
+      "layout": "phone",
+      "viewport": {
+        "width": 844,
+        "height": 247
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 844,
+          "bottom": 3888.78,
+          "width": 844,
+          "height": 3888.78
+        },
+        "width": "844px",
+        "maxWidth": "100%"
+      },
+      "stripRect": {
+        "left": 18,
+        "top": 202,
+        "right": 521.77,
+        "bottom": 276,
+        "width": 503.77,
+        "height": 74
+      },
+      "drawer": {
+        "open": false,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "sheetRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "groupCount": 0,
+        "rowCount": 0
+      },
+      "setup": {
+        "open": false,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 10,
+          "top": 3650.78,
+          "right": 834,
+          "bottom": 3696.78,
+          "width": 824,
+          "height": 46
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 11,
+          "top": 1156.78,
+          "right": 833,
+          "bottom": 1511.78,
+          "width": 822,
+          "height": 355
+        },
+        "spectrumRect": {
+          "left": 23,
+          "top": 1156.78,
+          "right": 821,
+          "bottom": 1369.44,
+          "width": 798,
+          "height": 212.66
+        },
+        "waterfallRect": {
+          "left": 23,
+          "top": 1369.44,
+          "right": 821,
+          "bottom": 1499.78,
+          "width": 798,
+          "height": 130.34
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 23,
+            "top": 207,
+            "right": 143.44,
+            "bottom": 271,
+            "width": 120.44,
+            "height": 64
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerUnexpectedlyVisible": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupUnexpectedlyVisible": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "phone-landscape-drawer",
+        "width": 844,
+        "height": 390,
+        "layout": "phone",
+        "drawerOpen": true
+      },
+      "ok": true,
+      "layout": "phone",
+      "viewport": {
+        "width": 844,
+        "height": 247
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 844,
+          "bottom": 3892.78,
+          "width": 844,
+          "height": 3892.78
+        },
+        "width": "844px",
+        "maxWidth": "100%"
+      },
+      "stripRect": {
+        "left": 18,
+        "top": 202,
+        "right": 537.05,
+        "bottom": 276,
+        "width": 519.05,
+        "height": 74
+      },
+      "drawer": {
+        "open": true,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 844,
+          "bottom": 247,
+          "width": 844,
+          "height": 247
+        },
+        "sheetRect": {
+          "left": 10,
+          "top": 44.47,
+          "right": 834,
+          "bottom": 247,
+          "width": 824,
+          "height": 202.53
+        },
+        "groupCount": 5,
+        "rowCount": 29
+      },
+      "setup": {
+        "open": false,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 10,
+          "top": 3654.78,
+          "right": 834,
+          "bottom": 3700.78,
+          "width": 824,
+          "height": 46
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 11,
+          "top": 1156.78,
+          "right": 833,
+          "bottom": 1511.78,
+          "width": 822,
+          "height": 355
+        },
+        "spectrumRect": {
+          "left": 23,
+          "top": 1156.78,
+          "right": 821,
+          "bottom": 1369.44,
+          "width": 798,
+          "height": 212.66
+        },
+        "waterfallRect": {
+          "left": 23,
+          "top": 1369.44,
+          "right": 821,
+          "bottom": 1499.78,
+          "width": 798,
+          "height": 130.34
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 23,
+            "top": 207,
+            "right": 147.25,
+            "bottom": 271,
+            "width": 124.25,
+            "height": 64
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerHidden": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupUnexpectedlyVisible": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "tablet-portrait",
+        "width": 768,
+        "height": 1024,
+        "layout": "desktop",
+        "drawerOpen": false
+      },
+      "ok": true,
+      "layout": "desktop",
+      "viewport": {
+        "width": 768,
+        "height": 881
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 768,
+          "bottom": 2582.55,
+          "width": 768,
+          "height": 2582.55
+        },
+        "width": "768px",
+        "maxWidth": "none"
+      },
+      "stripRect": {
+        "left": 550.66,
+        "top": 13.5,
+        "right": 752,
+        "bottom": 49.5,
+        "width": 201.34,
+        "height": 36
+      },
+      "drawer": {
+        "open": false,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "sheetRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "groupCount": 0,
+        "rowCount": 0
+      },
+      "setup": {
+        "open": false,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 8,
+          "top": 2536.55,
+          "right": 760,
+          "bottom": 2582.55,
+          "width": 752,
+          "height": 46
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 9,
+          "top": 787,
+          "right": 759,
+          "bottom": 1271.55,
+          "width": 750,
+          "height": 484.55
+        },
+        "spectrumRect": {
+          "left": 25,
+          "top": 787,
+          "right": 743,
+          "bottom": 1083.75,
+          "width": 718,
+          "height": 296.75
+        },
+        "waterfallRect": {
+          "left": 25,
+          "top": 1095.75,
+          "right": 743,
+          "bottom": 1255.53,
+          "width": 718,
+          "height": 159.78
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 550.66,
+            "top": 13.5,
+            "right": 680.66,
+            "bottom": 49.5,
+            "width": 130,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerUnexpectedlyVisible": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupUnexpectedlyVisible": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "tablet-portrait-drawer",
+        "width": 768,
+        "height": 1024,
+        "layout": "desktop",
+        "drawerOpen": true
+      },
+      "ok": true,
+      "layout": "desktop",
+      "viewport": {
+        "width": 768,
+        "height": 881
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 768,
+          "bottom": 2582.55,
+          "width": 768,
+          "height": 2582.55
+        },
+        "width": "768px",
+        "maxWidth": "none"
+      },
+      "stripRect": {
+        "left": 550.66,
+        "top": 13.5,
+        "right": 752,
+        "bottom": 49.5,
+        "width": 201.34,
+        "height": 36
+      },
+      "drawer": {
+        "open": true,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 768,
+          "bottom": 881,
+          "width": 768,
+          "height": 881
+        },
+        "sheetRect": {
+          "left": 22,
+          "top": 30.5,
+          "right": 746,
+          "bottom": 850.5,
+          "width": 724,
+          "height": 820
+        },
+        "groupCount": 5,
+        "rowCount": 29
+      },
+      "setup": {
+        "open": false,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 8,
+          "top": 2536.55,
+          "right": 760,
+          "bottom": 2582.55,
+          "width": 752,
+          "height": 46
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 9,
+          "top": 787,
+          "right": 759,
+          "bottom": 1271.55,
+          "width": 750,
+          "height": 484.55
+        },
+        "spectrumRect": {
+          "left": 25,
+          "top": 787,
+          "right": 743,
+          "bottom": 1083.75,
+          "width": 718,
+          "height": 296.75
+        },
+        "waterfallRect": {
+          "left": 25,
+          "top": 1095.75,
+          "right": 743,
+          "bottom": 1255.53,
+          "width": 718,
+          "height": 159.78
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 550.66,
+            "top": 13.5,
+            "right": 680.66,
+            "bottom": 49.5,
+            "width": 130,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerHidden": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupUnexpectedlyVisible": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "tablet-landscape",
+        "width": 1024,
+        "height": 768,
+        "layout": "desktop",
+        "drawerOpen": false
+      },
+      "ok": true,
+      "layout": "desktop",
+      "viewport": {
+        "width": 1024,
+        "height": 625
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1024,
+          "bottom": 1808.8,
+          "width": 1024,
+          "height": 1808.8
+        },
+        "width": "1024px",
+        "maxWidth": "none"
+      },
+      "stripRect": {
+        "left": 384.14,
+        "top": 13.5,
+        "right": 1008,
+        "bottom": 49.5,
+        "width": 623.86,
+        "height": 36
+      },
+      "drawer": {
+        "open": false,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "sheetRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "groupCount": 0,
+        "rowCount": 0
+      },
+      "setup": {
+        "open": false,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 8,
+          "top": 1762.8,
+          "right": 1016,
+          "bottom": 1808.8,
+          "width": 1008,
+          "height": 46
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 261,
+          "top": 579.8,
+          "right": 703,
+          "bottom": 939.8,
+          "width": 442,
+          "height": 360
+        },
+        "spectrumRect": {
+          "left": 277,
+          "top": 579.8,
+          "right": 687,
+          "bottom": 819.8,
+          "width": 410,
+          "height": 240
+        },
+        "waterfallRect": {
+          "left": 277,
+          "top": 831.8,
+          "right": 687,
+          "bottom": 951.8,
+          "width": 410,
+          "height": 120
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 384.14,
+            "top": 13.5,
+            "right": 514.48,
+            "bottom": 49.5,
+            "width": 130.34,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 518.48,
+            "top": 13.5,
+            "right": 628.97,
+            "bottom": 49.5,
+            "width": 110.48,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 632.97,
+            "top": 13.5,
+            "right": 730.2,
+            "bottom": 49.5,
+            "width": 97.23,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 734.2,
+            "top": 13.5,
+            "right": 831.44,
+            "bottom": 49.5,
+            "width": 97.23,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 835.44,
+            "top": 13.5,
+            "right": 932.67,
+            "bottom": 49.5,
+            "width": 97.23,
+            "height": 36
+          },
+          "visible": true
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerUnexpectedlyVisible": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupUnexpectedlyVisible": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "tablet-landscape-drawer",
+        "width": 1024,
+        "height": 768,
+        "layout": "desktop",
+        "drawerOpen": true
+      },
+      "ok": true,
+      "layout": "desktop",
+      "viewport": {
+        "width": 1024,
+        "height": 625
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1024,
+          "bottom": 1789.8,
+          "width": 1024,
+          "height": 1789.8
+        },
+        "width": "1024px",
+        "maxWidth": "none"
+      },
+      "stripRect": {
+        "left": 389.45,
+        "top": 13.5,
+        "right": 1008,
+        "bottom": 49.5,
+        "width": 618.55,
+        "height": 36
+      },
+      "drawer": {
+        "open": true,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1024,
+          "bottom": 625,
+          "width": 1024,
+          "height": 625
+        },
+        "sheetRect": {
+          "left": 72,
+          "top": 20,
+          "right": 952,
+          "bottom": 605,
+          "width": 880,
+          "height": 585
+        },
+        "groupCount": 5,
+        "rowCount": 29
+      },
+      "setup": {
+        "open": false,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 8,
+          "top": 1743.8,
+          "right": 1016,
+          "bottom": 1789.8,
+          "width": 1008,
+          "height": 46
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 261,
+          "top": 579.8,
+          "right": 703,
+          "bottom": 939.8,
+          "width": 442,
+          "height": 360
+        },
+        "spectrumRect": {
+          "left": 277,
+          "top": 579.8,
+          "right": 687,
+          "bottom": 819.8,
+          "width": 410,
+          "height": 240
+        },
+        "waterfallRect": {
+          "left": 277,
+          "top": 831.8,
+          "right": 687,
+          "bottom": 951.8,
+          "width": 410,
+          "height": 120
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 389.45,
+            "top": 13.5,
+            "right": 519.45,
+            "bottom": 49.5,
+            "width": 130,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 523.45,
+            "top": 13.5,
+            "right": 633.66,
+            "bottom": 49.5,
+            "width": 110.2,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 637.66,
+            "top": 13.5,
+            "right": 734.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 738.66,
+            "top": 13.5,
+            "right": 835.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 839.66,
+            "top": 13.5,
+            "right": 936.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerHidden": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupUnexpectedlyVisible": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "compact-desktop",
+        "width": 1366,
+        "height": 768,
+        "layout": "desktop",
+        "drawerOpen": false
+      },
+      "ok": true,
+      "layout": "desktop",
+      "viewport": {
+        "width": 1366,
+        "height": 625
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1366,
+          "bottom": 1789.8,
+          "width": 1366,
+          "height": 1789.8
+        },
+        "width": "1366px",
+        "maxWidth": "none"
+      },
+      "stripRect": {
+        "left": 731.45,
+        "top": 13.5,
+        "right": 1350,
+        "bottom": 49.5,
+        "width": 618.55,
+        "height": 36
+      },
+      "drawer": {
+        "open": false,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "sheetRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "groupCount": 0,
+        "rowCount": 0
+      },
+      "setup": {
+        "open": false,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 8,
+          "top": 1743.8,
+          "right": 1358,
+          "bottom": 1789.8,
+          "width": 1350,
+          "height": 46
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 261,
+          "top": 480.8,
+          "right": 1045,
+          "bottom": 840.8,
+          "width": 784,
+          "height": 360
+        },
+        "spectrumRect": {
+          "left": 277,
+          "top": 480.8,
+          "right": 1029,
+          "bottom": 720.8,
+          "width": 752,
+          "height": 240
+        },
+        "waterfallRect": {
+          "left": 277,
+          "top": 732.8,
+          "right": 1029,
+          "bottom": 852.8,
+          "width": 752,
+          "height": 120
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 731.45,
+            "top": 13.5,
+            "right": 861.45,
+            "bottom": 49.5,
+            "width": 130,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 865.45,
+            "top": 13.5,
+            "right": 975.66,
+            "bottom": 49.5,
+            "width": 110.2,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 979.66,
+            "top": 13.5,
+            "right": 1076.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 1080.66,
+            "top": 13.5,
+            "right": 1177.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 1181.66,
+            "top": 13.5,
+            "right": 1278.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerUnexpectedlyVisible": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupUnexpectedlyVisible": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "compact-desktop-drawer",
+        "width": 1366,
+        "height": 768,
+        "layout": "desktop",
+        "drawerOpen": true
+      },
+      "ok": true,
+      "layout": "desktop",
+      "viewport": {
+        "width": 1366,
+        "height": 625
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1366,
+          "bottom": 1808.8,
+          "width": 1366,
+          "height": 1808.8
+        },
+        "width": "1366px",
+        "maxWidth": "none"
+      },
+      "stripRect": {
+        "left": 726.14,
+        "top": 13.5,
+        "right": 1350,
+        "bottom": 49.5,
+        "width": 623.86,
+        "height": 36
+      },
+      "drawer": {
+        "open": true,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1366,
+          "bottom": 625,
+          "width": 1366,
+          "height": 625
+        },
+        "sheetRect": {
+          "left": 243,
+          "top": 20,
+          "right": 1123,
+          "bottom": 605,
+          "width": 880,
+          "height": 585
+        },
+        "groupCount": 5,
+        "rowCount": 29
+      },
+      "setup": {
+        "open": false,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 8,
+          "top": 1762.8,
+          "right": 1358,
+          "bottom": 1808.8,
+          "width": 1350,
+          "height": 46
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 261,
+          "top": 480.8,
+          "right": 1045,
+          "bottom": 840.8,
+          "width": 784,
+          "height": 360
+        },
+        "spectrumRect": {
+          "left": 277,
+          "top": 480.8,
+          "right": 1029,
+          "bottom": 720.8,
+          "width": 752,
+          "height": 240
+        },
+        "waterfallRect": {
+          "left": 277,
+          "top": 732.8,
+          "right": 1029,
+          "bottom": 852.8,
+          "width": 752,
+          "height": 120
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 726.14,
+            "top": 13.5,
+            "right": 856.48,
+            "bottom": 49.5,
+            "width": 130.34,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 860.48,
+            "top": 13.5,
+            "right": 970.97,
+            "bottom": 49.5,
+            "width": 110.48,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 974.97,
+            "top": 13.5,
+            "right": 1072.2,
+            "bottom": 49.5,
+            "width": 97.23,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 1076.2,
+            "top": 13.5,
+            "right": 1173.44,
+            "bottom": 49.5,
+            "width": 97.23,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 1177.44,
+            "top": 13.5,
+            "right": 1274.67,
+            "bottom": 49.5,
+            "width": 97.23,
+            "height": 36
+          },
+          "visible": true
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerHidden": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupUnexpectedlyVisible": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "desktop",
+        "width": 1440,
+        "height": 900,
+        "layout": "desktop",
+        "drawerOpen": false
+      },
+      "ok": true,
+      "layout": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 757
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1440,
+          "bottom": 1698.8,
+          "width": 1440,
+          "height": 1698.8
+        },
+        "width": "1440px",
+        "maxWidth": "none"
+      },
+      "stripRect": {
+        "left": 509.69,
+        "top": 13.5,
+        "right": 1424,
+        "bottom": 49.5,
+        "width": 914.31,
+        "height": 36
+      },
+      "drawer": {
+        "open": false,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "sheetRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "groupCount": 0,
+        "rowCount": 0
+      },
+      "setup": {
+        "open": false,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 8,
+          "top": 1652.8,
+          "right": 1432,
+          "bottom": 1698.8,
+          "width": 1424,
+          "height": 46
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 265,
+          "top": 488.8,
+          "right": 1075,
+          "bottom": 905.8,
+          "width": 810,
+          "height": 417
+        },
+        "spectrumRect": {
+          "left": 281,
+          "top": 488.8,
+          "right": 1059,
+          "bottom": 741.64,
+          "width": 778,
+          "height": 252.84
+        },
+        "waterfallRect": {
+          "left": 281,
+          "top": 753.64,
+          "right": 1059,
+          "bottom": 889.78,
+          "width": 778,
+          "height": 136.14
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 509.69,
+            "top": 13.5,
+            "right": 640.03,
+            "bottom": 49.5,
+            "width": 130.34,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 644.03,
+            "top": 13.5,
+            "right": 754.52,
+            "bottom": 49.5,
+            "width": 110.48,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 758.52,
+            "top": 13.5,
+            "right": 855.75,
+            "bottom": 49.5,
+            "width": 97.23,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 859.75,
+            "top": 13.5,
+            "right": 963.61,
+            "bottom": 49.5,
+            "width": 103.86,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 967.61,
+            "top": 13.5,
+            "right": 1044.97,
+            "bottom": 49.5,
+            "width": 77.36,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 1048.97,
+            "top": 13.5,
+            "right": 1146.2,
+            "bottom": 49.5,
+            "width": 97.23,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 1150.2,
+            "top": 13.5,
+            "right": 1247.44,
+            "bottom": 49.5,
+            "width": 97.23,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 1251.44,
+            "top": 13.5,
+            "right": 1348.67,
+            "bottom": 49.5,
+            "width": 97.23,
+            "height": 36
+          },
+          "visible": true
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerUnexpectedlyVisible": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupUnexpectedlyVisible": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "desktop-drawer",
+        "width": 1440,
+        "height": 900,
+        "layout": "desktop",
+        "drawerOpen": true
+      },
+      "ok": true,
+      "layout": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 757
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1440,
+          "bottom": 1699.8,
+          "width": 1440,
+          "height": 1699.8
+        },
+        "width": "1440px",
+        "maxWidth": "none"
+      },
+      "stripRect": {
+        "left": 515.64,
+        "top": 13.5,
+        "right": 1424,
+        "bottom": 49.5,
+        "width": 908.36,
+        "height": 36
+      },
+      "drawer": {
+        "open": true,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1440,
+          "bottom": 757,
+          "width": 1440,
+          "height": 757
+        },
+        "sheetRect": {
+          "left": 280,
+          "top": 20,
+          "right": 1160,
+          "bottom": 737,
+          "width": 880,
+          "height": 717
+        },
+        "groupCount": 5,
+        "rowCount": 29
+      },
+      "setup": {
+        "open": false,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 8,
+          "top": 1653.8,
+          "right": 1432,
+          "bottom": 1699.8,
+          "width": 1424,
+          "height": 46
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 265,
+          "top": 488.8,
+          "right": 1075,
+          "bottom": 905.8,
+          "width": 810,
+          "height": 417
+        },
+        "spectrumRect": {
+          "left": 281,
+          "top": 488.8,
+          "right": 1059,
+          "bottom": 741.64,
+          "width": 778,
+          "height": 252.84
+        },
+        "waterfallRect": {
+          "left": 281,
+          "top": 753.64,
+          "right": 1059,
+          "bottom": 889.78,
+          "width": 778,
+          "height": 136.14
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 515.64,
+            "top": 13.5,
+            "right": 645.64,
+            "bottom": 49.5,
+            "width": 130,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 649.64,
+            "top": 13.5,
+            "right": 759.84,
+            "bottom": 49.5,
+            "width": 110.2,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 763.84,
+            "top": 13.5,
+            "right": 860.84,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 864.84,
+            "top": 13.5,
+            "right": 968.45,
+            "bottom": 49.5,
+            "width": 103.61,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 972.45,
+            "top": 13.5,
+            "right": 1049.66,
+            "bottom": 49.5,
+            "width": 77.2,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 1053.66,
+            "top": 13.5,
+            "right": 1150.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 1154.66,
+            "top": 13.5,
+            "right": 1251.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 1255.66,
+            "top": 13.5,
+            "right": 1352.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerHidden": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupUnexpectedlyVisible": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "desktop-hd",
+        "width": 1920,
+        "height": 1080,
+        "layout": "desktop",
+        "drawerOpen": false
+      },
+      "ok": true,
+      "layout": "desktop",
+      "viewport": {
+        "width": 1920,
+        "height": 937
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1693.8,
+          "width": 1920,
+          "height": 1693.8
+        },
+        "width": "1920px",
+        "maxWidth": "none"
+      },
+      "stripRect": {
+        "left": 995.64,
+        "top": 13.5,
+        "right": 1904,
+        "bottom": 49.5,
+        "width": 908.36,
+        "height": 36
+      },
+      "drawer": {
+        "open": false,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "sheetRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "groupCount": 0,
+        "rowCount": 0
+      },
+      "setup": {
+        "open": false,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 8,
+          "top": 1651.8,
+          "right": 1912,
+          "bottom": 1693.8,
+          "width": 1904,
+          "height": 42
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 265,
+          "top": 454.8,
+          "right": 1555,
+          "bottom": 1051.8,
+          "width": 1290,
+          "height": 597
+        },
+        "spectrumRect": {
+          "left": 281,
+          "top": 454.8,
+          "right": 1539,
+          "bottom": 828.55,
+          "width": 1258,
+          "height": 373.75
+        },
+        "waterfallRect": {
+          "left": 281,
+          "top": 840.55,
+          "right": 1539,
+          "bottom": 1041.8,
+          "width": 1258,
+          "height": 201.25
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 995.64,
+            "top": 13.5,
+            "right": 1125.64,
+            "bottom": 49.5,
+            "width": 130,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 1129.64,
+            "top": 13.5,
+            "right": 1239.84,
+            "bottom": 49.5,
+            "width": 110.2,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 1243.84,
+            "top": 13.5,
+            "right": 1340.84,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 1344.84,
+            "top": 13.5,
+            "right": 1448.45,
+            "bottom": 49.5,
+            "width": 103.61,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 1452.45,
+            "top": 13.5,
+            "right": 1529.66,
+            "bottom": 49.5,
+            "width": 77.2,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 1533.66,
+            "top": 13.5,
+            "right": 1630.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 1634.66,
+            "top": 13.5,
+            "right": 1731.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 1735.66,
+            "top": 13.5,
+            "right": 1832.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerUnexpectedlyVisible": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupUnexpectedlyVisible": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": [
+          {
+            "pageBottom": 1693.8,
+            "viewportHeight": 937
+          }
+        ]
+      }
+    },
+    {
+      "scenario": {
+        "name": "desktop-hd-drawer",
+        "width": 1920,
+        "height": 1080,
+        "layout": "desktop",
+        "drawerOpen": true
+      },
+      "ok": true,
+      "layout": "desktop",
+      "viewport": {
+        "width": 1920,
+        "height": 937
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1693.8,
+          "width": 1920,
+          "height": 1693.8
+        },
+        "width": "1920px",
+        "maxWidth": "none"
+      },
+      "stripRect": {
+        "left": 995.64,
+        "top": 13.5,
+        "right": 1904,
+        "bottom": 49.5,
+        "width": 908.36,
+        "height": 36
+      },
+      "drawer": {
+        "open": true,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 937,
+          "width": 1920,
+          "height": 937
+        },
+        "sheetRect": {
+          "left": 520,
+          "top": 58.5,
+          "right": 1400,
+          "bottom": 878.5,
+          "width": 880,
+          "height": 820
+        },
+        "groupCount": 5,
+        "rowCount": 29
+      },
+      "setup": {
+        "open": false,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 8,
+          "top": 1651.8,
+          "right": 1912,
+          "bottom": 1693.8,
+          "width": 1904,
+          "height": 42
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 265,
+          "top": 454.8,
+          "right": 1555,
+          "bottom": 1051.8,
+          "width": 1290,
+          "height": 597
+        },
+        "spectrumRect": {
+          "left": 281,
+          "top": 454.8,
+          "right": 1539,
+          "bottom": 828.55,
+          "width": 1258,
+          "height": 373.75
+        },
+        "waterfallRect": {
+          "left": 281,
+          "top": 840.55,
+          "right": 1539,
+          "bottom": 1041.8,
+          "width": 1258,
+          "height": 201.25
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 995.64,
+            "top": 13.5,
+            "right": 1125.64,
+            "bottom": 49.5,
+            "width": 130,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 1129.64,
+            "top": 13.5,
+            "right": 1239.84,
+            "bottom": 49.5,
+            "width": 110.2,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 1243.84,
+            "top": 13.5,
+            "right": 1340.84,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 1344.84,
+            "top": 13.5,
+            "right": 1448.45,
+            "bottom": 49.5,
+            "width": 103.61,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 1452.45,
+            "top": 13.5,
+            "right": 1529.66,
+            "bottom": 49.5,
+            "width": 77.2,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 1533.66,
+            "top": 13.5,
+            "right": 1630.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 1634.66,
+            "top": 13.5,
+            "right": 1731.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 1735.66,
+            "top": 13.5,
+            "right": 1832.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerHidden": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupUnexpectedlyVisible": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "desktop-ultrawide",
+        "width": 2560,
+        "height": 1440,
+        "layout": "desktop",
+        "drawerOpen": false
+      },
+      "ok": true,
+      "layout": "desktop",
+      "viewport": {
+        "width": 2560,
+        "height": 1297
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 2560,
+          "bottom": 1699.8,
+          "width": 2560,
+          "height": 1699.8
+        },
+        "width": "2560px",
+        "maxWidth": "none"
+      },
+      "stripRect": {
+        "left": 1635.64,
+        "top": 13.5,
+        "right": 2544,
+        "bottom": 49.5,
+        "width": 908.36,
+        "height": 36
+      },
+      "drawer": {
+        "open": false,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "sheetRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "groupCount": 0,
+        "rowCount": 0
+      },
+      "setup": {
+        "open": false,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 8,
+          "top": 1653.8,
+          "right": 2552,
+          "bottom": 1699.8,
+          "width": 2544,
+          "height": 46
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 265,
+          "top": 456.8,
+          "right": 2195,
+          "bottom": 1413.8,
+          "width": 1930,
+          "height": 957
+        },
+        "spectrumRect": {
+          "left": 281,
+          "top": 456.8,
+          "right": 2179,
+          "bottom": 1060.64,
+          "width": 1898,
+          "height": 603.84
+        },
+        "waterfallRect": {
+          "left": 281,
+          "top": 1072.64,
+          "right": 2179,
+          "bottom": 1397.78,
+          "width": 1898,
+          "height": 325.14
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 1635.64,
+            "top": 13.5,
+            "right": 1765.64,
+            "bottom": 49.5,
+            "width": 130,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 1769.64,
+            "top": 13.5,
+            "right": 1879.84,
+            "bottom": 49.5,
+            "width": 110.2,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 1883.84,
+            "top": 13.5,
+            "right": 1980.84,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 1984.84,
+            "top": 13.5,
+            "right": 2088.45,
+            "bottom": 49.5,
+            "width": 103.61,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 2092.45,
+            "top": 13.5,
+            "right": 2169.66,
+            "bottom": 49.5,
+            "width": 77.2,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 2173.66,
+            "top": 13.5,
+            "right": 2270.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 2274.66,
+            "top": 13.5,
+            "right": 2371.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 2375.66,
+            "top": 13.5,
+            "right": 2472.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerUnexpectedlyVisible": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupUnexpectedlyVisible": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "desktop-ultrawide-drawer",
+        "width": 2560,
+        "height": 1440,
+        "layout": "desktop",
+        "drawerOpen": true
+      },
+      "ok": true,
+      "layout": "desktop",
+      "viewport": {
+        "width": 2560,
+        "height": 1297
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 2560,
+          "bottom": 1699.8,
+          "width": 2560,
+          "height": 1699.8
+        },
+        "width": "2560px",
+        "maxWidth": "none"
+      },
+      "stripRect": {
+        "left": 1635.64,
+        "top": 13.5,
+        "right": 2544,
+        "bottom": 49.5,
+        "width": 908.36,
+        "height": 36
+      },
+      "drawer": {
+        "open": true,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 2560,
+          "bottom": 1297,
+          "width": 2560,
+          "height": 1297
+        },
+        "sheetRect": {
+          "left": 840,
+          "top": 238.5,
+          "right": 1720,
+          "bottom": 1058.5,
+          "width": 880,
+          "height": 820
+        },
+        "groupCount": 5,
+        "rowCount": 29
+      },
+      "setup": {
+        "open": false,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 8,
+          "top": 1653.8,
+          "right": 2552,
+          "bottom": 1699.8,
+          "width": 2544,
+          "height": 46
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 265,
+          "top": 456.8,
+          "right": 2195,
+          "bottom": 1413.8,
+          "width": 1930,
+          "height": 957
+        },
+        "spectrumRect": {
+          "left": 281,
+          "top": 456.8,
+          "right": 2179,
+          "bottom": 1060.64,
+          "width": 1898,
+          "height": 603.84
+        },
+        "waterfallRect": {
+          "left": 281,
+          "top": 1072.64,
+          "right": 2179,
+          "bottom": 1397.78,
+          "width": 1898,
+          "height": 325.14
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 1635.64,
+            "top": 13.5,
+            "right": 1765.64,
+            "bottom": 49.5,
+            "width": 130,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 1769.64,
+            "top": 13.5,
+            "right": 1879.84,
+            "bottom": 49.5,
+            "width": 110.2,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 1883.84,
+            "top": 13.5,
+            "right": 1980.84,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 1984.84,
+            "top": 13.5,
+            "right": 2088.45,
+            "bottom": 49.5,
+            "width": 103.61,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 2092.45,
+            "top": 13.5,
+            "right": 2169.66,
+            "bottom": 49.5,
+            "width": 77.2,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 2173.66,
+            "top": 13.5,
+            "right": 2270.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 2274.66,
+            "top": 13.5,
+            "right": 2371.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 2375.66,
+            "top": 13.5,
+            "right": 2472.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerHidden": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupUnexpectedlyVisible": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "phone-portrait-setup",
+        "width": 390,
+        "height": 844,
+        "layout": "phone",
+        "drawerOpen": false,
+        "setupOpen": true
+      },
+      "ok": true,
+      "layout": "phone",
+      "viewport": {
+        "width": 500,
+        "height": 701
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 500,
+          "bottom": 4306.56,
+          "width": 500,
+          "height": 4306.56
+        },
+        "width": "500px",
+        "maxWidth": "560px"
+      },
+      "stripRect": {
+        "left": 18,
+        "top": 60,
+        "right": 482,
+        "bottom": 112,
+        "width": 464,
+        "height": 52
+      },
+      "drawer": {
+        "open": false,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "sheetRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "groupCount": 0,
+        "rowCount": 0
+      },
+      "setup": {
+        "open": true,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 500,
+          "bottom": 701,
+          "width": 500,
+          "height": 701
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 10,
+          "top": 3985.56,
+          "right": 490,
+          "bottom": 4037.56,
+          "width": 480,
+          "height": 52
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 11,
+          "top": 899,
+          "right": 489,
+          "bottom": 1298.56,
+          "width": 478,
+          "height": 399.56
+        },
+        "spectrumRect": {
+          "left": 23,
+          "top": 899,
+          "right": 477,
+          "bottom": 1139.28,
+          "width": 454,
+          "height": 240.28
+        },
+        "waterfallRect": {
+          "left": 23,
+          "top": 1139.28,
+          "right": 477,
+          "bottom": 1286.56,
+          "width": 454,
+          "height": 147.28
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 23,
+            "top": 65,
+            "right": 133.5,
+            "bottom": 107,
+            "width": 110.5,
+            "height": 42
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerUnexpectedlyVisible": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupHidden": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "phone-landscape-setup",
+        "width": 844,
+        "height": 390,
+        "layout": "phone",
+        "drawerOpen": false,
+        "setupOpen": true
+      },
+      "ok": true,
+      "layout": "phone",
+      "viewport": {
+        "width": 844,
+        "height": 247
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 844,
+          "bottom": 3888.78,
+          "width": 844,
+          "height": 3888.78
+        },
+        "width": "844px",
+        "maxWidth": "100%"
+      },
+      "stripRect": {
+        "left": 18,
+        "top": 202,
+        "right": 521.77,
+        "bottom": 276,
+        "width": 503.77,
+        "height": 74
+      },
+      "drawer": {
+        "open": false,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "sheetRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "groupCount": 0,
+        "rowCount": 0
+      },
+      "setup": {
+        "open": true,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 844,
+          "bottom": 247,
+          "width": 844,
+          "height": 247
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 10,
+          "top": 3650.78,
+          "right": 834,
+          "bottom": 3696.78,
+          "width": 824,
+          "height": 46
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 11,
+          "top": 1156.78,
+          "right": 833,
+          "bottom": 1511.78,
+          "width": 822,
+          "height": 355
+        },
+        "spectrumRect": {
+          "left": 23,
+          "top": 1156.78,
+          "right": 821,
+          "bottom": 1369.44,
+          "width": 798,
+          "height": 212.66
+        },
+        "waterfallRect": {
+          "left": 23,
+          "top": 1369.44,
+          "right": 821,
+          "bottom": 1499.78,
+          "width": 798,
+          "height": 130.34
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 23,
+            "top": 207,
+            "right": 143.44,
+            "bottom": 271,
+            "width": 120.44,
+            "height": 64
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerUnexpectedlyVisible": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupHidden": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "tablet-portrait-setup",
+        "width": 768,
+        "height": 1024,
+        "layout": "desktop",
+        "drawerOpen": false,
+        "setupOpen": true
+      },
+      "ok": true,
+      "layout": "desktop",
+      "viewport": {
+        "width": 768,
+        "height": 881
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 768,
+          "bottom": 2582.55,
+          "width": 768,
+          "height": 2582.55
+        },
+        "width": "768px",
+        "maxWidth": "none"
+      },
+      "stripRect": {
+        "left": 550.66,
+        "top": 13.5,
+        "right": 752,
+        "bottom": 49.5,
+        "width": 201.34,
+        "height": 36
+      },
+      "drawer": {
+        "open": false,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "sheetRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "groupCount": 0,
+        "rowCount": 0
+      },
+      "setup": {
+        "open": true,
+        "menuRect": {
+          "left": 307.2,
+          "top": 0,
+          "right": 768,
+          "bottom": 881,
+          "width": 460.8,
+          "height": 881
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 8,
+          "top": 2536.55,
+          "right": 760,
+          "bottom": 2582.55,
+          "width": 752,
+          "height": 46
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 9,
+          "top": 787,
+          "right": 759,
+          "bottom": 1271.55,
+          "width": 750,
+          "height": 484.55
+        },
+        "spectrumRect": {
+          "left": 25,
+          "top": 787,
+          "right": 743,
+          "bottom": 1083.75,
+          "width": 718,
+          "height": 296.75
+        },
+        "waterfallRect": {
+          "left": 25,
+          "top": 1095.75,
+          "right": 743,
+          "bottom": 1255.53,
+          "width": 718,
+          "height": 159.78
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 550.66,
+            "top": 13.5,
+            "right": 680.66,
+            "bottom": 49.5,
+            "width": 130,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerUnexpectedlyVisible": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupHidden": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "desktop-setup",
+        "width": 1440,
+        "height": 900,
+        "layout": "desktop",
+        "drawerOpen": false,
+        "setupOpen": true
+      },
+      "ok": true,
+      "layout": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 757
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1440,
+          "bottom": 1698.8,
+          "width": 1440,
+          "height": 1698.8
+        },
+        "width": "1440px",
+        "maxWidth": "none"
+      },
+      "stripRect": {
+        "left": 509.69,
+        "top": 13.5,
+        "right": 1424,
+        "bottom": 49.5,
+        "width": 914.31,
+        "height": 36
+      },
+      "drawer": {
+        "open": false,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "sheetRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "groupCount": 0,
+        "rowCount": 0
+      },
+      "setup": {
+        "open": true,
+        "menuRect": {
+          "left": 1020,
+          "top": 0,
+          "right": 1440,
+          "bottom": 757,
+          "width": 420,
+          "height": 757
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 8,
+          "top": 1652.8,
+          "right": 1432,
+          "bottom": 1698.8,
+          "width": 1424,
+          "height": 46
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 265,
+          "top": 488.8,
+          "right": 1075,
+          "bottom": 905.8,
+          "width": 810,
+          "height": 417
+        },
+        "spectrumRect": {
+          "left": 281,
+          "top": 488.8,
+          "right": 1059,
+          "bottom": 741.64,
+          "width": 778,
+          "height": 252.84
+        },
+        "waterfallRect": {
+          "left": 281,
+          "top": 753.64,
+          "right": 1059,
+          "bottom": 889.78,
+          "width": 778,
+          "height": 136.14
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 509.69,
+            "top": 13.5,
+            "right": 640.03,
+            "bottom": 49.5,
+            "width": 130.34,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 644.03,
+            "top": 13.5,
+            "right": 754.52,
+            "bottom": 49.5,
+            "width": 110.48,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 758.52,
+            "top": 13.5,
+            "right": 855.75,
+            "bottom": 49.5,
+            "width": 97.23,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 859.75,
+            "top": 13.5,
+            "right": 963.61,
+            "bottom": 49.5,
+            "width": 103.86,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 967.61,
+            "top": 13.5,
+            "right": 1044.97,
+            "bottom": 49.5,
+            "width": 77.36,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 1048.97,
+            "top": 13.5,
+            "right": 1146.2,
+            "bottom": 49.5,
+            "width": 97.23,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 1150.2,
+            "top": 13.5,
+            "right": 1247.44,
+            "bottom": 49.5,
+            "width": 97.23,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 1251.44,
+            "top": 13.5,
+            "right": 1348.67,
+            "bottom": 49.5,
+            "width": 97.23,
+            "height": 36
+          },
+          "visible": true
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerUnexpectedlyVisible": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupHidden": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "desktop-hd-setup",
+        "width": 1920,
+        "height": 1080,
+        "layout": "desktop",
+        "drawerOpen": false,
+        "setupOpen": true
+      },
+      "ok": true,
+      "layout": "desktop",
+      "viewport": {
+        "width": 1920,
+        "height": 937
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1693.8,
+          "width": 1920,
+          "height": 1693.8
+        },
+        "width": "1920px",
+        "maxWidth": "none"
+      },
+      "stripRect": {
+        "left": 995.64,
+        "top": 13.5,
+        "right": 1904,
+        "bottom": 49.5,
+        "width": 908.36,
+        "height": 36
+      },
+      "drawer": {
+        "open": false,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "sheetRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "groupCount": 0,
+        "rowCount": 0
+      },
+      "setup": {
+        "open": true,
+        "menuRect": {
+          "left": 1500,
+          "top": 0,
+          "right": 1920,
+          "bottom": 937,
+          "width": 420,
+          "height": 937
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 8,
+          "top": 1651.8,
+          "right": 1912,
+          "bottom": 1693.8,
+          "width": 1904,
+          "height": 42
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 265,
+          "top": 454.8,
+          "right": 1555,
+          "bottom": 1051.8,
+          "width": 1290,
+          "height": 597
+        },
+        "spectrumRect": {
+          "left": 281,
+          "top": 454.8,
+          "right": 1539,
+          "bottom": 828.55,
+          "width": 1258,
+          "height": 373.75
+        },
+        "waterfallRect": {
+          "left": 281,
+          "top": 840.55,
+          "right": 1539,
+          "bottom": 1041.8,
+          "width": 1258,
+          "height": 201.25
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 995.64,
+            "top": 13.5,
+            "right": 1125.64,
+            "bottom": 49.5,
+            "width": 130,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 1129.64,
+            "top": 13.5,
+            "right": 1239.84,
+            "bottom": 49.5,
+            "width": 110.2,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 1243.84,
+            "top": 13.5,
+            "right": 1340.84,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 1344.84,
+            "top": 13.5,
+            "right": 1448.45,
+            "bottom": 49.5,
+            "width": 103.61,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 1452.45,
+            "top": 13.5,
+            "right": 1529.66,
+            "bottom": 49.5,
+            "width": 77.2,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 1533.66,
+            "top": 13.5,
+            "right": 1630.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 1634.66,
+            "top": 13.5,
+            "right": 1731.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 1735.66,
+            "top": 13.5,
+            "right": 1832.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerUnexpectedlyVisible": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupHidden": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "desktop-hd-operations-audio",
+        "width": 1920,
+        "height": 1080,
+        "layout": "desktop",
+        "drawerOpen": false,
+        "setupOpen": false,
+        "operationsAudioOpen": true
+      },
+      "ok": true,
+      "layout": "desktop",
+      "viewport": {
+        "width": 1920,
+        "height": 937
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1651.8,
+          "width": 1920,
+          "height": 1651.8
+        },
+        "width": "1920px",
+        "maxWidth": "none"
+      },
+      "stripRect": {
+        "left": 995.64,
+        "top": 13.5,
+        "right": 1904,
+        "bottom": 49.5,
+        "width": 908.36,
+        "height": 36
+      },
+      "drawer": {
+        "open": false,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "sheetRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "groupCount": 0,
+        "rowCount": 0
+      },
+      "setup": {
+        "open": false,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": true,
+        "drawerRect": {
+          "left": 8,
+          "top": 702,
+          "right": 1912,
+          "bottom": 929,
+          "width": 1904,
+          "height": 227
+        },
+        "panelRect": {
+          "left": 9,
+          "top": 744,
+          "right": 1911,
+          "bottom": 928,
+          "width": 1902,
+          "height": 184
+        },
+        "closeRect": {
+          "left": 1801.39,
+          "top": 769,
+          "right": 1899,
+          "bottom": 803,
+          "width": 97.61,
+          "height": 34
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 265,
+          "top": 454.8,
+          "right": 1555,
+          "bottom": 1051.8,
+          "width": 1290,
+          "height": 597
+        },
+        "spectrumRect": {
+          "left": 281,
+          "top": 454.8,
+          "right": 1539,
+          "bottom": 828.55,
+          "width": 1258,
+          "height": 373.75
+        },
+        "waterfallRect": {
+          "left": 281,
+          "top": 840.55,
+          "right": 1539,
+          "bottom": 1041.8,
+          "width": 1258,
+          "height": 201.25
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 995.64,
+            "top": 13.5,
+            "right": 1125.64,
+            "bottom": 49.5,
+            "width": 130,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 1129.64,
+            "top": 13.5,
+            "right": 1239.84,
+            "bottom": 49.5,
+            "width": 110.2,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 1243.84,
+            "top": 13.5,
+            "right": 1340.84,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 1344.84,
+            "top": 13.5,
+            "right": 1448.45,
+            "bottom": 49.5,
+            "width": 103.61,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 1452.45,
+            "top": 13.5,
+            "right": 1529.66,
+            "bottom": 49.5,
+            "width": 77.2,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 1533.66,
+            "top": 13.5,
+            "right": 1630.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 1634.66,
+            "top": 13.5,
+            "right": 1731.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 1735.66,
+            "top": 13.5,
+            "right": 1832.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerUnexpectedlyVisible": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupUnexpectedlyVisible": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": [],
+        "operationsAudioMissing": [],
+        "operationsAudioHidden": [],
+        "operationsAudioCloseViewportOverflow": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "tablet-landscape-meter-details",
+        "width": 1024,
+        "height": 768,
+        "layout": "desktop",
+        "meterDetailsOpen": true
+      },
+      "ok": true,
+      "layout": "desktop",
+      "viewport": {
+        "width": 1024,
+        "height": 625
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1024,
+          "bottom": 1976,
+          "width": 1024,
+          "height": 1976
+        },
+        "width": "1024px",
+        "maxWidth": "none"
+      },
+      "stripRect": {
+        "left": 389.45,
+        "top": 13.5,
+        "right": 1008,
+        "bottom": 49.5,
+        "width": 618.55,
+        "height": 36
+      },
+      "drawer": {
+        "open": false,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "sheetRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "groupCount": 0,
+        "rowCount": 0
+      },
+      "setup": {
+        "open": false,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 8,
+          "top": 1930,
+          "right": 1016,
+          "bottom": 1976,
+          "width": 1008,
+          "height": 46
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 261,
+          "top": 766,
+          "right": 703,
+          "bottom": 1126,
+          "width": 442,
+          "height": 360
+        },
+        "spectrumRect": {
+          "left": 277,
+          "top": 766,
+          "right": 687,
+          "bottom": 1006,
+          "width": 410,
+          "height": 240
+        },
+        "waterfallRect": {
+          "left": 277,
+          "top": 1018,
+          "right": 687,
+          "bottom": 1138,
+          "width": 410,
+          "height": 120
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 389.45,
+            "top": 13.5,
+            "right": 519.45,
+            "bottom": 49.5,
+            "width": 130,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 523.45,
+            "top": 13.5,
+            "right": 633.66,
+            "bottom": 49.5,
+            "width": 110.2,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "width": 0,
+            "height": 0
+          },
+          "visible": false
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 637.66,
+            "top": 13.5,
+            "right": 734.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 738.66,
+            "top": 13.5,
+            "right": 835.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 839.66,
+            "top": 13.5,
+            "right": 936.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerUnexpectedlyVisible": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupUnexpectedlyVisible": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    },
+    {
+      "scenario": {
+        "name": "desktop-hd-meter-details",
+        "width": 1920,
+        "height": 1080,
+        "layout": "desktop",
+        "meterDetailsOpen": true
+      },
+      "ok": true,
+      "layout": "desktop",
+      "viewport": {
+        "width": 1920,
+        "height": 937
+      },
+      "page": {
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1874,
+          "width": 1920,
+          "height": 1874
+        },
+        "width": "1920px",
+        "maxWidth": "none"
+      },
+      "stripRect": {
+        "left": 995.64,
+        "top": 13.5,
+        "right": 1904,
+        "bottom": 49.5,
+        "width": 908.36,
+        "height": 36
+      },
+      "drawer": {
+        "open": false,
+        "overlayRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "sheetRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "groupCount": 0,
+        "rowCount": 0
+      },
+      "setup": {
+        "open": false,
+        "menuRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "tabCount": 7,
+        "panelCount": 7
+      },
+      "operationsAudio": {
+        "open": false,
+        "drawerRect": {
+          "left": 8,
+          "top": 1832,
+          "right": 1912,
+          "bottom": 1874,
+          "width": 1904,
+          "height": 42
+        },
+        "panelRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        },
+        "closeRect": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "width": 0,
+          "height": 0
+        }
+      },
+      "displayWorkspace": {
+        "stackRect": {
+          "left": 265,
+          "top": 635,
+          "right": 1555,
+          "bottom": 1232,
+          "width": 1290,
+          "height": 597
+        },
+        "spectrumRect": {
+          "left": 281,
+          "top": 635,
+          "right": 1539,
+          "bottom": 1008.75,
+          "width": 1258,
+          "height": 373.75
+        },
+        "waterfallRect": {
+          "left": 281,
+          "top": 1020.75,
+          "right": 1539,
+          "bottom": 1222,
+          "width": 1258,
+          "height": 201.25
+        }
+      },
+      "pills": [
+        {
+          "id": "operator-conn-pill",
+          "rect": {
+            "left": 995.64,
+            "top": 13.5,
+            "right": 1125.64,
+            "bottom": 49.5,
+            "width": 130,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-owner-pill",
+          "rect": {
+            "left": 1129.64,
+            "top": 13.5,
+            "right": 1239.84,
+            "bottom": 49.5,
+            "width": 110.2,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rxtx-pill",
+          "rect": {
+            "left": 1243.84,
+            "top": 13.5,
+            "right": 1340.84,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-rf-pill",
+          "rect": {
+            "left": 1344.84,
+            "top": 13.5,
+            "right": 1448.45,
+            "bottom": 49.5,
+            "width": 103.61,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-transport-pill",
+          "rect": {
+            "left": 1452.45,
+            "top": 13.5,
+            "right": 1529.66,
+            "bottom": 49.5,
+            "width": 77.2,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-latency-pill",
+          "rect": {
+            "left": 1533.66,
+            "top": 13.5,
+            "right": 1630.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-audio-pill",
+          "rect": {
+            "left": 1634.66,
+            "top": 13.5,
+            "right": 1731.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        },
+        {
+          "id": "operator-fault-pill",
+          "rect": {
+            "left": 1735.66,
+            "top": 13.5,
+            "right": 1832.66,
+            "bottom": 49.5,
+            "width": 97,
+            "height": 36
+          },
+          "visible": true
+        }
+      ],
+      "failures": {
+        "centerOverlaps": [],
+        "missing": [],
+        "invisible": [],
+        "geometryOverlaps": [],
+        "stripOverflow": [],
+        "viewportOverflow": [],
+        "valueOverflow": [],
+        "layoutMismatch": [],
+        "lcdViewportOverflow": [],
+        "displayWorkspaceMissing": [],
+        "displayWorkspaceHidden": [],
+        "displayWorkspaceMisaligned": [],
+        "displayWorkspaceTooSmall": [],
+        "displayWorkspaceViewportOverflow": [],
+        "displaySeparatorState": [],
+        "meterReadoutMissing": [],
+        "meterReadoutOverflow": [],
+        "drawerMissing": [],
+        "drawerUnexpectedlyVisible": [],
+        "drawerViewportOverflow": [],
+        "drawerContentOverflow": [],
+        "drawerGroupOverlaps": [],
+        "drawerGroupCount": [],
+        "drawerRowCount": [],
+        "setupMissing": [],
+        "setupUnexpectedlyVisible": [],
+        "setupViewportOverflow": [],
+        "setupContentOverflow": [],
+        "setupTabCount": [],
+        "setupPanelCount": []
+      },
+      "warnings": {
+        "labelOverflow": [],
+        "phase2ScrollableShell": []
+      }
+    }
+  ]
+}

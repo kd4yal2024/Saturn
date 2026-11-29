@@ -1,0 +1,5 @@
+
+> saturn-remote-web@0.1.0 check:seam
+> node scripts/check-template-seam.mjs
+
+check-template-seam: OK — 255 api entries, all referenced by the template; 28 inline script blocks parse across 13 templates

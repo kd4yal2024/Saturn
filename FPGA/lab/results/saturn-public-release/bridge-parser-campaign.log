@@ -1,0 +1,8 @@
+   Compiling saturn-bridge v0.1.0 (/home/jd/worktrees/saturn-release-01/update_manager/saturn-bridge)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.08s
+     Running unittests src/main.rs (/home/jd/builds/saturn-release-01/target-x86/x86_64-unknown-linux-gnu/debug/deps/saturn_bridge-260fd2fcff7781b2)
+
+running 1 test
+test tci::tests::seeded_packet_parser_campaign_covers_length_and_count_boundaries ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 850 filtered out; finished in 0.06s

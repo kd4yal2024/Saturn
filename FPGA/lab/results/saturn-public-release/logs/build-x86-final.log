@@ -1,0 +1,60 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling saturn-bridge v0.1.0 (/home/jd/worktrees/saturn-release-01/update_manager/saturn-bridge)
+warning: method `pop_or_silence` is never used
+   --> src/satp.rs:378:8
+    |
+314 | impl PacketRing {
+    | --------------- method in this implementation
+...
+378 |     fn pop_or_silence(&mut self) -> Option<([f32; SATP_FRAMES_PER_PACKET as usize], bool)> {
+    |        ^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `handle_incoming_message` is never used
+    --> src/tci/client.rs:1142:15
+     |
+1142 | pub(crate) fn handle_incoming_message(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `NullTxAudioSink` is never constructed
+   --> src/tx_audio.rs:576:12
+    |
+576 | pub struct NullTxAudioSink {
+    |            ^^^^^^^^^^^^^^^
+
+warning: variant `SharedReview` is never constructed
+ --> src/tx_thread/owner_selection.rs:7:5
+  |
+3 | pub(crate) enum Selection {
+  |                 --------- variant in this enum
+...
+7 |     SharedReview,
+  |     ^^^^^^^^^^^^
+  |
+  = note: `Selection` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: associated function `open` is never used
+  --> src/tx_thread/ps_measurement.rs:82:19
+   |
+77 | impl Host {
+   | --------- associated function in this implementation
+...
+82 |     pub(crate) fn open(path: &Path, frequency_hz: u32) -> io::Result<Arc<Self>> {
+   |                   ^^^^
+
+warning: methods `offline_key_generation` and `offline_iq_generation` are never used
+    --> src/xdma_tx_radio.rs:1137:19
+     |
+1020 | impl DirectXdmaTxRadio {
+     | ---------------------- methods in this implementation
+...
+1137 |     pub(crate) fn offline_key_generation(
+     |                   ^^^^^^^^^^^^^^^^^^^^^^
+...
+1259 |     pub(crate) fn offline_iq_generation(
+     |                   ^^^^^^^^^^^^^^^^^^^^^
+
+warning: `saturn-bridge` (bin "saturn-bridge") generated 6 warnings
+    Finished `release` profile [optimized] target(s) in 40.87s

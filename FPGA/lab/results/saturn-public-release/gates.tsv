@@ -1,0 +1,20 @@
+gate	track	status	scope_and_evidence
+SOURCE_REVIEW_PASS	A+B	BLOCKED	Working source review covers exact continuity, browser, and 19-driver patch series. A distinct independent maintainer must sign off on cfc39e8e and 8555278d.
+NATIVE_BUILD_PASS	A	PASS	Rebuilt frozen 91de4e0e bit-identically. Release candidate real WDSP x86-64 and ARM64 builds, Cortex-A72 loader smoke in Debian 13 runtime root.
+SECURITY_PASS	A+B	BLOCKED	Frozen npm audit failed. Patched browser toolchain passes npm audit. Native fuzz, Clippy correctness/suspicious, ASan/UBSan and isolated KASAN/lockdep pass. Independent security sign-off and full deployed-image route and C/native coverage remain open.
+LICENSE_DISTRIBUTION_PASS	A+B	BLOCKED	CC BY-NC versus GPL scope, exact combined work grant, WDSP NNR corresponding source, vendored notice and target-package audit. See licensing.md.
+P2_COMPAT_PASS	A	BLOCKED	Managed/native, legacy 48/96 kHz and P2_app offline pass. Supported Thetis and piHPSDR network peers require physical single-owner profile.
+DIRECT_COMPAT_PASS	A+B	BLOCKED	Managed and legacy native offline paths pass and prior guarded 91de4e0e readiness is recorded. Real device ABI and release candidate physical coverage remain open.
+PIHPSDR_DIRECT_PASS	A+B	BLOCKED	Ownership guard conflict tests pass. Standalone piHPSDR original device ABI needs controlled physical session.
+AUDIO_A_B_PASS	A	BLOCKED	Two prior paired offline series and Chromium Worklet results show improvement. Ten alternating physical pairs per relevant backend and 50% on both actual render metrics remain untested.
+HISTORICAL_AUDIO_ISSUE_CLOSED	A	BLOCKED	Historical 50 underruns and cumulative 2,643,968 DSP skips lack aligned causal evidence. Injected 3.2 s sustained underproduction still caused approximately 2.16 s of gaps in both frozen arms.
+CM4_RESOURCE_PASS	A+B	BLOCKED	Prior short CM4 snapshots and x86 fixtures do not cover target CPU, thermal, memory, scheduling, concurrent replay and NR5/NR6 envelopes.
+STARTUP_RELIABILITY_PASS	A+B	BLOCKED	Prior offline 20-pair startup and short authorized physical startup evidence retained. At least 20 comparable physical cold starts remain.
+ENDURANCE_PASS	A+B	BLOCKED	Approved 24-hour normal and heavy-load soaks and 72-hour target remain unrun.
+IQ_REPLAY_PASS	A	PASS	Bit-exact private replay through actual native Bridge fixtures including independent holds and mixed contention. Physical headroom tracked separately.
+TX_SAFETY_PASS	A+B	BLOCKED	Native fixtures and RF-inhibited profile checks provide software evidence. Physical PTT, ownership, watchdog and TX-related approval are open for public scope.
+DMA_NORMAL_ORDERING_PASS	B	BLOCKED	Missing exact-core and CM4 contract for final C2H payload visibility relative to terminal 0x1048 accounting.
+DMA_ABNORMAL_RETIREMENT_PASS	B	BLOCKED	Missing hardware-backed containment or drain proof across timeout, removal and reset with live requests or mappings.
+OWNERSHIP_SAFETY_PASS	A+B	BLOCKED	Software guard and quarantine pass fixtures. Replacement owner admission still requires hardware retirement or containment proof.
+INSTALL_ROLLBACK_PASS	A+B	BLOCKED	Manifest, staged install, activator, simulated rollback and persistent-state suite pass. Clean full-image install/uninstall and physical post-acquisition recovery remain.
+RELEASE_ARTIFACT_PASS	A+B	BLOCKED	Signed local review bundle and SHA-256 coverage. Approved publisher key, corresponding source rights and full installation and physical qualification remain.

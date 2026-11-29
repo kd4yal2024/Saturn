@@ -1,0 +1,1 @@
+PASS supported loader inputs and digest, unsupported architecture, old libc, missing libfftw3, wrong ELF, wrong digest.

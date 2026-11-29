@@ -1,0 +1,210 @@
+
+running 1 test
+saturn-bridge: TCI websocket listening on 127.0.0.1:41117
+saturn-bridge: TCP_NODELAY on accepted TCI sockets: on
+saturn-bridge: shared TX lifecycle phase=ReadyOff stop_id=0 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=0 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=ReadyOff stop_id=0 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+saturn-bridge: shared TX lifecycle phase=AwaitingAuthority stop_id=1 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=29097 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=AwaitingAuthority stop_id=1 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+native fixture exchange us=2019
+native fixture exchange us=2975
+native fixture exchange us=15289
+native fixture exchange us=4332
+native fixture exchange us=3355
+native fixture exchange us=6616
+native fixture exchange us=5456
+runtime fixture slow step=receive us=6166
+native fixture exchange us=3500
+native fixture exchange us=2286
+runtime fixture slow step=receive us=6343
+native fixture exchange us=6775
+native fixture exchange us=2300
+native fixture exchange us=5303
+saturn-bridge: shared TX lifecycle phase=CleaningNative stop_id=1 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=15333256 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=CleaningNative stop_id=1 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+native fixture exchange us=2692
+native fixture exchange us=5084
+native fixture exchange us=2482
+runtime fixture slow step=receive us=7059
+runtime fixture slow step=receive us=5475
+runtime fixture slow step=receive us=5374
+runtime fixture slow step=receive us=7588
+runtime fixture slow step=receive us=12240
+runtime fixture slow step=receive us=6349
+saturn-bridge: shared TX lifecycle phase=ReadyOff stop_id=1 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=15333256 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=ReadyOff stop_id=1 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+saturn-bridge: TCI websocket client 1 connected from 127.0.0.1:45462
+saturn-bridge: TCI client 1 assigned operator role (1 connected)
+saturn-bridge: TCI client 1 tx_codec_caps={Pcm} selected=Some(Pcm)
+saturn-bridge: TCI iq_start requested
+saturn-bridge: TCI audio_start requested
+runtime fixture slow step=receive us=6638
+runtime fixture slow step=receive us=6499
+run_inner received IQ and audio: iq_frames=1 audio_frames=7
+runtime fixture slow step=receive us=8098
+runtime fixture slow step=receive us=18396
+runtime fixture slow step=receive us=14552
+runtime fixture slow step=receive us=14806
+runtime fixture slow step=receive us=11700
+runtime fixture slow step=receive us=15175
+runtime fixture slow step=receive us=11707
+runtime fixture slow step=receive us=6798
+runtime fixture slow step=receive us=11096
+runtime fixture slow step=receive us=6922
+runtime fixture slow step=receive us=7397
+runtime fixture slow step=receive us=12278
+runtime fixture slow step=receive us=6819
+runtime fixture slow step=receive us=10915
+runtime fixture slow step=receive us=5390
+runtime fixture slow step=receive us=8234
+runtime fixture slow step=receive us=5181
+runtime fixture slow step=receive us=5119
+runtime fixture slow step=receive us=5082
+runtime fixture slow step=receive us=8662
+runtime fixture slow step=receive us=7972
+runtime fixture slow step=receive us=5086
+runtime fixture slow step=receive us=16781
+saturn-bridge: startup backend=p2 io_prepared_us=234 continuity_ready_us=127824 rx_workers_ready_us=999715 native_owner_ready_us=1363977 acquisition_started_us=234 first_iq_us=1364494 ready_snapshot_us=2365619
+runtime fixture slow step=receive us=20811
+runtime fixture slow step=receive us=6415
+runtime fixture slow step=receive us=10392
+runtime fixture slow step=receive us=13652
+runtime fixture slow step=receive us=7931
+runtime fixture slow step=receive us=23285
+runtime fixture slow step=receive us=5376
+runtime fixture slow step=receive us=11097
+runtime fixture slow step=receive us=5342
+runtime fixture slow step=receive us=9321
+runtime fixture slow step=receive us=7588
+runtime fixture slow step=receive us=9098
+runtime fixture slow step=receive us=5213
+runtime fixture slow step=receive us=7853
+runtime fixture slow step=receive us=6010
+runtime fixture slow step=receive us=6957
+runtime fixture slow step=receive us=6334
+runtime fixture slow step=receive us=5045
+runtime fixture slow step=receive us=6685
+runtime fixture slow step=receive us=5559
+runtime fixture slow step=receive us=7246
+runtime fixture slow step=receive us=7368
+runtime fixture slow step=receive us=10041
+runtime fixture slow step=receive us=9393
+runtime fixture slow step=receive us=8688
+runtime fixture slow step=receive us=8550
+runtime fixture slow step=receive us=6629
+runtime fixture slow step=receive us=5922
+runtime fixture slow step=receive us=5518
+runtime fixture slow step=receive us=5969
+runtime fixture slow step=receive us=10300
+runtime fixture slow step=receive us=6293
+runtime fixture slow step=receive us=7539
+runtime fixture slow step=receive us=6260
+runtime fixture slow step=receive us=5285
+runtime fixture slow step=receive us=5552
+runtime fixture slow step=receive us=5342
+continuity backend=P2 pause=wdsp requested_ms=1270 retained_exact_pairs=487424 accepted=689724 published=689152 publication_drops=0 native_source_discontinuities=0 iq_deliveries=42 audio_frames_at_client=24 iq_transport_drops=0
+continuity telemetry {"schema_version":1,"updated_at_ms":1795982761992,"source":"saturn-bridge","backend":"p2","status":"review-only","tx_owner":"shared","rf_safe":null,"rf_qualified":false,"phase":"shared-ready-off","metrics":{"pid":1849828,"build_git_sha":"303d2251fa55feaa030598bb4230f7ead4b9bbc1","source_pin":"3d2095dca561be078337331bf31bbfb1b0d25e7b3124285a183bcda3b9cd1019","app_version":"0.1.0","pure_signal_available":true,"legacy_performance_available":false,"rx_counter_v31":null,"frequency_hz":7200000,"sample_rate_hz":384000,"ddc":2,"adc":0,"connections":1,"client":1,"iq":1,"audio":1,"ddc_s":1610.774,"tx_keyed":false,"tx_stream":false,"tx_state_evidence":"shared-lifecycle-backend-receipt; physical RF unverified"},"shared_host":{"schema":"shared-owner-v1","clean_idle":true,"receive_ready":true,"rx_frames":1612,"rx_iq_pairs":383656},"shared_performance":{"scope":"Bridge session; exchange includes native worker wait; output submission includes backend transfer; source age starts at ingress; stop receipt is backend evidence","metrics":{"rx_dsp_input_pairs":18432,"rx_audio_frames":8,"rx_exchange_count":9,"rx_exchange_max_us":987,"rx_exchange_p99_upper_us":987,"rx_exchange_p95_upper_us":987,"tx_active_turn_count":0,"tx_active_turn_max_us":0,"tx_active_turn_p99_upper_us":0,"tx_active_turn_p95_upper_us":0,"tx_feedback_pump_count":0,"tx_feedback_pump_max_us":0,"tx_feedback_pump_p99_upper_us":0,"tx_feedback_pump_p95_upper_us":0,"tx_render_count":0,"tx_render_max_us":0,"tx_render_p99_upper_us":0,"tx_render_p95_upper_us":0,"tx_output_submission_count":0,"tx_output_submission_max_us":0,"tx_output_submission_p99_upper_us":0,"tx_output_submission_p95_upper_us":0,"tx_output_gap_count":0,"tx_output_gap_max_us":0,"tx_output_gap_p99_upper_us":0,"tx_output_gap_p95_upper_us":0,"tx_source_age_count":0,"tx_source_age_max_us":0,"tx_source_age_p99_upper_us":0,"tx_source_age_p95_upper_us":0,"tx_stop_notification_to_receipt_count":0,"tx_stop_notification_to_receipt_max_us":0,"tx_stop_notification_to_receipt_p99_upper_us":0,"tx_stop_notification_to_receipt_p95_upper_us":0}},"shared_acquisition":null,"rx_continuity":{"storage_bytes":15641440,"accepted_pairs":383656,"published_pairs":382976,"publication_dropped_pairs":0,"p2_missing_packets":0,"p2_old_packets":0,"source_discontinuities":0,"transition_excluded_pairs":0,"rx_disabled_pairs":0,"producer_max_ns":241735,"worker_notification_batches":374,"dsp":{"examined_pairs":162816,"skipped_published_pairs":0,"publication_gap_pairs":0,"pending_published_pairs":220160,"backlog_high_water_blocks":3,"age":{"count":159,"max_us":14216,"buckets":[0,0,0,0,0,0,0,0,16,10,13,16,71,28,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"bucket_model":"ceil-us-pow2-last-open"}},"display":{"examined_pairs":382976,"skipped_published_pairs":0,"publication_gap_pairs":0,"pending_published_pairs":0,"backlog_high_water_blocks":8,"age":{"count":374,"max_us":26359,"buckets":[0,0,0,0,0,0,0,0,22,44,29,35,129,91,16,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"bucket_model":"ceil-us-pow2-last-open"}}}}
+runtime fixture slow step=receive us=5008
+runtime fixture slow step=receive us=5657
+runtime fixture slow step=receive us=27792
+runtime fixture slow step=receive us=26439
+runtime fixture slow step=receive us=5577
+runtime fixture slow step=receive us=5443
+runtime fixture slow step=receive us=7888
+saturn-bridge: IQ delivery drop reason=QueueOverflow count=1 epoch_ms=1795982762972 (logs limited to 1/s; counters exact)
+runtime fixture slow step=receive us=6108
+runtime fixture slow step=receive us=7935
+runtime fixture slow step=receive us=6418
+runtime fixture slow step=receive us=5332
+runtime fixture slow step=receive us=6450
+runtime fixture slow step=receive us=12757
+runtime fixture slow step=receive us=5514
+runtime fixture slow step=receive us=7590
+runtime fixture slow step=receive us=5334
+runtime fixture slow step=receive us=6435
+runtime fixture slow step=receive us=5839
+runtime fixture slow step=receive us=9749
+runtime fixture slow step=receive us=5260
+runtime fixture slow step=receive us=6088
+runtime fixture slow step=receive us=5509
+runtime fixture slow step=receive us=13444
+runtime fixture slow step=receive us=5390
+runtime fixture slow step=receive us=10929
+runtime fixture slow step=receive us=6281
+saturn-bridge: IQ delivery drop reason=QueueOverflow count=1 epoch_ms=1795982763972 (logs limited to 1/s; counters exact)
+runtime fixture slow step=receive us=5210
+runtime fixture slow step=write-status us=15528
+runtime fixture slow step=publish-state us=9208
+runtime fixture slow step=receive us=6717
+runtime fixture slow step=receive us=7280
+saturn-bridge: transport stall observation phase=iq_queue_wait elapsed_us=1270284 epoch_ms=1795982764105 (wall time; logs limited to 1/s)
+runtime fixture slow step=receive us=10026
+runtime fixture slow step=receive us=5503
+continuity backend=P2 pause=network-writer requested_ms=1270 retained_exact_pairs=491520 accepted=1240218 published=1240064 publication_drops=0 native_source_discontinuities=0 iq_deliveries=46 audio_frames_at_client=98 iq_transport_drops=37
+continuity telemetry {"schema_version":1,"updated_at_ms":1795982764008,"source":"saturn-bridge","backend":"p2","status":"review-only","tx_owner":"shared","rf_safe":null,"rf_qualified":false,"phase":"shared-ready-off","metrics":{"pid":1849828,"build_git_sha":"303d2251fa55feaa030598bb4230f7ead4b9bbc1","source_pin":"3d2095dca561be078337331bf31bbfb1b0d25e7b3124285a183bcda3b9cd1019","app_version":"0.1.0","pure_signal_available":true,"legacy_performance_available":false,"rx_counter_v31":null,"frequency_hz":7200000,"sample_rate_hz":384000,"ddc":2,"adc":0,"connections":1,"client":1,"iq":1,"audio":1,"ddc_s":1612.926,"tx_keyed":false,"tx_stream":false,"tx_state_evidence":"shared-lifecycle-backend-receipt; physical RF unverified"},"shared_host":{"schema":"shared-owner-v1","clean_idle":true,"receive_ready":true,"rx_frames":4843,"rx_iq_pairs":1152634},"shared_performance":{"scope":"Bridge session; exchange includes native worker wait; output submission includes backend transfer; source age starts at ingress; stop receipt is backend evidence","metrics":{"rx_dsp_input_pairs":516096,"rx_audio_frames":251,"rx_exchange_count":252,"rx_exchange_max_us":6426,"rx_exchange_p99_upper_us":6426,"rx_exchange_p95_upper_us":1024,"tx_active_turn_count":0,"tx_active_turn_max_us":0,"tx_active_turn_p99_upper_us":0,"tx_active_turn_p95_upper_us":0,"tx_feedback_pump_count":0,"tx_feedback_pump_max_us":0,"tx_feedback_pump_p99_upper_us":0,"tx_feedback_pump_p95_upper_us":0,"tx_render_count":0,"tx_render_max_us":0,"tx_render_p99_upper_us":0,"tx_render_p95_upper_us":0,"tx_output_submission_count":0,"tx_output_submission_max_us":0,"tx_output_submission_p99_upper_us":0,"tx_output_submission_p95_upper_us":0,"tx_output_gap_count":0,"tx_output_gap_max_us":0,"tx_output_gap_p99_upper_us":0,"tx_output_gap_p95_upper_us":0,"tx_source_age_count":0,"tx_source_age_max_us":0,"tx_source_age_p99_upper_us":0,"tx_source_age_p95_upper_us":0,"tx_stop_notification_to_receipt_count":1,"tx_stop_notification_to_receipt_max_us":98108,"tx_stop_notification_to_receipt_p99_upper_us":98108,"tx_stop_notification_to_receipt_p95_upper_us":98108}},"shared_acquisition":null,"rx_continuity":{"storage_bytes":15641440,"accepted_pairs":1152634,"published_pairs":1152000,"publication_dropped_pairs":0,"p2_missing_packets":0,"p2_old_packets":0,"source_discontinuities":0,"transition_excluded_pairs":0,"rx_disabled_pairs":0,"producer_max_ns":658925,"worker_notification_batches":1125,"dsp":{"examined_pairs":664576,"skipped_published_pairs":487424,"publication_gap_pairs":0,"pending_published_pairs":0,"backlog_high_water_blocks":477,"age":{"count":649,"max_us":31209,"buckets":[0,0,0,0,0,0,0,0,19,44,51,71,312,115,34,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"bucket_model":"ceil-us-pow2-last-open"}},"display":{"examined_pairs":1152000,"skipped_published_pairs":0,"publication_gap_pairs":0,"pending_published_pairs":0,"backlog_high_water_blocks":9,"age":{"count":1125,"max_us":29156,"buckets":[0,0,0,0,0,0,0,0,69,116,91,131,432,223,48,15,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"bucket_model":"ceil-us-pow2-last-open"}}}}
+saturn-bridge: shared TX lifecycle phase=AwaitingAuthority stop_id=2 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=252961352 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=AwaitingAuthority stop_id=2 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+native fixture exchange us=8755
+runtime fixture slow step=receive us=21417
+native fixture exchange us=3807
+native fixture exchange us=7067
+native fixture exchange us=3141
+native fixture exchange us=4609
+native fixture exchange us=2041
+native fixture exchange us=5285
+native fixture exchange us=2973
+runtime fixture slow step=receive us=9471
+native fixture exchange us=2569
+native fixture exchange us=2742
+saturn-bridge: shared TX lifecycle phase=CleaningNative stop_id=2 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=252961352 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=CleaningNative stop_id=2 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+native fixture exchange us=4774
+runtime fixture slow step=receive us=6475
+runtime fixture slow step=receive us=11804
+runtime fixture slow step=receive us=5855
+runtime fixture slow step=receive us=7902
+saturn-bridge: shared TX lifecycle phase=ReadyOff stop_id=2 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=252961352 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=ReadyOff stop_id=2 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+shared owner completed counters=Counters { performance: SharedTxPerformance { turn: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 0, max_us: 0 }, pump: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 0, max_us: 0 }, render: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 0, max_us: 0 }, output_submission: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 0, max_us: 0 }, output_gap: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 0, max_us: 0 }, source_age: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 0, max_us: 0 }, stop_receipt: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 2, max_us: 98108 } }, last_stale: None, turns: 618, rejected: 0, mic_blocks: 0, iq_packets: 0, input_component_peak: 0.0, native_iq_component_peak: 0.0, configurations: 1, deadline_stops: 0, max_turn_ns: 252961352, active_max_turn_ns: 0, max_pump_ns: 0, max_feedback_age_ns: 0, active_max_hook_ns: 0, active_max_publish_ns: 0, active_max_render_ns: 0 }
+runtime fixture slow step=receive us=8317
+saturn-bridge: TCI websocket read error from 127.0.0.1:45462: WebSocket protocol error: Connection reset without closing handshake
+saturn-bridge: TCI client 1 disconnected from 127.0.0.1:45462 (0 connected)
+run_inner backend=P2 case=Continuity corrected_generations=0 measurement_transactions=0 receive_turns=5827 restoration_wait_turns=0 owner_joined=true phase=ReadyOff physical_rf_qualified=false
+saturn-bridge: TCI websocket listening on 127.0.0.1:38471
+saturn-bridge: shared TX lifecycle phase=ReadyOff stop_id=0 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=0 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=ReadyOff stop_id=0 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+saturn-bridge: shared TX lifecycle phase=AwaitingAuthority stop_id=1 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=28792 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=AwaitingAuthority stop_id=1 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+saturn-bridge: shared TX lifecycle phase=CleaningNative stop_id=1 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=88890 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=CleaningNative stop_id=1 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+native fixture exchange us=3375
+native fixture exchange us=2661
+saturn-bridge: shared TX lifecycle phase=ReadyOff stop_id=1 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=3412591 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=ReadyOff stop_id=1 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+saturn-bridge: TCI websocket client 1 connected from 127.0.0.1:54318
+saturn-bridge: TCI client 1 assigned operator role (1 connected)
+saturn-bridge: TCI client 1 tx_codec_caps={Pcm} selected=Some(Pcm)
+saturn-bridge: TCI iq_start requested
+saturn-bridge: TCI audio_start requested
+run_inner received IQ and audio: iq_frames=1 audio_frames=7
+saturn-bridge: startup backend=xdma io_prepared_us=616 continuity_ready_us=91446 rx_workers_ready_us=491738 native_owner_ready_us=714835 acquisition_started_us=715051 first_iq_us=719230 ready_snapshot_us=1716673
+continuity backend=DirectXdma pause=wdsp requested_ms=1270 retained_exact_pairs=487424 accepted=570368 published=570368 publication_drops=0 native_source_discontinuities=0 iq_deliveries=39 audio_frames_at_client=11 iq_transport_drops=0
+continuity telemetry {"schema_version":1,"updated_at_ms":1795982766374,"source":"saturn-bridge","backend":"xdma","status":"review-only","tx_owner":"shared","rf_safe":null,"rf_qualified":false,"phase":"shared-ready-off","metrics":{"pid":1849828,"build_git_sha":"303d2251fa55feaa030598bb4230f7ead4b9bbc1","source_pin":"3d2095dca561be078337331bf31bbfb1b0d25e7b3124285a183bcda3b9cd1019","app_version":"0.1.0","pure_signal_available":true,"legacy_performance_available":false,"rx_counter_v31":{"schema":"rxc1-v1","source_backend":"xdma","status":"disabled","sampled_at_ms":0,"host_acquisition_failures":0,"ddc":[{"receiver":0,"status":"disabled","exact":false,"accepted_pre_fir_pairs":null,"refused_pre_fir_pair_candidates":null,"accepted_clamped_iq_components":null,"partial_ready_anomalies":null,"one_sided_valid_anomalies":null},{"receiver":1,"status":"disabled","exact":false,"accepted_pre_fir_pairs":null,"refused_pre_fir_pair_candidates":null,"accepted_clamped_iq_components":null,"partial_ready_anomalies":null,"one_sided_valid_anomalies":null},{"receiver":2,"status":"disabled","exact":false,"accepted_pre_fir_pairs":null,"refused_pre_fir_pair_candidates":null,"accepted_clamped_iq_components":null,"partial_ready_anomalies":null,"one_sided_valid_anomalies":null},{"receiver":3,"status":"disabled","exact":false,"accepted_pre_fir_pairs":null,"refused_pre_fir_pair_candidates":null,"accepted_clamped_iq_components":null,"partial_ready_anomalies":null,"one_sided_valid_anomalies":null},{"receiver":4,"status":"disabled","exact":false,"accepted_pre_fir_pairs":null,"refused_pre_fir_pair_candidates":null,"accepted_clamped_iq_components":null,"partial_ready_anomalies":null,"one_sided_valid_anomalies":null},{"receiver":5,"status":"disabled","exact":false,"accepted_pre_fir_pairs":null,"refused_pre_fir_pair_candidates":null,"accepted_clamped_iq_components":null,"partial_ready_anomalies":null,"one_sided_valid_anomalies":null},{"receiver":6,"status":"disabled","exact":false,"accepted_pre_fir_pairs":null,"refused_pre_fir_pair_candidates":null,"accepted_clamped_iq_components":null,"partial_ready_anomalies":null,"one_sided_valid_anomalies":null},{"receiver":7,"status":"disabled","exact":false,"accepted_pre_fir_pairs":null,"refused_pre_fir_pair_candidates":null,"accepted_clamped_iq_components":null,"partial_ready_anomalies":null,"one_sided_valid_anomalies":null},{"receiver":8,"status":"disabled","exact":false,"accepted_pre_fir_pairs":null,"refused_pre_fir_pair_candidates":null,"accepted_clamped_iq_components":null,"partial_ready_anomalies":null,"one_sided_valid_anomalies":null},{"receiver":9,"status":"disabled","exact":false,"accepted_pre_fir_pairs":null,"refused_pre_fir_pair_candidates":null,"accepted_clamped_iq_components":null,"partial_ready_anomalies":null,"one_sided_valid_anomalies":null}]},"frequency_hz":7200000,"sample_rate_hz":384000,"ddc":6,"adc":0,"connections":1,"client":1,"iq":1,"audio":1,"ddc_s":374.498,"tx_keyed":false,"tx_stream":false,"tx_state_evidence":"shared-lifecycle-backend-receipt; physical RF unverified","product_id":1,"pcb_version":2,"software_id":4,"firmware_major":1,"firmware_minor":31,"fpga_build_id":1397096452,"fallback_config":false,"fpga_identity_source":"acquisition-owner-session-cache"},"shared_host":{"schema":"shared-owner-v1","clean_idle":true,"receive_ready":true,"rx_frames":375,"rx_iq_pairs":384000},"shared_performance":{"scope":"Bridge session; exchange includes native worker wait; output submission includes backend transfer; source age starts at ingress; stop receipt is backend evidence","metrics":{"rx_dsp_input_pairs":8192,"rx_audio_frames":4,"rx_exchange_count":4,"rx_exchange_max_us":48,"rx_exchange_p99_upper_us":48,"rx_exchange_p95_upper_us":48,"tx_active_turn_count":0,"tx_active_turn_max_us":0,"tx_active_turn_p99_upper_us":0,"tx_active_turn_p95_upper_us":0,"tx_feedback_pump_count":0,"tx_feedback_pump_max_us":0,"tx_feedback_pump_p99_upper_us":0,"tx_feedback_pump_p95_upper_us":0,"tx_render_count":0,"tx_render_max_us":0,"tx_render_p99_upper_us":0,"tx_render_p95_upper_us":0,"tx_output_submission_count":0,"tx_output_submission_max_us":0,"tx_output_submission_p99_upper_us":0,"tx_output_submission_p95_upper_us":0,"tx_output_gap_count":0,"tx_output_gap_max_us":0,"tx_output_gap_p99_upper_us":0,"tx_output_gap_p95_upper_us":0,"tx_source_age_count":0,"tx_source_age_max_us":0,"tx_source_age_p99_upper_us":0,"tx_source_age_p95_upper_us":0,"tx_stop_notification_to_receipt_count":0,"tx_stop_notification_to_receipt_max_us":0,"tx_stop_notification_to_receipt_p99_upper_us":0,"tx_stop_notification_to_receipt_p95_upper_us":0}},"shared_acquisition":{"schema":"xdma-acquisition-study-v1","scope":"cumulative RX session; layout changes may be included","fifo_poll_us":500,"dma_min_read_bytes":0,"dma_max_read_bytes":32768,"reader_wait_mode":"notified-timer","rx_fifo_poll_cap_us":500,"feedback_fifo_poll_us":250,"paused_wait_cap_us":5000,"fifo_flag_coverage":"host latch observations; V30/V31 overflow input tied low; not FPGA loss coverage","fifo_monitor_threshold_words":0,"counters":{"fifo_polls":0,"dma_reads":0,"dma_bytes":0,"frames":48000,"samples":384000,"header_resyncs":0,"header_errors":0,"fifo_depth_hwm":0,"fifo_almost_full":0,"fifo_empty_observations":0,"fifo_overflows":0,"fifo_over_threshold":0,"fifo_startup_empty_observations":0,"fifo_startup_over_threshold":0,"host_buffer_drops":0,"host_buffer_drop_bytes":0,"host_discontinuities":0,"host_ring_depth_hwm":0,"host_pool_starvations":0},"startup_timing":{"origin":"direct-session-prepare","stream_enabled_us":null,"first_dma_completion_us":null,"first_dequeue_us":718536,"first_host_drop":null},"latencies":{"dma_read":{"count":0,"max_us":0,"buckets":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"bucket_model":"ceil-us-pow2-last-open"},"dma_completion_gap":{"count":0,"max_us":0,"buckets":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"bucket_model":"ceil-us-pow2-last-open"},"host_queue_age":{"count":375,"max_us":47,"buckets":[0,17,82,193,74,8,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"bucket_model":"ceil-us-pow2-last-open"},"parser":{"count":375,"max_us":364,"buckets":[0,0,0,0,0,0,0,326,45,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"bucket_model":"ceil-us-pow2-last-open"}},"fifo_snapshot":{"status":"unsupported","valid":false,"generation":0,"scope":"last owner snapshot; acquisition age unknown; min/max/events are FPGA boot lifetime","occupancy_words":[0, 0, 0, 0],"minimum_words":[0, 0, 0, 0],"maximum_words":[0, 0, 0, 0],"event_transitions":[0, 0, 0, 0]}},"rx_continuity":{"storage_bytes":15641440,"accepted_pairs":342016,"published_pairs":342016,"publication_dropped_pairs":0,"p2_missing_packets":0,"p2_old_packets":0,"source_discontinuities":0,"transition_excluded_pairs":41984,"rx_disabled_pairs":0,"producer_max_ns":9229,"worker_notification_batches":334,"dsp":{"examined_pairs":73728,"skipped_published_pairs":0,"publication_gap_pairs":0,"pending_published_pairs":268288,"backlog_high_water_blocks":1,"age":{"count":72,"max_us":357,"buckets":[0,0,0,0,0,0,0,8,63,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"bucket_model":"ceil-us-pow2-last-open"}},"display":{"examined_pairs":342016,"skipped_published_pairs":0,"publication_gap_pairs":0,"pending_published_pairs":0,"backlog_high_water_blocks":1,"age":{"count":334,"max_us":365,"buckets":[0,0,0,0,0,0,0,161,169,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"bucket_model":"ceil-us-pow2-last-open"}}}}
+saturn-bridge: IQ delivery drop reason=QueueOverflow count=1 epoch_ms=1795982767138 (logs limited to 1/s; counters exact)
+saturn-bridge: IQ delivery drop reason=QueueOverflow count=1 epoch_ms=1795982768139 (logs limited to 1/s; counters exact)
+saturn-bridge: transport stall observation phase=iq_queue_wait elapsed_us=1270488 epoch_ms=1795982768241 (wall time; logs limited to 1/s)
+continuity backend=DirectXdma pause=network-writer requested_ms=1270 retained_exact_pairs=487424 accepted=1076224 published=1076224 publication_drops=0 native_source_discontinuities=0 iq_deliveries=43 audio_frames_at_client=66 iq_transport_drops=34
+continuity telemetry {"schema_version":1,"updated_at_ms":1795982767375,"source":"saturn-bridge","backend":"xdma","status":"review-only","tx_owner":"shared","rf_safe":null,"rf_qualified":false,"phase":"shared-ready-off","metrics":{"pid":1849828,"build_git_sha":"303d2251fa55feaa030598bb4230f7ead4b9bbc1","source_pin":"3d2095dca561be078337331bf31bbfb1b0d25e7b3124285a183bcda3b9cd1019","app_version":"0.1.0","pure_signal_available":true,"legacy_performance_available":false,"rx_counter_v31":{"schema":"rxc1-v1","source_backend":"xdma","status":"disabled","sampled_at_ms":0,"host_acquisition_failures":0,"ddc":[{"receiver":0,"status":"disabled","exact":false,"accepted_pre_fir_pairs":null,"refused_pre_fir_pair_candidates":null,"accepted_clamped_iq_components":null,"partial_ready_anomalies":null,"one_sided_valid_anomalies":null},{"receiver":1,"status":"disabled","exact":false,"accepted_pre_fir_pairs":null,"refused_pre_fir_pair_candidates":null,"accepted_clamped_iq_components":null,"partial_ready_anomalies":null,"one_sided_valid_anomalies":null},{"receiver":2,"status":"disabled","exact":false,"accepted_pre_fir_pairs":null,"refused_pre_fir_pair_candidates":null,"accepted_clamped_iq_components":null,"partial_ready_anomalies":null,"one_sided_valid_anomalies":null},{"receiver":3,"status":"disabled","exact":false,"accepted_pre_fir_pairs":null,"refused_pre_fir_pair_candidates":null,"accepted_clamped_iq_components":null,"partial_ready_anomalies":null,"one_sided_valid_anomalies":null},{"receiver":4,"status":"disabled","exact":false,"accepted_pre_fir_pairs":null,"refused_pre_fir_pair_candidates":null,"accepted_clamped_iq_components":null,"partial_ready_anomalies":null,"one_sided_valid_anomalies":null},{"receiver":5,"status":"disabled","exact":false,"accepted_pre_fir_pairs":null,"refused_pre_fir_pair_candidates":null,"accepted_clamped_iq_components":null,"partial_ready_anomalies":null,"one_sided_valid_anomalies":null},{"receiver":6,"status":"disabled","exact":false,"accepted_pre_fir_pairs":null,"refused_pre_fir_pair_candidates":null,"accepted_clamped_iq_components":null,"partial_ready_anomalies":null,"one_sided_valid_anomalies":null},{"receiver":7,"status":"disabled","exact":false,"accepted_pre_fir_pairs":null,"refused_pre_fir_pair_candidates":null,"accepted_clamped_iq_components":null,"partial_ready_anomalies":null,"one_sided_valid_anomalies":null},{"receiver":8,"status":"disabled","exact":false,"accepted_pre_fir_pairs":null,"refused_pre_fir_pair_candidates":null,"accepted_clamped_iq_components":null,"partial_ready_anomalies":null,"one_sided_valid_anomalies":null},{"receiver":9,"status":"disabled","exact":false,"accepted_pre_fir_pairs":null,"refused_pre_fir_pair_candidates":null,"accepted_clamped_iq_components":null,"partial_ready_anomalies":null,"one_sided_valid_anomalies":null}]},"frequency_hz":7200000,"sample_rate_hz":384000,"ddc":6,"adc":0,"connections":1,"client":1,"iq":1,"audio":1,"ddc_s":374.813,"tx_keyed":false,"tx_stream":false,"tx_state_evidence":"shared-lifecycle-backend-receipt; physical RF unverified","product_id":1,"pcb_version":2,"software_id":4,"firmware_major":1,"firmware_minor":31,"fpga_build_id":1397096452,"fallback_config":false,"fpga_identity_source":"acquisition-owner-session-cache"},"shared_host":{"schema":"shared-owner-v1","clean_idle":true,"receive_ready":true,"rx_frames":750,"rx_iq_pairs":768000},"shared_performance":{"scope":"Bridge session; exchange includes native worker wait; output submission includes backend transfer; source age starts at ingress; stop receipt is backend evidence","metrics":{"rx_dsp_input_pairs":172032,"rx_audio_frames":84,"rx_exchange_count":84,"rx_exchange_max_us":52,"rx_exchange_p99_upper_us":52,"rx_exchange_p95_upper_us":52,"tx_active_turn_count":0,"tx_active_turn_max_us":0,"tx_active_turn_p99_upper_us":0,"tx_active_turn_p95_upper_us":0,"tx_feedback_pump_count":0,"tx_feedback_pump_max_us":0,"tx_feedback_pump_p99_upper_us":0,"tx_feedback_pump_p95_upper_us":0,"tx_render_count":0,"tx_render_max_us":0,"tx_render_p99_upper_us":0,"tx_render_p95_upper_us":0,"tx_output_submission_count":0,"tx_output_submission_max_us":0,"tx_output_submission_p99_upper_us":0,"tx_output_submission_p95_upper_us":0,"tx_output_gap_count":0,"tx_output_gap_max_us":0,"tx_output_gap_p99_upper_us":0,"tx_output_gap_p95_upper_us":0,"tx_source_age_count":0,"tx_source_age_max_us":0,"tx_source_age_p99_upper_us":0,"tx_source_age_p95_upper_us":0,"tx_stop_notification_to_receipt_count":1,"tx_stop_notification_to_receipt_max_us":63,"tx_stop_notification_to_receipt_p99_upper_us":63,"tx_stop_notification_to_receipt_p95_upper_us":63}},"shared_acquisition":{"schema":"xdma-acquisition-study-v1","scope":"cumulative RX session; layout changes may be included","fifo_poll_us":500,"dma_min_read_bytes":0,"dma_max_read_bytes":32768,"reader_wait_mode":"notified-timer","rx_fifo_poll_cap_us":500,"feedback_fifo_poll_us":250,"paused_wait_cap_us":5000,"fifo_flag_coverage":"host latch observations; V30/V31 overflow input tied low; not FPGA loss coverage","fifo_monitor_threshold_words":0,"counters":{"fifo_polls":0,"dma_reads":0,"dma_bytes":0,"frames":96000,"samples":768000,"header_resyncs":0,"header_errors":0,"fifo_depth_hwm":0,"fifo_almost_full":0,"fifo_empty_observations":0,"fifo_overflows":0,"fifo_over_threshold":0,"fifo_startup_empty_observations":0,"fifo_startup_over_threshold":0,"host_buffer_drops":0,"host_buffer_drop_bytes":0,"host_discontinuities":0,"host_ring_depth_hwm":0,"host_pool_starvations":0},"startup_timing":{"origin":"direct-session-prepare","stream_enabled_us":null,"first_dma_completion_us":null,"first_dequeue_us":718536,"first_host_drop":null},"latencies":{"dma_read":{"count":0,"max_us":0,"buckets":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"bucket_model":"ceil-us-pow2-last-open"},"dma_completion_gap":{"count":0,"max_us":0,"buckets":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"bucket_model":"ceil-us-pow2-last-open"},"host_queue_age":{"count":750,"max_us":55,"buckets":[0,28,181,353,171,15,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"bucket_model":"ceil-us-pow2-last-open"},"parser":{"count":750,"max_us":364,"buckets":[0,0,0,0,0,0,0,684,61,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"bucket_model":"ceil-us-pow2-last-open"}},"fifo_snapshot":{"status":"unsupported","valid":false,"generation":0,"scope":"last owner snapshot; acquisition age unknown; min/max/events are FPGA boot lifetime","occupancy_words":[0, 0, 0, 0],"minimum_words":[0, 0, 0, 0],"maximum_words":[0, 0, 0, 0],"event_transitions":[0, 0, 0, 0]}},"rx_continuity":{"storage_bytes":15641440,"accepted_pairs":726016,"published_pairs":726016,"publication_dropped_pairs":0,"p2_missing_packets":0,"p2_old_packets":0,"source_discontinuities":0,"transition_excluded_pairs":41984,"rx_disabled_pairs":0,"producer_max_ns":31373,"worker_notification_batches":709,"dsp":{"examined_pairs":238592,"skipped_published_pairs":487424,"publication_gap_pairs":0,"pending_published_pairs":0,"backlog_high_water_blocks":477,"age":{"count":233,"max_us":2308,"buckets":[0,0,0,0,0,0,0,77,148,5,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"bucket_model":"ceil-us-pow2-last-open"}},"display":{"examined_pairs":726016,"skipped_published_pairs":0,"publication_gap_pairs":0,"pending_published_pairs":0,"backlog_high_water_blocks":1,"age":{"count":709,"max_us":2280,"buckets":[0,0,0,0,0,0,0,246,452,8,0,0,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"bucket_model":"ceil-us-pow2-last-open"}}}}
+saturn-bridge: shared TX lifecycle phase=AwaitingAuthority stop_id=2 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=83442275 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=AwaitingAuthority stop_id=2 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+saturn-bridge: shared TX lifecycle phase=CleaningNative stop_id=2 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=83442275 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=CleaningNative stop_id=2 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+saturn-bridge: shared TX lifecycle phase=ReadyOff stop_id=2 primary_fault=None authority_fault=None cleanup_fault=None mic_blocks=0 iq_packets=0 rejected=0 max_turn_ns=83442275 max_pump_ns=0 max_feedback_age_ns=0
+saturn-bridge: shared TX active timing phase=ReadyOff stop_id=2 active_max_turn_ns=0 active_max_hook_ns=0 active_max_publish_ns=0 active_max_render_ns=0 first_frame_us=None first_keyable_mic_us=None first_keyable_iq_us=None arm_to_publication_us=None clock=bridge-owner physical_rf=unverified
+shared owner completed counters=Counters { performance: SharedTxPerformance { turn: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 0, max_us: 0 }, pump: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 0, max_us: 0 }, render: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 0, max_us: 0 }, output_submission: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 0, max_us: 0 }, output_gap: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 0, max_us: 0 }, source_age: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 0, max_us: 0 }, stop_receipt: LatencyHistogram { buckets: [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], count: 2, max_us: 525 } }, last_stale: None, turns: 578, rejected: 0, mic_blocks: 0, iq_packets: 0, input_component_peak: 0.0, native_iq_component_peak: 0.0, configurations: 1, deadline_stops: 0, max_turn_ns: 83442275, active_max_turn_ns: 0, max_pump_ns: 0, max_feedback_age_ns: 0, active_max_hook_ns: 0, active_max_publish_ns: 0, active_max_render_ns: 0 }
+saturn-bridge: TCI websocket read error from 127.0.0.1:54318: WebSocket protocol error: Connection reset without closing handshake
+saturn-bridge: TCI client 1 disconnected from 127.0.0.1:54318 (0 connected)
+run_inner backend=DirectXdma case=Continuity corrected_generations=0 measurement_transactions=0 receive_turns=1129 restoration_wait_turns=0 owner_joined=true phase=ReadyOff physical_rf_qualified=false
+test shared_backend::runtime_tests::actual_run_inner_continuity_stalls_and_exact_replay_both_backends ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 850 filtered out; finished in 8.82s

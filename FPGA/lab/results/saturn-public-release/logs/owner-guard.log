@@ -1,0 +1,13 @@
+test_concurrent_claims_can_only_reserve_one_invocation (__main__.GuardTests.test_concurrent_claims_can_only_reserve_one_invocation) ... ok
+test_identity_mismatch_leaves_persisted_block (__main__.GuardTests.test_identity_mismatch_leaves_persisted_block) ... ok
+test_p2_bridge_requires_current_selected_p2_owner (__main__.GuardTests.test_p2_bridge_requires_current_selected_p2_owner) ... ok
+test_permission_failure_does_not_mean_no_open_devices (__main__.GuardTests.test_permission_failure_does_not_mean_no_open_devices) ... ok
+test_pi_hpsdr_already_has_xdma_descriptor (__main__.GuardTests.test_pi_hpsdr_already_has_xdma_descriptor) ... ok
+test_pi_hpsdr_crash_quarantines_before_supervisor_can_retry (__main__.GuardTests.test_pi_hpsdr_crash_quarantines_before_supervisor_can_retry) ... ok
+test_running_bridge_or_p2_service_blocks_conflicting_launch (__main__.GuardTests.test_running_bridge_or_p2_service_blocks_conflicting_launch) ... ok
+test_stale_or_unknown_boot_fails_closed (__main__.GuardTests.test_stale_or_unknown_boot_fails_closed) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.049s
+
+OK

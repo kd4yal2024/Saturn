@@ -1,0 +1,5 @@
+
+> saturn-remote-web@0.1.0 check:migration
+> vite-node scripts/generate-migration-doc.mts --check
+
+generate-migration-doc: migration.md is stale; run npm run generate:migration

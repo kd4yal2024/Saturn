@@ -1,0 +1,169 @@
+
+> saturn-remote-web@0.1.0 validate:rx-audio-ab
+> node scripts/validate-rx-audio-ab.mjs
+
+validate-rx-audio-ab: FAILED
+  - pcm-wan-forced: 0.0 B/frame, expected 1024
+  - opus-lan-stereo-auto: RX audio never started
+  - opus-lan-stereo-auto: decoder channels 0
+  - opus-lan-stereo-auto: decoded 0 Opus frames
+  - opus-lan-stereo-auto: 0.0 B/frame, expected 264
+  - opus-renumbered-timestamps-still-decode: RX audio never started
+  - opus-renumbered-timestamps-still-decode: only 0 frames decoded
+  - opus-renumbered-timestamps-still-decode: the renumbering path was never exercised
+  - A/B: measured on-wire reduction is only 0.00x
+  - A/B: measured LAN on-wire reduction is only 0.00x
+{
+  "generatedAtIso": "2026-11-29T20:08:26.651Z",
+  "measured": {
+    "pcmBytesPerFrame": 0,
+    "opusMonoBytesPerFrame": 124,
+    "onWireReduction": 0,
+    "pcmLanStereoBytesPerFrame": 7744,
+    "opusLanStereoBytesPerFrame": 0,
+    "lanOnWireReduction": 0,
+    "opusMonoPayloadOnlyKbit": 24,
+    "opusStereoPayloadOnlyKbit": 80,
+    "pcmWanMonoKbit": 384,
+    "pcmLanStereoKbit": 3072,
+    "realWebCodecsOpus": true,
+    "arms": {
+      "opus-wan-auto": {
+        "accepted": "opus",
+        "capability": "supported",
+        "fallbackReason": "",
+        "decodedFrames": 40,
+        "malformedFrames": 0,
+        "decoderErrors": 0,
+        "lateDrops": 0,
+        "resyncs": 0,
+        "pendingPackets": 0,
+        "sequenceGaps": 0,
+        "jitterP99Ms": 20,
+        "workletUnderruns": 0,
+        "queueMs": null,
+        "pcmBytesPerSec": 0,
+        "opusBytesPerSec": 0
+      },
+      "pcm-wan-forced": {
+        "accepted": "pcm",
+        "capability": "forced PCM",
+        "fallbackReason": "",
+        "decodedFrames": 0,
+        "malformedFrames": 0,
+        "decoderErrors": 0,
+        "lateDrops": 0,
+        "resyncs": 0,
+        "pendingPackets": 0,
+        "sequenceGaps": 0,
+        "jitterP99Ms": 0,
+        "workletUnderruns": 0,
+        "queueMs": null,
+        "pcmBytesPerSec": 0,
+        "opusBytesPerSec": 0
+      },
+      "opus-lan-stereo-auto": {
+        "accepted": "opus",
+        "capability": "supported",
+        "fallbackReason": "",
+        "decodedFrames": 0,
+        "malformedFrames": 0,
+        "decoderErrors": 0,
+        "lateDrops": 0,
+        "resyncs": 0,
+        "pendingPackets": 0,
+        "sequenceGaps": 0,
+        "jitterP99Ms": 0,
+        "workletUnderruns": 0,
+        "queueMs": null,
+        "pcmBytesPerSec": 0,
+        "opusBytesPerSec": 0
+      },
+      "pcm-lan-stereo-forced": {
+        "accepted": "pcm",
+        "capability": "forced PCM",
+        "fallbackReason": "",
+        "decodedFrames": 0,
+        "malformedFrames": 0,
+        "decoderErrors": 0,
+        "lateDrops": 0,
+        "resyncs": 0,
+        "pendingPackets": 0,
+        "sequenceGaps": 0,
+        "jitterP99Ms": 20,
+        "workletUnderruns": 0,
+        "queueMs": null,
+        "pcmBytesPerSec": 0,
+        "opusBytesPerSec": 0
+      },
+      "opus-unavailable-falls-back": {
+        "accepted": "pcm",
+        "capability": "WebCodecs unavailable",
+        "fallbackReason": "WebCodecs Opus decoder unavailable",
+        "decodedFrames": 0,
+        "malformedFrames": 0,
+        "decoderErrors": 0,
+        "lateDrops": 0,
+        "resyncs": 0,
+        "pendingPackets": 0,
+        "sequenceGaps": 0,
+        "jitterP99Ms": 20,
+        "workletUnderruns": 0,
+        "queueMs": null,
+        "pcmBytesPerSec": 0,
+        "opusBytesPerSec": 0
+      },
+      "opus-malformed-run-falls-back": {
+        "accepted": "pcm",
+        "capability": "decode failed",
+        "fallbackReason": "malformed Opus frame x5",
+        "decodedFrames": 0,
+        "malformedFrames": 5,
+        "decoderErrors": 0,
+        "lateDrops": 0,
+        "resyncs": 0,
+        "pendingPackets": 0,
+        "sequenceGaps": 0,
+        "jitterP99Ms": 0,
+        "workletUnderruns": 0,
+        "queueMs": null,
+        "pcmBytesPerSec": 0,
+        "opusBytesPerSec": 0
+      },
+      "opus-decoder-backlog-resyncs": {
+        "accepted": "opus",
+        "capability": "supported",
+        "fallbackReason": "",
+        "decodedFrames": 0,
+        "malformedFrames": 0,
+        "decoderErrors": 0,
+        "lateDrops": 0,
+        "resyncs": 1,
+        "pendingPackets": 5,
+        "sequenceGaps": 0,
+        "jitterP99Ms": 20,
+        "workletUnderruns": 0,
+        "queueMs": null,
+        "pcmBytesPerSec": 0,
+        "opusBytesPerSec": 0
+      },
+      "opus-renumbered-timestamps-still-decode": {
+        "accepted": "opus",
+        "capability": "supported",
+        "fallbackReason": "",
+        "decodedFrames": 0,
+        "malformedFrames": 0,
+        "decoderErrors": 0,
+        "lateDrops": 0,
+        "resyncs": 0,
+        "pendingPackets": 0,
+        "sequenceGaps": 0,
+        "jitterP99Ms": 0,
+        "workletUnderruns": 0,
+        "queueMs": null,
+        "pcmBytesPerSec": 0,
+        "opusBytesPerSec": 0
+      }
+    }
+  }
+}

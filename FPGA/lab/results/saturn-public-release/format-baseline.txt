@@ -1,0 +1,5 @@
+Repository-wide cargo fmt --check for frozen Bridge and release source. Both show pre-existing formatting drift.
+  1957 /home/jd/builds/saturn-release-01/fmt-saturn-performance-02.log
+  1990 /home/jd/builds/saturn-release-01/fmt-saturn-release-01.log
+  3947 total
+The noisy whole-tree style diff is outside the runtime patch series. Correctness and suspicious Clippy gates pass.

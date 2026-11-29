@@ -1,0 +1,444 @@
+{
+  "zip_sha256": "737eb5e55f92c3d4a1b28e5e56da4a399ac58d9d0c187080b838c6fb77a02bb9",
+  "verified_entries": 46,
+  "curated_evidence": {
+    "final-controls-paired10.json": {
+      "p2": {
+        "count": 10,
+        "derived": {
+          "underruns_reference": {
+            "mean": 9,
+            "stdev": 0.6666666666666666,
+            "min": 8,
+            "max": 10
+          },
+          "underruns_candidate": {
+            "mean": 1,
+            "stdev": 0.0,
+            "min": 1,
+            "max": 1
+          },
+          "renderedGapMs_reference": {
+            "mean": 645.6,
+            "stdev": 20.08180799494105,
+            "min": 617.3333333333334,
+            "max": 670.6666666666666
+          },
+          "renderedGapMs_candidate": {
+            "mean": 54.8,
+            "stdev": 5.200189930054669,
+            "min": 49.333333333333336,
+            "max": 66.66666666666667
+          },
+          "missingPcmMs_reference": {
+            "mean": 26.133333333333333,
+            "stdev": 4.62734758571391,
+            "min": 20,
+            "max": 33.333333333333336
+          },
+          "missingPcmMs_candidate": {
+            "mean": 2.2666666666666666,
+            "stdev": 1.2649110640673518,
+            "min": 1.3333333333333333,
+            "max": 4
+          },
+          "primingMs_reference": {
+            "mean": 45.6,
+            "stdev": 1.9676394329936588,
+            "min": 42.666666666666664,
+            "max": 48
+          },
+          "primingMs_candidate": {
+            "mean": 45.06666666666666,
+            "stdev": 2.3349200953891027,
+            "min": 42.666666666666664,
+            "max": 48
+          },
+          "packets_reference": {
+            "mean": 268.1,
+            "stdev": 0.31622776601683794,
+            "min": 268,
+            "max": 269
+          },
+          "packets_candidate": {
+            "mean": 297.3,
+            "stdev": 0.48304589153964794,
+            "min": 297,
+            "max": 298
+          }
+        }
+      },
+      "xdma": {
+        "count": 10,
+        "derived": {
+          "underruns_reference": {
+            "mean": 6.4,
+            "stdev": 1.0749676997731399,
+            "min": 5,
+            "max": 8
+          },
+          "underruns_candidate": {
+            "mean": 0,
+            "stdev": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "renderedGapMs_reference": {
+            "mean": 414.93333333333334,
+            "stdev": 61.34235038386843,
+            "min": 332,
+            "max": 496
+          },
+          "renderedGapMs_candidate": {
+            "mean": 0,
+            "stdev": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "missingPcmMs_reference": {
+            "mean": 23.733333333333334,
+            "stdev": 3.8643671323171835,
+            "min": 18.666666666666668,
+            "max": 29.333333333333332
+          },
+          "missingPcmMs_candidate": {
+            "mean": 0,
+            "stdev": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "primingMs_reference": {
+            "mean": 46.666666666666664,
+            "stdev": 2.5915341754868004,
+            "min": 42.666666666666664,
+            "max": 50.666666666666664
+          },
+          "primingMs_candidate": {
+            "mean": 45.333333333333336,
+            "stdev": 1.7777777777777786,
+            "min": 42.666666666666664,
+            "max": 48
+          },
+          "packets_reference": {
+            "mean": 279.2,
+            "stdev": 2.485513584307633,
+            "min": 276,
+            "max": 282
+          },
+          "packets_candidate": {
+            "mean": 300,
+            "stdev": 0.0,
+            "min": 300,
+            "max": 300
+          }
+        }
+      }
+    },
+    "passband-controls-paired10.json": {
+      "p2": {
+        "count": 10,
+        "derived": {
+          "underruns_reference": {
+            "mean": 8.7,
+            "stdev": 0.48304589153964794,
+            "min": 8,
+            "max": 9
+          },
+          "underruns_candidate": {
+            "mean": 1,
+            "stdev": 0.0,
+            "min": 1,
+            "max": 1
+          },
+          "renderedGapMs_reference": {
+            "mean": 631.2,
+            "stdev": 19.486747633541455,
+            "min": 600,
+            "max": 662.6666666666666
+          },
+          "renderedGapMs_candidate": {
+            "mean": 56.13333333333333,
+            "stdev": 3.5248675660263724,
+            "min": 53.333333333333336,
+            "max": 65.33333333333333
+          },
+          "missingPcmMs_reference": {
+            "mean": 26.4,
+            "stdev": 5.362881112532749,
+            "min": 20,
+            "max": 37.333333333333336
+          },
+          "missingPcmMs_candidate": {
+            "mean": 2.8,
+            "stdev": 1.4673399128194824,
+            "min": 1.3333333333333333,
+            "max": 5.333333333333333
+          },
+          "primingMs_reference": {
+            "mean": 45.6,
+            "stdev": 1.9676394329936588,
+            "min": 42.666666666666664,
+            "max": 48
+          },
+          "primingMs_candidate": {
+            "mean": 45.6,
+            "stdev": 1.9676394329936588,
+            "min": 42.666666666666664,
+            "max": 48
+          },
+          "packets_reference": {
+            "mean": 268.1,
+            "stdev": 0.31622776601683794,
+            "min": 268,
+            "max": 269
+          },
+          "packets_candidate": {
+            "mean": 297.1,
+            "stdev": 0.31622776601683794,
+            "min": 297,
+            "max": 298
+          }
+        }
+      },
+      "xdma": {
+        "count": 10,
+        "derived": {
+          "underruns_reference": {
+            "mean": 6.5,
+            "stdev": 0.97182531580755,
+            "min": 5,
+            "max": 8
+          },
+          "underruns_candidate": {
+            "mean": 0,
+            "stdev": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "renderedGapMs_reference": {
+            "mean": 417.3333333333333,
+            "stdev": 55.143359740378436,
+            "min": 320,
+            "max": 482.6666666666667
+          },
+          "renderedGapMs_candidate": {
+            "mean": 0,
+            "stdev": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "missingPcmMs_reference": {
+            "mean": 19.733333333333334,
+            "stdev": 5.8558823438224366,
+            "min": 12,
+            "max": 32
+          },
+          "missingPcmMs_candidate": {
+            "mean": 0,
+            "stdev": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "primingMs_reference": {
+            "mean": 45.333333333333336,
+            "stdev": 1.7777777777777786,
+            "min": 42.666666666666664,
+            "max": 48
+          },
+          "primingMs_candidate": {
+            "mean": 45.6,
+            "stdev": 1.5137232325267913,
+            "min": 42.666666666666664,
+            "max": 48
+          },
+          "packets_reference": {
+            "mean": 278.8,
+            "stdev": 2.485513584307633,
+            "min": 275,
+            "max": 283
+          },
+          "packets_candidate": {
+            "mean": 300,
+            "stdev": 0.0,
+            "min": 300,
+            "max": 300
+          }
+        }
+      }
+    },
+    "underproduction-paired2.json": {
+      "p2": {
+        "count": 2,
+        "derived": {
+          "underruns_reference": {
+            "mean": 11,
+            "stdev": 0.0,
+            "min": 11,
+            "max": 11
+          },
+          "underruns_candidate": {
+            "mean": 11,
+            "stdev": 0.0,
+            "min": 11,
+            "max": 11
+          },
+          "renderedGapMs_reference": {
+            "mean": 2160.0,
+            "stdev": 1.8856180831643412,
+            "min": 2158.6666666666665,
+            "max": 2161.3333333333335
+          },
+          "renderedGapMs_candidate": {
+            "mean": 2160.0,
+            "stdev": 1.8856180831643412,
+            "min": 2158.6666666666665,
+            "max": 2161.3333333333335
+          },
+          "missingPcmMs_reference": {
+            "mean": 277.33333333333337,
+            "stdev": 1.88561808316414,
+            "min": 276,
+            "max": 278.6666666666667
+          },
+          "missingPcmMs_candidate": {
+            "mean": 274.66666666666663,
+            "stdev": 1.88561808316414,
+            "min": 273.3333333333333,
+            "max": 276
+          },
+          "primingMs_reference": {
+            "mean": 46.66666666666667,
+            "stdev": 1.8856180831641252,
+            "min": 45.333333333333336,
+            "max": 48
+          },
+          "primingMs_candidate": {
+            "mean": 48,
+            "stdev": 0.0,
+            "min": 48,
+            "max": 48
+          },
+          "packets_reference": {
+            "mean": 193,
+            "stdev": 0.0,
+            "min": 193,
+            "max": 193
+          },
+          "packets_candidate": {
+            "mean": 193,
+            "stdev": 0.0,
+            "min": 193,
+            "max": 193
+          }
+        }
+      },
+      "xdma": {
+        "count": 2,
+        "derived": {
+          "underruns_reference": {
+            "mean": 11,
+            "stdev": 0.0,
+            "min": 11,
+            "max": 11
+          },
+          "underruns_candidate": {
+            "mean": 11,
+            "stdev": 0.0,
+            "min": 11,
+            "max": 11
+          },
+          "renderedGapMs_reference": {
+            "mean": 2162.666666666667,
+            "stdev": 1.8856180831640195,
+            "min": 2161.3333333333335,
+            "max": 2164
+          },
+          "renderedGapMs_candidate": {
+            "mean": 2161.3333333333335,
+            "stdev": 0.0,
+            "min": 2161.3333333333335,
+            "max": 2161.3333333333335
+          },
+          "missingPcmMs_reference": {
+            "mean": 254.66666666666666,
+            "stdev": 3.77123616632824,
+            "min": 252,
+            "max": 257.3333333333333
+          },
+          "missingPcmMs_candidate": {
+            "mean": 285.33333333333337,
+            "stdev": 20.74179891480538,
+            "min": 270.6666666666667,
+            "max": 300
+          },
+          "primingMs_reference": {
+            "mean": 44.0,
+            "stdev": 1.88561808316413,
+            "min": 42.666666666666664,
+            "max": 45.333333333333336
+          },
+          "primingMs_candidate": {
+            "mean": 46.66666666666667,
+            "stdev": 1.8856180831641252,
+            "min": 45.333333333333336,
+            "max": 48
+          },
+          "packets_reference": {
+            "mean": 193,
+            "stdev": 0.0,
+            "min": 193,
+            "max": 193
+          },
+          "packets_candidate": {
+            "mean": 193,
+            "stdev": 0.0,
+            "min": 193,
+            "max": 193
+          }
+        }
+      }
+    }
+  },
+  "trace_contents": {
+    "files": 280,
+    "host": {
+      "dsp_wake": 124236,
+      "dsp_read": 61688,
+      "wdsp_exchange": 30838,
+      "pcm_produced": 30830,
+      "opus_offer": 30833,
+      "dsp_process": 61680,
+      "iq_publish": 64283,
+      "opus_encoded": 8195,
+      "audio_queue": 9748,
+      "audio_write_complete": 9752,
+      "dsp_config": 65,
+      "opus_reset": 20,
+      "injected_exchange_delay": 409,
+      "dsp_skip": 50,
+      "dsp_gap_reset": 54,
+      "fixture_first_passband_change": 6
+    }
+  },
+  "chromium": {
+    "chromium-controls.json": {
+      "top_level_keys": [
+        "scope",
+        "clockScope",
+        "clock",
+        "results"
+      ],
+      "sha256": "f576c4181621275e217253d0d98435726fe3ff99e3589eb1ea27c4a2d23c10af"
+    },
+    "chromium-final-controls.json": {
+      "top_level_keys": [
+        "scope",
+        "clockScope",
+        "clock",
+        "results"
+      ],
+      "sha256": "89338d096dbc659eab93d8284fc3756b948c9072a4c9feb12d8420bbe6bc0bc3"
+    }
+  },
+  "scope": "archived trials, no new physical measurements"
+}

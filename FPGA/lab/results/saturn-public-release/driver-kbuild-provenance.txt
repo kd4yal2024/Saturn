@@ -1,0 +1,43 @@
+d68baa36cf485c60311e8e8f856b4858eb2579e3691f1412e48449af91cf84ae  /home/jd/builds/saturn-release-01/driver-kbuild/linuxdriver/xdma/xdma.ko
+d68baa36cf485c60311e8e8f856b4858eb2579e3691f1412e48449af91cf84ae  /tmp/xdma-hardening-release-compile.7N9zK9/xdma/xdma.ko
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              REL (Relocatable file)
+  Machine:                           AArch64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          0 (bytes into file)
+  Start of section headers:          151640 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           0 (bytes)
+  Number of program headers:         0
+  Size of section headers:           64 (bytes)
+  Number of section headers:         44
+  Section header string table index: 43
+
+Displaying notes found in: .note.gnu.property
+  Owner                Data size 	Description
+  GNU                  0x00000010	NT_GNU_PROPERTY_TYPE_0
+      Properties: AArch64 feature: PAC
+
+Displaying notes found in: .note.gnu.build-id
+  Owner                Data size 	Description
+  GNU                  0x00000014	NT_GNU_BUILD_ID (unique build ID bitstring)
+    Build ID: c8ec09f45ecc31a6242f7f67cbc4dc5daf9efff2
+
+Displaying notes found in: .note.Linux
+  Owner                Data size 	Description
+  Linux                0x00000004	func
+   description data: 00 00 00 00
+  Linux                0x00000013	OPEN
+   description data: 36 2e 31 38 2e 35 30 2b 72 70 74 2d 72 70 69 2d 76 38 00
+license=Dual BSD/GPL
+version=2020.1.8
+srcversion=4745E576BDC5683B877F5CE
+vermagic=6.18.50+rpt-rpi-v8 SMP preempt mod_unload modversions aarch64

@@ -1,0 +1,8 @@
+8839358cf3489b3399256c8ad6daff5147e61023cc3dd584966dfb3eb1928035  /home/jd/builds/saturn-release-01/arm-runtime-root/lib/ld-linux-aarch64.so.1
+8ca3645e66bacafe8f1f0d3a1919ec2b1f3931ec99015beec432a88ec5a4704e  /home/jd/builds/saturn-release-01/arm-runtime-root/lib/aarch64-linux-gnu/libc.so.6
+419e655bef06202f66626268e94ce13a37586b805ff7c941d533fbd239061148  /home/jd/builds/saturn-release-01/arm-runtime-root/lib/aarch64-linux-gnu/libfftw3.so.3
+9a146967dc38c3820c5dc21c3209812655f66b6551264072b187bd0e787947e0  /home/jd/builds/saturn-release-01/arm-runtime-root/lib/aarch64-linux-gnu/libgcc_s.so.1
+a8afb2d1f4a0c5e14c0fc82f794ec839eafe29738907aa92895410f57630bbe2  /home/jd/builds/saturn-release-01/arm-runtime-root/lib/aarch64-linux-gnu/libm.so.6
+ld.so (Debian GLIBC 2.41-12+deb13u5) stable release version 2.41.
+Copyright (C) 2025 Free Software Foundation, Inc.
+{"format":"saturn-native-build-info-v1","target":"aarch64","sourcePin":"c8885c657c43d72e6453403d928e84f5342f684dc65e9c14fe4c53b1a266c466","wdspVersion":211,"wdspArchiveSha256":"2b144f675b9fb6671b147a09c6a410a351090e685711043cf801810e5e922b3f","wdspHeaderSha256":"3c4e9f9094a49bc7651686b28a15e8cf3733baac19af66e1cf6d56a9b6f6c20f","stubNative":false,"defaultTxOwner":"legacy","productionManagedWiring":"opt-in-review","rfQualified":false}

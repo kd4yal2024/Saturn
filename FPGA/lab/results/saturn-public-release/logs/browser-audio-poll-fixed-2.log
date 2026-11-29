@@ -1,0 +1,10 @@
+
+> saturn-remote-web@0.1.0 validate:rx-audio-ab
+> node scripts/validate-rx-audio-ab.mjs
+
+validate-rx-audio-ab: PASS
+  WAN  12 kHz mono f32 PCM: 1024.0 B/frame  vs Opus 124.0 B/frame  -> 8.26x
+  LAN  48 kHz stereo f32 PCM: 7744.0 B/frame  vs Opus 264.0 B/frame  -> 29.33x
+  Opus on-wire: mono 49.6 kbit/s, stereo 105.6 kbit/s
+  Arms: opus-wan-auto, pcm-wan-forced, opus-lan-stereo-auto, pcm-lan-stereo-forced, opus-unavailable-falls-back, opus-malformed-run-falls-back, opus-decoder-backlog-resyncs, opus-renumbered-timestamps-still-decode
+  output: /tmp/saturn-rx-audio-ab

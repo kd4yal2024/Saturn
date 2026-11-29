@@ -1,0 +1,23 @@
+Frozen input rebuild SHA-256 equality
+e4e552573e5701e9fd957fc58ebfa145129539bef1e123d09330969ef42892ee  /home/jd/builds/saturn-release-01/saturn-bridge-aarch64
+005115ba03a36dff29edf75149da52f23e90fde47bb1400c95349cc64a004b62  /home/jd/builds/saturn-release-01/saturn-bridge-x86_64
+rustc 1.98.1 (48a229cea 2026-09-01)
+binary: rustc
+commit-hash: 48a229ceaefd4985c50990b14116b6d856af0985
+commit-date: 2026-09-01
+host: x86_64-unknown-linux-gnu
+release: 1.98.1
+LLVM version: 22.1.8
+cargo 1.98.1 (797e8a9bc 2026-08-05)
+v22.23.2
+10.9.8
+Ubuntu clang version 14.0.0-1ubuntu1.1
+Google Chrome 153.0.8010.52
+
+Native source scope compared with the full-test commit 303d2251 and final build cfc39e8e. No Bridge, P2_app or driver source diff.
+
+The first clean unpacked x86 build linked successfully but had different bytes.
+Its diagnostic strings embedded the absolute paths to vendored Rust sources.
+A remapped build from two distinct extracted roots and empty Cargo homes per
+target matched exactly. The clean npm bundle also matched the packaged browser
+artifact. The signed archive contains these normalized Bridge executables.

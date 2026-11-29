@@ -1,0 +1,30 @@
+
+> saturn-remote-web@0.1.0 validate:remote-next-layout
+> node scripts/validate-remote-next-layout.mjs
+
+PASS phone-portrait 500x701 layout=phone
+PASS phone-portrait-drawer 500x701 layout=phone
+PASS phone-landscape 844x247 layout=phone
+PASS phone-landscape-drawer 844x247 layout=phone
+PASS tablet-portrait 768x881 layout=desktop
+PASS tablet-portrait-drawer 768x881 layout=desktop
+PASS tablet-landscape 1024x625 layout=desktop
+PASS tablet-landscape-drawer 1024x625 layout=desktop
+PASS compact-desktop 1366x625 layout=desktop
+PASS compact-desktop-drawer 1366x625 layout=desktop
+PASS desktop 1440x757 layout=desktop
+PASS desktop-drawer 1440x757 layout=desktop
+PASS desktop-hd 1920x937 layout=desktop (1 warning)
+PASS desktop-hd-drawer 1920x937 layout=desktop
+PASS desktop-ultrawide 2560x1297 layout=desktop
+PASS desktop-ultrawide-drawer 2560x1297 layout=desktop
+PASS phone-portrait-setup 500x701 layout=phone
+PASS phone-landscape-setup 844x247 layout=phone
+PASS tablet-portrait-setup 768x881 layout=desktop
+PASS desktop-setup 1440x757 layout=desktop
+PASS desktop-hd-setup 1920x937 layout=desktop
+PASS desktop-hd-operations-audio 1920x937 layout=desktop
+PASS tablet-landscape-meter-details 1024x625 layout=desktop
+PASS desktop-hd-meter-details 1920x937 layout=desktop
+Output: /tmp/saturn-remote-next-layout
+Summary: /tmp/saturn-remote-next-layout/summary.json

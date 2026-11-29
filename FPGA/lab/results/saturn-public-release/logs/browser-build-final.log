@@ -1,0 +1,21 @@
+
+> saturn-remote-web@0.1.0 build
+> vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 90 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/saturn-remote-next.js  591.39 kB │ gzip: 205.91 kB │ map: 1,084.39 kB
+
+✓ built in 198ms
+
+> saturn-remote-web@0.1.0 postbuild
+> npm run check:ui-assets
+
+
+> saturn-remote-web@0.1.0 check:ui-assets
+> node scripts/check-ui-asset-budget.mjs
+
+Font + icon encoded payload: 116195 / 250000 bytes, in one IIFE

@@ -1,0 +1,43 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "device-driver",
+      "name": "Saturn XDMA",
+      "version": "2020.1.8",
+      "bom-ref": "saturn-xdma",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d68baa36cf485c60311e8e8f856b4858eb2579e3691f1412e48449af91cf84ae"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "BSD-3-Clause OR GPL-2.0-only"
+        }
+      ],
+      "properties": [
+        {
+          "name": "saturn:kernel_abi",
+          "value": "6.18.50+rpt-rpi-v8"
+        },
+        {
+          "name": "saturn:srcversion",
+          "value": "4745E576BDC5683B877F5CE"
+        },
+        {
+          "name": "saturn:release_status",
+          "value": "HARDWARE_RETIREMENT_UNVERIFIED"
+        },
+        {
+          "name": "saturn:source_commit",
+          "value": "8555278d831a1412c219c2da5ea8e9158dd25538"
+        }
+      ]
+    }
+  },
+  "components": []
+}

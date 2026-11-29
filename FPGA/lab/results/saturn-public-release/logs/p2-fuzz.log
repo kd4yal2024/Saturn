@@ -1,0 +1,74 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 28649
+INFO: Loaded 1 modules   (1403 inline 8-bit counters): 1403 [0x56d460, 0x56d9db),
+INFO: Loaded 1 PC tables (1403 PCs): 1403 [0x5395b0,0x53ed60),
+INFO:        8 files found in /home/jd/builds/saturn-release-01/p2-fuzz-corpus
+INFO: seed corpus: files: 8 min: 1b max: 1445b total: 5957b rss: 30Mb
+#9	INITED cov: 400 ft: 403 corp: 4/2949b exec/s: 0 rss: 31Mb
+#10	NEW    cov: 400 ft: 404 corp: 5/2950b lim: 1444 exec/s: 0 rss: 31Mb L: 1/1444 MS: 1 ChangeByte-
+#31	NEW    cov: 401 ft: 405 corp: 6/3010b lim: 1444 exec/s: 0 rss: 31Mb L: 60/1444 MS: 1 ChangeByte-
+#142	NEW    cov: 402 ft: 406 corp: 7/3070b lim: 1444 exec/s: 0 rss: 31Mb L: 60/1444 MS: 1 ChangeBit-
+#194	NEW    cov: 404 ft: 447 corp: 8/4514b lim: 1444 exec/s: 0 rss: 31Mb L: 1444/1444 MS: 2 ChangeBinInt-ChangeByte-
+#225	NEW    cov: 405 ft: 448 corp: 9/4574b lim: 1444 exec/s: 0 rss: 31Mb L: 60/1444 MS: 1 CMP- DE: "\000\000\000\000\000\000\005\244"-
+#301	NEW    cov: 408 ft: 451 corp: 10/4634b lim: 1444 exec/s: 0 rss: 31Mb L: 60/1444 MS: 1 PersAutoDict- DE: "\000\000\000\000\000\000\005\244"-
+#507	NEW    cov: 412 ft: 455 corp: 11/4694b lim: 1444 exec/s: 0 rss: 32Mb L: 60/1444 MS: 1 CMP- DE: "\000\000a\260\000\002\373\211"-
+#588	NEW    cov: 413 ft: 456 corp: 12/4754b lim: 1444 exec/s: 0 rss: 32Mb L: 60/1444 MS: 1 PersAutoDict- DE: "\000\000a\260\000\002\373\211"-
+#589	NEW    cov: 413 ft: 458 corp: 13/4814b lim: 1444 exec/s: 0 rss: 32Mb L: 60/1444 MS: 1 ChangeByte-
+#742	NEW    cov: 415 ft: 460 corp: 14/4874b lim: 1444 exec/s: 0 rss: 32Mb L: 60/1444 MS: 3 CrossOver-ChangeBit-CMP- DE: "\377\377"-
+#783	NEW    cov: 417 ft: 462 corp: 15/4934b lim: 1444 exec/s: 0 rss: 32Mb L: 60/1444 MS: 1 ChangeBit-
+#934	NEW    cov: 419 ft: 464 corp: 16/6378b lim: 1444 exec/s: 0 rss: 32Mb L: 1444/1444 MS: 1 PersAutoDict- DE: "\377\377"-
+#1170	NEW    cov: 420 ft: 465 corp: 17/6438b lim: 1444 exec/s: 0 rss: 32Mb L: 60/1444 MS: 1 CrossOver-
+#1592	NEW    cov: 420 ft: 468 corp: 18/6498b lim: 1444 exec/s: 0 rss: 33Mb L: 60/1444 MS: 2 ChangeBinInt-ChangeBit-
+#1953	NEW    cov: 423 ft: 471 corp: 19/6558b lim: 1444 exec/s: 0 rss: 33Mb L: 60/1444 MS: 1 ChangeByte-
+#2144	NEW    cov: 425 ft: 473 corp: 20/6618b lim: 1444 exec/s: 0 rss: 33Mb L: 60/1444 MS: 1 ChangeBinInt-
+#2211	NEW    cov: 426 ft: 474 corp: 21/6678b lim: 1444 exec/s: 0 rss: 33Mb L: 60/1444 MS: 2 ChangeBit-ChangeBinInt-
+#2702	NEW    cov: 428 ft: 476 corp: 22/6738b lim: 1444 exec/s: 0 rss: 33Mb L: 60/1444 MS: 1 ChangeByte-
+#3013	NEW    cov: 428 ft: 515 corp: 23/8182b lim: 1444 exec/s: 0 rss: 33Mb L: 1444/1444 MS: 1 ChangeBit-
+#3292	NEW    cov: 429 ft: 516 corp: 24/8242b lim: 1444 exec/s: 0 rss: 33Mb L: 60/1444 MS: 4 ShuffleBytes-CrossOver-ChangeBinInt-ChangeBinInt-
+#3459	NEW    cov: 431 ft: 518 corp: 25/8302b lim: 1444 exec/s: 0 rss: 33Mb L: 60/1444 MS: 2 ShuffleBytes-ChangeBinInt-
+#3573	NEW    cov: 433 ft: 520 corp: 26/8362b lim: 1444 exec/s: 0 rss: 34Mb L: 60/1444 MS: 4 EraseBytes-ChangeByte-EraseBytes-PersAutoDict- DE: "\000\000\000\000\000\000\005\244"-
+#4270	NEW    cov: 434 ft: 521 corp: 27/8422b lim: 1444 exec/s: 0 rss: 34Mb L: 60/1444 MS: 2 ShuffleBytes-ChangeByte-
+#4326	NEW    cov: 435 ft: 522 corp: 28/8482b lim: 1444 exec/s: 0 rss: 34Mb L: 60/1444 MS: 1 ChangeBinInt-
+#4494	NEW    cov: 435 ft: 556 corp: 29/9926b lim: 1444 exec/s: 0 rss: 34Mb L: 1444/1444 MS: 3 CopyPart-ShuffleBytes-PersAutoDict- DE: "\000\000a\260\000\002\373\211"-
+#4818	NEW    cov: 436 ft: 559 corp: 30/11370b lim: 1444 exec/s: 0 rss: 34Mb L: 1444/1444 MS: 4 ChangeBit-CrossOver-ShuffleBytes-ChangeBit-
+#4895	NEW    cov: 437 ft: 560 corp: 31/11430b lim: 1444 exec/s: 0 rss: 34Mb L: 60/1444 MS: 2 CMP-ChangeBinInt- DE: "\177\260\023\000\260a\000\000"-
+#4974	NEW    cov: 438 ft: 561 corp: 32/11490b lim: 1444 exec/s: 0 rss: 34Mb L: 60/1444 MS: 4 ChangeBit-ChangeBit-ShuffleBytes-CopyPart-
+#5010	NEW    cov: 439 ft: 562 corp: 33/12934b lim: 1444 exec/s: 0 rss: 35Mb L: 1444/1444 MS: 1 CrossOver-
+#5633	NEW    cov: 439 ft: 563 corp: 34/14378b lim: 1444 exec/s: 0 rss: 35Mb L: 1444/1444 MS: 3 ChangeBit-ChangeByte-ChangeBit-
+#7394	NEW    cov: 439 ft: 564 corp: 35/15822b lim: 1454 exec/s: 0 rss: 36Mb L: 1444/1444 MS: 1 CMP- DE: "\001\000"-
+#10455	NEW    cov: 442 ft: 567 corp: 36/16Kb lim: 1484 exec/s: 0 rss: 38Mb L: 1444/1444 MS: 1 CMP- DE: "\001|"-
+#10601	NEW    cov: 443 ft: 568 corp: 37/16Kb lim: 1484 exec/s: 0 rss: 38Mb L: 60/1444 MS: 1 ChangeBit-
+#14309	NEW    cov: 448 ft: 581 corp: 38/18Kb lim: 1514 exec/s: 0 rss: 40Mb L: 1444/1444 MS: 3 CopyPart-ShuffleBytes-CMP- DE: "\377\377"-
+#15175	NEW    cov: 449 ft: 582 corp: 39/19Kb lim: 1514 exec/s: 0 rss: 41Mb L: 1444/1444 MS: 1 ChangeBinInt-
+#15228	NEW    cov: 450 ft: 583 corp: 40/21Kb lim: 1514 exec/s: 0 rss: 41Mb L: 1444/1444 MS: 3 ChangeBit-ChangeBit-ChangeByte-
+#19349	NEW    cov: 451 ft: 584 corp: 41/22Kb lim: 1554 exec/s: 0 rss: 45Mb L: 1444/1444 MS: 1 ChangeBinInt-
+#21100	NEW    cov: 452 ft: 585 corp: 42/23Kb lim: 1564 exec/s: 0 rss: 47Mb L: 1444/1444 MS: 1 ChangeByte-
+#21378	NEW    cov: 452 ft: 587 corp: 43/25Kb lim: 1564 exec/s: 0 rss: 47Mb L: 1444/1444 MS: 3 ChangeBinInt-CrossOver-ChangeBinInt-
+#25309	NEW    cov: 453 ft: 588 corp: 44/26Kb lim: 1594 exec/s: 0 rss: 51Mb L: 1444/1444 MS: 1 CMP- DE: "\377\377\377\377"-
+#27180	NEW    cov: 457 ft: 592 corp: 45/28Kb lim: 1600 exec/s: 0 rss: 53Mb L: 1444/1444 MS: 1 ChangeBinInt-
+#29446	NEW    cov: 457 ft: 593 corp: 46/29Kb lim: 1600 exec/s: 0 rss: 55Mb L: 1444/1444 MS: 1 CMP- DE: "\377\377\377\377"-
+#31683	NEW    cov: 458 ft: 594 corp: 47/31Kb lim: 1600 exec/s: 0 rss: 58Mb L: 1444/1444 MS: 2 ShuffleBytes-CMP- DE: "\001\000\177\376\326\034\255\034"-
+#33386	NEW    cov: 458 ft: 599 corp: 48/32Kb lim: 1600 exec/s: 0 rss: 59Mb L: 1444/1444 MS: 3 CopyPart-ChangeByte-ChangeBit-
+#38532	NEW    cov: 459 ft: 600 corp: 49/33Kb lim: 1600 exec/s: 0 rss: 65Mb L: 1444/1444 MS: 1 ChangeBinInt-
+#43351	NEW    cov: 460 ft: 601 corp: 50/35Kb lim: 1600 exec/s: 0 rss: 70Mb L: 1444/1444 MS: 4 CMP-CopyPart-CrossOver-CMP- DE: "\000\000\000\000\000\000\005\244"-"\377\377"-
+#59017	NEW    cov: 461 ft: 602 corp: 51/35Kb lim: 1600 exec/s: 0 rss: 87Mb L: 60/1444 MS: 1 ChangeByte-
+#60674	NEW    cov: 461 ft: 627 corp: 52/36Kb lim: 1600 exec/s: 0 rss: 89Mb L: 1444/1444 MS: 2 ChangeBinInt-PersAutoDict- DE: "\001\000\177\376\326\034\255\034"-
+#84135	NEW    cov: 462 ft: 628 corp: 53/36Kb lim: 1600 exec/s: 0 rss: 113Mb L: 60/1444 MS: 1 CMP- DE: "\000\000``\000\032\272d"-
+#87243	NEW    cov: 463 ft: 629 corp: 54/38Kb lim: 1600 exec/s: 0 rss: 116Mb L: 1444/1444 MS: 3 ShuffleBytes-ChangeByte-CMP- DE: "\001\000\000\000\000\000\005\244"-
+#95184	NEW    cov: 471 ft: 638 corp: 55/39Kb lim: 1600 exec/s: 0 rss: 124Mb L: 1444/1444 MS: 1 ChangeBit-
+#107398	NEW    cov: 472 ft: 639 corp: 56/39Kb lim: 1600 exec/s: 0 rss: 137Mb L: 60/1444 MS: 4 CMP-ChangeByte-ChangeBit-ShuffleBytes- DE: "\001\000\000\000"-
+#250000	DONE   cov: 472 ft: 639 corp: 56/39Kb lim: 1600 exec/s: 250000 rss: 279Mb
+###### Recommended dictionary. ######
+"\000\000\000\000\000\000\005\244" # Uses: 2599
+"\000\000a\260\000\002\373\211" # Uses: 2624
+"\377\377" # Uses: 2707
+"\177\260\023\000\260a\000\000" # Uses: 2494
+"\001\000" # Uses: 2434
+"\001|" # Uses: 2386
+"\377\377\377\377" # Uses: 2227
+"\001\000\177\376\326\034\255\034" # Uses: 2091
+"\000\000``\000\032\272d" # Uses: 1456
+"\001\000\000\000\000\000\005\244" # Uses: 1402
+"\001\000\000\000" # Uses: 1257
+###### End of recommended dictionary. ######
+Done 250000 runs in 1 second(s)

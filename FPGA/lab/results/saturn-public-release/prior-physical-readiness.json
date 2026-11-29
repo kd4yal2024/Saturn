@@ -1,0 +1,18 @@
+{
+  "scope": "Prior authorized deployment check only, Performance 02, archived before SATURN-RELEASE-01",
+  "candidate_commit": "91de4e0ef1fd9ac9a09462ee4e6bf85635b14831",
+  "sha256": "e4e552573e5701e9fd957fc58ebfa145129539bef1e123d09330969ef42892ee",
+  "phase": "shared-ready-off",
+  "configured_iq_pairs_per_s": 384000,
+  "observed_iq_pairs_per_s": 384141.72,
+  "seconds": 4.008,
+  "rx_only": true,
+  "counter_deltas": {
+    "host_buffer_drops": 0,
+    "header_resyncs": 0,
+    "publication_dropped_pairs": 0,
+    "dsp_skipped_pairs": 0,
+    "display_skipped_pairs": 0
+  },
+  "physical_dma_retirement": "HARDWARE_RETIREMENT_UNVERIFIED"
+}
