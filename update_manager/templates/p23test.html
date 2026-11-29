@@ -1117,6 +1117,9 @@ function activityPresentation(perf, alertState=null){
     const mode = state?.tx_mode ? 'transmitting' : 'receiving';
     return { tone:'active', label:'Healthy · Active', context:`${identity} is ${mode}; live radio and host rates are available.`, active:true };
   }
+  if (workload.selected_app === 'xdma' && app.gauges?.shared_host?.receive_ready === true){
+    return { tone:'idle', label:'Healthy · No Client', context:'Direct IQ acquisition is running. No client is subscribed to media.', active:false };
+  }
   return { tone:'idle', label:'Healthy · Idle', context:`${identity} is ready and waiting for a radio client to start RX.`, active:false };
 }
 function healthItem(label, value, level='good'){
@@ -1371,6 +1374,11 @@ function newPerfBaseline(){
     ethRxPps: { min: Infinity, max: -Infinity, sum: 0, count: 0 },
     xdmaIrqPerSec: { min: Infinity, max: -Infinity, sum: 0, count: 0 },
     xdmaIrqPerMiB: { min: Infinity, max: -Infinity, sum: 0, count: 0 },
+    directIqPairsPerSec: { min: Infinity, max: -Infinity, sum: 0, count: 0 },
+    directDmaReadsPerSec: { min: Infinity, max: -Infinity, sum: 0, count: 0 },
+    directDmaMiBPerSec: { min: Infinity, max: -Infinity, sum: 0, count: 0 },
+    directHostBufferDrops: { min: Infinity, max: -Infinity, sum: 0, count: 0 },
+    directPublicationDrops: { min: Infinity, max: -Infinity, sum: 0, count: 0 },
   };
 }
 function baselinePush(bucket, value){
@@ -1434,7 +1442,7 @@ function fpgaImageIdentityPresentation(fpga){
 function fpgaFifoV29Presentation(value, firmwareVersion){
   const firmware = Number(firmwareVersion);
   const status = String(value?.status || '').toLowerCase();
-  const number = (input)=>Number.isFinite(Number(input)) ? Math.round(Number(input)) : 'n/a';
+  const number = (input)=>Number.isFinite(input) ? Math.round(input) : 'n/a';
   const group = (input)=>['ddc', 'duc', 'mic', 'speaker']
     .map((name)=>`${name} ${number(input?.[name])}`).join(' · ');
 
@@ -1451,10 +1459,11 @@ function fpgaFifoV29Presentation(value, firmwareVersion){
   if (!value || value.available !== true){
     return { state:'unavailable', summary:'telemetry unavailable', detail:'The active V29 host does not expose the FIFO monitor fields.' };
   }
+  const lifetime = value.snapshot_scope ? 'boot-lifetime' : 'live boot-lifetime';
   return {
     state:'available',
     summary:`available · coherent occupancy snapshot generation ${number(value.snapshot_generation)} · ${value.snapshot_valid ? 'valid' : 'not valid'} · timeouts ${number(value.snapshot_timeout_count)}`,
-    detail:`captured occupancy words: ${group(value.occupancy_words)} | live boot-lifetime min words: ${group(value.minimum_words)} | live boot-lifetime max words: ${group(value.maximum_words)} | live boot-lifetime event transitions: ${group(value.event_transitions)}`,
+    detail:`${value.snapshot_scope ? value.snapshot_scope + ' | ' : ''}captured occupancy words: ${group(value.occupancy_words)} | ${lifetime} min words: ${group(value.minimum_words)} | ${lifetime} max words: ${group(value.maximum_words)} | ${lifetime} event transitions: ${group(value.event_transitions)}`,
   };
 }
 /* FPGA_FIFO_V29_PRESENTATION_END */
@@ -1807,6 +1816,13 @@ function serializePerfBaseline(baseline){
       eth_rx_pps: summarizeBaselineBucket(baseline.ethRxPps),
       xdma_irq_per_sec: summarizeBaselineBucket(baseline.xdmaIrqPerSec),
       xdma_irq_per_mib: summarizeBaselineBucket(baseline.xdmaIrqPerMiB),
+      ...(baseline.directIqPairsPerSec?.count || baseline.directDmaReadsPerSec?.count ? {
+        direct_iq_pairs_per_sec: summarizeBaselineBucket(baseline.directIqPairsPerSec),
+        direct_dma_reads_per_sec: summarizeBaselineBucket(baseline.directDmaReadsPerSec),
+        direct_dma_mib_per_sec: summarizeBaselineBucket(baseline.directDmaMiBPerSec),
+        direct_host_buffer_drops_per_sec: summarizeBaselineBucket(baseline.directHostBufferDrops),
+        direct_publication_dropped_pairs_per_sec: summarizeBaselineBucket(baseline.directPublicationDrops),
+      } : {}),
     },
   };
 }
@@ -1873,12 +1889,19 @@ function buildBaselineSnapshot(){
       duc_packets_per_sec: latestDerivedPerf.ducPps,
       xdma_irq_per_sec: latestDerivedPerf.xdmaIrqPerSec,
       xdma_irq_per_mib: latestDerivedPerf.xdmaIrqPerMiB,
+      ...(latestDerivedPerf.managedDirect ? {
+        direct_iq_pairs_per_sec: latestDerivedPerf.directIqPairsPerSec,
+        direct_dma_reads_per_sec: latestDerivedPerf.ddcDmaReadsPerSec,
+        direct_dma_mib_per_sec: latestDerivedPerf.ddcDmaMiBs,
+      } : {}),
     } : null),
     latest_fpga_image_identity: jsonSafe(latestP23Perf?.app_telemetry?.current?.fpga || null),
     latest_fpga_fifo_v29: jsonSafe(latestP23Perf?.app_telemetry?.current?.gauges?.fpga_fifo_v29 || null),
     latest_per_ddc_almost_full: jsonSafe(latestP23Perf?.app_telemetry?.current?.gauges?.per_ddc_almost_full || null),
     latest_rx_counter_v31: jsonSafe(latestP23Perf?.app_telemetry?.current?.gauges?.rx_counter_v31 || null),
     latest_direct_xdma_fifo_monitor: jsonSafe(latestP23Perf?.app_telemetry?.current?.gauges?.direct_xdma_fifo_monitor || null),
+    latest_shared_acquisition: jsonSafe(latestP23Perf?.app_telemetry?.current?.gauges?.shared_acquisition || null),
+    latest_rx_continuity: jsonSafe(latestP23Perf?.app_telemetry?.current?.gauges?.rx_continuity || null),
     latest_fpga_adc_v30: jsonSafe(latestP23Perf?.app_telemetry?.current?.gauges?.fpga_adc_v30 || null),
     latest_direct_xdma_duc: jsonSafe(latestP23Perf?.app_telemetry?.current?.gauges?.direct_xdma_duc || null),
     latest_speaker_pacing_diagnostics: jsonSafe(latestP23Perf?.app_telemetry?.current?.gauges?.speaker_pacing_diagnostics || null),
@@ -2738,7 +2761,7 @@ function perfCounters(perf){
     appTelemetryError: telemetry?.read_error || telemetry?.parse_error || null,
     appPidMatchesService: !!telemetry?.pid_matches_service,
     appAgeSeconds: Number(telemetry?.age_seconds),
-    appTimestampMs: (Number(appCurrent?.timestamp_epoch) || 0) * 1000,
+    appTimestampMs: Number(appCurrent?.timestamp_ms) || (Number(appCurrent?.timestamp_epoch) || 0) * 1000,
     appCounters: appCurrent?.counters || {},
     appGauges: appCurrent?.gauges || {},
     appState: appCurrent?.state || {},
@@ -2753,14 +2776,17 @@ function perfCounters(perf){
 function derivePerf(current){
   if (!current || !current.process) return null;
   const c = perfCounters(current);
+  const managedDirect = c.selectedApp === 'xdma' && c.appGauges.bridge?.legacy_performance_available === false;
+  const appDtSec = (c.appTimestampMs - (perfPrevSample?.appTimestampMs ?? c.appTimestampMs)) / 1000;
   const optionalDeltaCounter = (key)=>{
     const currentValue = c.appCounters?.[key];
     const previousValue = perfPrevSample?.appCounters?.[key];
-    return typeof currentValue === 'number' && Number.isFinite(currentValue)
-      && typeof previousValue === 'number' && Number.isFinite(previousValue)
+    return (!managedDirect || appDtSec > 0)
+      && Number.isFinite(currentValue) && Number.isFinite(previousValue) && currentValue >= previousValue
       ? currentValue - previousValue
       : NaN;
   };
+  const appRate = (key)=>appDtSec > 0 ? optionalDeltaCounter(key) / appDtSec : NaN;
   let dtSec = NaN;
   let cpuPctCore = NaN;
   let cpuPctTotal = NaN;
@@ -2834,6 +2860,9 @@ function derivePerf(current){
   let directArmCancelledDelta = NaN;
   let directMicCancelledDelta = NaN;
   let directNonFiniteControlDelta = NaN;
+  let directIqPairsPerSec = NaN;
+  let directHostBufferDropsPerSec = NaN;
+  let directPublicationDropsPerSec = NaN;
   if (perfPrevSample && perfPrevSample.pid === c.pid && c.tsMs > perfPrevSample.tsMs){
     dtSec = (c.tsMs - perfPrevSample.tsMs) / 1000;
     const dSys = c.sysTotal - perfPrevSample.sysTotal;
@@ -2960,6 +2989,20 @@ function derivePerf(current){
         directMicCancelledDelta = optionalDeltaCounter('command_mic_cancelled');
         directNonFiniteControlDelta = optionalDeltaCounter('non_finite_controls_rejected');
       }
+      if (managedDirect && c.appPidMatchesService && perfPrevSample.appPidMatchesService){
+        directIqPairsPerSec = appRate('rx_accepted_iq_pairs');
+        ddcDmaMiBs = appRate('ddc_dma_read_bytes') / (1024 * 1024);
+        ddcDmaReadsPerSec = appRate('ddc_dma_reads');
+        ddcDmaAvgKiB = ddcDmaReadsPerSec > 0 ? ddcDmaMiBs * 1024 / ddcDmaReadsPerSec : NaN;
+        ddcPps = NaN;
+        ducPps = appRate('duc_packets');
+        ducDmaWritesPerSec = appRate('duc_dma_writes');
+        ducDmaMiBs = appRate('duc_dma_write_bytes') / (1024 * 1024);
+        ddcHeaderErrDelta = appDtSec > 0 ? optionalDeltaCounter('ddc_header_errors') : NaN;
+        directHostBufferDropsPerSec = appRate('ddc_host_buffer_drops');
+        directPublicationDropsPerSec = appRate('rx_publication_dropped_pairs');
+        xdmaIrqPerMiB = ddcDmaMiBs > 0 ? xdmaIrqPerSec / ddcDmaMiBs : NaN;
+      }
     }
   }
   perfPrevSample = c;
@@ -2994,6 +3037,10 @@ function derivePerf(current){
     hpPps,
     micPps,
     ddcPps,
+    managedDirect,
+    directIqPairsPerSec,
+    directHostBufferDropsPerSec,
+    directPublicationDropsPerSec,
     wbPps,
     ducPps,
     spkrPps,
@@ -3183,20 +3230,23 @@ function renderPerfDashboard(d, perf, alertState, baseline){
     ? `PS ${app?.state?.pure_signal_enabled ? 'on' : 'off'}`
     : 'PS n/a';
   const activity = activityPresentation(perf, alertState);
-  const rateKpi = (value, unit, idleText)=>{
-    if (!activity.active) return { value:'—', sub:idleText, idle:true };
+  const managedRxReady = d.managedDirect && d.appPidMatchesService && app.gauges?.shared_host?.receive_ready === true;
+  const rateKpi = (value, unit, idleText, active=activity.active)=>{
+    if (!active) return { value:'—', sub:idleText, idle:true };
     if (!Number.isFinite(value)) return { value:'Collecting…', sub:'Waiting for the next sample.', idle:true };
     return { value:`${fmtNum(value)} ${unit}`, sub:'Live application rate.', idle:false };
   };
-  const ddcKpi = rateKpi(d.ddcPps, 'pkt/s', 'Waiting for active DDC routing.');
+  const ddcKpi = d.managedDirect
+    ? rateKpi(d.directIqPairsPerSec, 'IQ pairs/s', 'Waiting for Direct acquisition.', managedRxReady)
+    : rateKpi(d.ddcPps, 'pkt/s', 'Waiting for active DDC routing.');
   const ducKpi = rateKpi(d.ducPps, 'pkt/s', 'Waiting for transmit/audio input.');
-  const xdmaKpi = rateKpi(d.xdmaIrqPerSec, 'IRQ/s', 'No active FPGA data path.');
+  const xdmaKpi = rateKpi(d.xdmaIrqPerSec, 'IRQ/s', 'No active FPGA data path.', activity.active || managedRxReady);
   setActivityState(activity.tone, activity.label, activity.context);
   setPrimaryKpisHtml([
     kpiCard('CPU · one core', Number.isFinite(d.cpuPctCore) ? `${fmtNum(d.cpuPctCore)}%` : 'Collecting…', `Total CPU ${fmtNum(d.cpuPctTotal)}% · load ${fmtNum(d.load1)}`, !Number.isFinite(d.cpuPctCore)),
-    kpiCard('DDC receive', ddcKpi.value, activity.active ? `DMA ${fmtNum(d.ddcDmaMiBs)} MiB/s` : ddcKpi.sub, ddcKpi.idle),
+    kpiCard('DDC receive', ddcKpi.value, activity.active || managedRxReady ? `DMA ${fmtNum(d.ddcDmaMiBs)} MiB/s` : ddcKpi.sub, ddcKpi.idle),
     kpiCard('DUC ingest', ducKpi.value, activity.active ? `DMA ${fmtNum(d.ducDmaMiBs)} MiB/s` : ducKpi.sub, ducKpi.idle),
-    kpiCard('XDMA', xdmaKpi.value, activity.active ? `${fmtNum(d.xdmaIrqPerMiB)} IRQ/MiB · PCIe x${d.xdmaPcieLinkWidth || 'n/a'}` : xdmaKpi.sub, xdmaKpi.idle),
+    kpiCard('XDMA', xdmaKpi.value, activity.active || managedRxReady ? `${fmtNum(d.xdmaIrqPerMiB)} IRQ/${d.managedDirect ? 'RX DMA ' : ''}MiB · PCIe x${d.xdmaPcieLinkWidth || 'n/a'}` : xdmaKpi.sub, xdmaKpi.idle),
   ].join(''));
   const errorBurst = [
     `ADC ov ${fmtInt(d.adcOverflowEventDelta)}`,
@@ -3255,7 +3305,10 @@ function renderPerfDashboard(d, perf, alertState, baseline){
   const radioRows = [
     runtimeRow('Application', `${workloadIdentity} · ${appMode}`, `${workloadSubPrefix}mode ${d.startupMode || 'n/a'} · panel ${d.panelMode || 'n/a'} · uptime ${fmtInt(app?.uptime_sec)} s · ${pureSignalState}`),
     runtimeRow('FPGA image identity', fpgaIdentity.summary, fpgaIdentity.detail),
-    runtimeRow('Receive path', activity.active ? `${fmtNum(d.ddcPps)} DDC pkt/s` : '— Waiting for client', activity.active ? `HP ${fmtNum(d.hpPps)} pkt/s · Mic ${fmtNum(d.micPps)} pkt/s · WB ${fmtNum(d.wbPps)} pkt/s · DDC DMA ${fmtNum(d.ddcDmaMiBs)} MiB/s · ${fmtNum(d.ddcDmaReadsPerSec)} ops/s @ ${fmtNum(d.ddcDmaAvgKiB)} KiB/op` : 'Packet and DMA rates appear once the Protocol 2 start bit is received.'),
+    d.managedDirect
+      ? runtimeRow('Direct receive path', managedRxReady ? `${fmtNum(d.directIqPairsPerSec,0)} accepted IQ pairs/s` : 'Waiting for Direct acquisition', `${fmtNum(d.ddcDmaMiBs)} MiB/s · ${fmtNum(d.ddcDmaReadsPerSec)} DMA reads/s @ ${fmtNum(d.ddcDmaAvgKiB)} KiB/read`)
+      : runtimeRow('Receive path', activity.active ? `${fmtNum(d.ddcPps)} DDC pkt/s` : '— Waiting for client', activity.active ? `HP ${fmtNum(d.hpPps)} pkt/s · Mic ${fmtNum(d.micPps)} pkt/s · WB ${fmtNum(d.wbPps)} pkt/s · DDC DMA ${fmtNum(d.ddcDmaMiBs)} MiB/s · ${fmtNum(d.ddcDmaReadsPerSec)} ops/s @ ${fmtNum(d.ddcDmaAvgKiB)} KiB/op` : 'Packet and DMA rates appear once the Protocol 2 start bit is received.'),
+    ...(d.managedDirect ? [runtimeRow('IQ continuity', `${fmtInt(app.gauges?.rx_continuity?.published_pairs)} published IQ pairs`, `Session publication drops ${fmtInt(app.gauges?.rx_continuity?.publication_dropped_pairs)} pairs · source discontinuities ${fmtInt(app.gauges?.rx_continuity?.source_discontinuities)} · host DMA buffer drops ${fmtInt(app.gauges?.shared_acquisition?.counters?.host_buffer_drops)}`)] : []),
     ...(d.selectedApp === 'xdma' ? [runtimeRow('Full-rate TCI IQ', `${fmtNum(Number(bridge?.iq_tci_pairs_s),0)} pairs/s · ${fmtNum(Number(bridge?.iq_tci_frames_s))} frames/s`, `${fmtInt(Number(bridge?.iq_tci_pairs_per_frame))} pairs/frame · ${fmtBytes(Number(bridge?.iq_tci_frame_bytes))} · partial ${fmtInt(Number(bridge?.iq_tci_pending_pairs))} pairs · source published/suppressed ${fmtInt(Number(bridge?.iq_tci_frames_published_total))} / ${fmtInt(Number(bridge?.iq_tci_frames_suppressed_total))} frames · queue ${fmtInt(Number(bridge?.iq_tci_queue_depth))} current / ${fmtInt(Number(bridge?.iq_tci_queue_high_watermark))} HWM / ${fmtInt(Number(bridge?.iq_tci_queue_capacity_per_client))} capacity per client · written/enqueued/dropped ${fmtInt(Number(bridge?.iq_tci_queue_written_deliveries_total))} / ${fmtInt(Number(bridge?.iq_tci_queue_enqueued_deliveries_total))} / ${fmtInt(Number(bridge?.iq_tci_queue_dropped_deliveries_total))} delivery frames · current source suppression / queue loss ${fmtNum(Number(bridge?.iq_tci_suppressed_frames_s))} / ${fmtNum(Number(bridge?.iq_tci_queue_dropped_deliveries_s))} frames/s`)] : []),
     runtimeRow('Ingest path', activity.active ? `${fmtNum(d.ducPps)} DUC pkt/s` : '— Idle', activity.active ? `Speaker ${fmtNum(d.spkrPps)} pkt/s · DUC ${fmtNum(d.ducDmaWritesPerSec)} DMA/s @ ${fmtNum(d.ducDmaAvgKiB)} KiB/op · speaker ${fmtNum(d.spkrDmaWritesPerSec)} DMA/s @ ${fmtNum(d.spkrDmaAvgKiB)} KiB/op` : 'Transmit and speaker paths are inactive.'),
     adcRuntimeRow,
@@ -3356,10 +3409,17 @@ async function loadP23Perf(){
     baselinePush(perfBaseline.ethRxPps, d.ethRxPps);
     baselinePush(perfBaseline.xdmaIrqPerSec, d.xdmaIrqPerSec);
     baselinePush(perfBaseline.xdmaIrqPerMiB, d.xdmaIrqPerMiB);
+    baselinePush(perfBaseline.directIqPairsPerSec, d.directIqPairsPerSec);
+    baselinePush(perfBaseline.directDmaReadsPerSec, d.managedDirect ? d.ddcDmaReadsPerSec : NaN);
+    baselinePush(perfBaseline.directDmaMiBPerSec, d.managedDirect ? d.ddcDmaMiBs : NaN);
+    baselinePush(perfBaseline.directHostBufferDrops, d.directHostBufferDropsPerSec);
+    baselinePush(perfBaseline.directPublicationDrops, d.directPublicationDropsPerSec);
     perfBaseline.samples += 1;
     const activity = activityPresentation(perf, alertState);
     const summaryPrefix = alertState.level === 'crit' ? '[CRIT] ' : (alertState.level === 'warn' ? '[WARN] ' : '');
-    setPerfSummary(activity.active
+    setPerfSummary(d.managedDirect
+      ? `${summaryPrefix}PID ${d.pid} | CPU ${fmtNum(d.cpuPctCore)}% | RX ${fmtNum(d.directIqPairsPerSec,0)} IQ pairs/s | DMA ${fmtNum(d.ddcDmaReadsPerSec)} reads/s | XDMA ${fmtNum(d.xdmaIrqPerSec)} IRQ/s`
+      : activity.active
       ? `${summaryPrefix}PID ${d.pid} | CPU ${fmtNum(d.cpuPctCore)}% | DDC ${fmtNum(d.ddcPps)} pkt/s | DUC ${fmtNum(d.ducPps)} pkt/s | XDMA ${fmtNum(d.xdmaIrqPerSec)} /s`
       : `${summaryPrefix}PID ${d.pid} | CPU ${fmtNum(d.cpuPctCore)}% | Radio ready and waiting for a Protocol 2 client`
     );

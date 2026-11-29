@@ -3106,6 +3106,20 @@ fn bridge_perf_file_telemetry(
     let integer = |key: &str| metrics.get(key).and_then(serde_json::Value::as_u64);
     let boolean = |key: &str| metrics.get(key).and_then(serde_json::Value::as_bool);
     let text = |key: &str| metrics.get(key).and_then(serde_json::Value::as_str);
+    let shared = document["tx_owner"] == "shared";
+    let acquisition = document.get("shared_acquisition").filter(|value| {
+        shared && value["schema"] == "xdma-acquisition-study-v1"
+    });
+    let acquisition = acquisition.unwrap_or(&serde_json::Value::Null);
+    let continuity = &document["rx_continuity"];
+    let rx_integer = |acquisition_key: &str, legacy_key: &str| {
+        if shared {
+            acquisition["counters"][acquisition_key].as_u64()
+        } else {
+            integer(legacy_key)
+        }
+    };
+    let legacy_default_zero = |value: Option<u64>| if shared { value } else { Some(value.unwrap_or(0)) };
     let snapshot_pid = integer("pid");
     let pid_matches_service = matches!(
         (main_pid, snapshot_pid),
@@ -3130,7 +3144,7 @@ fn bridge_perf_file_telemetry(
         .and_then(|metadata| metadata.modified().ok())
         .map(|time| chrono::DateTime::<Local>::from(time).to_rfc3339());
     let metrics_value = serde_json::Value::Object(metrics.clone());
-    let fifo_v29 = serde_json::json!({
+    let mut fifo_v29 = serde_json::json!({
         "available": boolean("fifo_v29_available").unwrap_or(false),
         "extrema_scope": "fpga_boot",
         "status": text("fifo_v29_status").unwrap_or("unavailable"),
@@ -3163,6 +3177,31 @@ fn bridge_perf_file_telemetry(
             "speaker": integer("fifo_v29_events_speaker").unwrap_or(0),
         },
     });
+    let fifo_snapshot = &acquisition["fifo_snapshot"];
+    if fifo_snapshot.is_object() {
+        let status = fifo_snapshot["status"].as_str().unwrap_or("unavailable");
+        let valid = status == "available" && fifo_snapshot["valid"] == true;
+        fifo_v29 = serde_json::json!({
+            "available": status == "available",
+            "status": status,
+            "extrema_scope": "fpga_boot",
+            "snapshot_scope": fifo_snapshot["scope"],
+            "snapshot_valid": valid,
+            "snapshot_generation": fifo_snapshot["generation"].as_u64(),
+        });
+        for group in ["occupancy_words", "minimum_words", "maximum_words", "event_transitions"] {
+            let channels = ["ddc", "duc", "mic", "speaker"];
+            let values: serde_json::Map<String, serde_json::Value> = channels
+                .iter()
+                .enumerate()
+                .map(|(index, channel)| {
+                    let value = valid.then(|| fifo_snapshot[group][index].as_u64()).flatten();
+                    ((*channel).to_string(), serde_json::json!(value))
+                })
+                .collect();
+            fifo_v29[group] = values.into();
+        }
+    }
     let adc_v30 = serde_json::json!({
         "available": boolean("adc_v30_available").unwrap_or(false),
         "status": text("adc_v30_status").unwrap_or("unavailable"),
@@ -3254,13 +3293,49 @@ fn bridge_perf_file_telemetry(
     let direct_xdma_fifo_monitor = serde_json::json!({
         "source_register": "0x9000",
         "threshold_register": "0x9010",
-        "threshold_words": integer("rx_fifo_monitor_threshold_words"),
+        "threshold_words": if shared { acquisition["fifo_monitor_threshold_words"].as_u64() }
+            else { integer("rx_fifo_monitor_threshold_words") },
         "threshold_policy": "programmed_and_read_back_by_bridge_at_session_start",
-        "poll_high_water_words": integer("rx_fifo_hwm"),
-        "poll_high_water_scope": text("rx_fifo_hwm_scope").unwrap_or("unavailable"),
-        "seen_empty_observations": integer("rx_fifo_empty_observations"),
-        "startup_seen_empty_observations": integer("rx_fifo_startup_empty_observations"),
+        "poll_high_water_words": rx_integer("fifo_depth_hwm", "rx_fifo_hwm"),
+        "poll_high_water_scope": if shared { acquisition["scope"].as_str().unwrap_or("unavailable") }
+            else { text("rx_fifo_hwm_scope").unwrap_or("unavailable") },
+        "seen_empty_observations": rx_integer("fifo_empty_observations", "rx_fifo_empty_observations"),
+        "startup_seen_empty_observations": rx_integer("fifo_startup_empty_observations", "rx_fifo_startup_empty_observations"),
+        "flag_coverage": acquisition["fifo_flag_coverage"],
         "bit29_semantics": "seen_empty_since_previous_read_not_dma_underflow",
+    });
+
+    let counters = serde_json::json!({
+        // Direct observations use DMA reads here for compatibility with the legacy API.
+        "ddc_packets": legacy_default_zero(rx_integer("dma_reads", "dma_reads")),
+        "ddc_bytes": legacy_default_zero(rx_integer("dma_bytes", "dma_bytes")),
+        "ddc_dma_reads": legacy_default_zero(rx_integer("dma_reads", "dma_reads")),
+        "ddc_dma_read_bytes": legacy_default_zero(rx_integer("dma_bytes", "dma_bytes")),
+        "ddc_header_errors": legacy_default_zero(rx_integer("header_errors", "header_errors")),
+        "ddc_header_resyncs": rx_integer("header_resyncs", "header_resync"),
+        "ddc_host_buffer_drops": rx_integer("host_buffer_drops", "host_buffer_drops"),
+        "ddc_host_buffer_drop_bytes": rx_integer("host_buffer_drop_bytes", "host_buffer_drop_bytes"),
+        "ddc_host_discontinuities": rx_integer("host_discontinuities", "host_discontinuities"),
+        "ddc_host_pool_starvations": rx_integer("host_pool_starvations", "host_pool_starvations"),
+        "ddc_fifo_threshold_events": rx_integer("fifo_over_threshold", "rx_fifo_thresholds"),
+        "ddc_fifo_almost_full_events": rx_integer("fifo_almost_full", "rx_fifo_almost_full"),
+        "ddc_fifo_empty_observations": rx_integer("fifo_empty_observations", "rx_fifo_empty_observations"),
+        "ddc_fifo_overflow_observations": acquisition["counters"]["fifo_overflows"].as_u64(),
+        "ddc_fifo_faults": integer("rx_fifo_faults"),
+        "rx_accepted_iq_pairs": continuity["accepted_pairs"].as_u64(),
+        "rx_published_iq_pairs": continuity["published_pairs"].as_u64(),
+        "rx_publication_dropped_pairs": continuity["publication_dropped_pairs"].as_u64(),
+        "rx_source_discontinuities": continuity["source_discontinuities"].as_u64(),
+        "wdsp_resume_events": integer("wdsp_resume_count"),
+        "wdsp_resume_flush_failures": integer("wdsp_resume_flush_failures"),
+        // Bridge-session totals; null when an older Bridge omits them.
+        "command_arm_cancelled": integer("command_arm_cancelled"),
+        "command_mic_cancelled": integer("command_mic_cancelled"),
+        "non_finite_controls_rejected": integer("non_finite_controls_rejected"),
+        "adc_overflow_events": adc_episode_count,
+        "duc_dma_writes": legacy_default_zero(integer("tx_dma_writes")),
+        "duc_packets": legacy_default_zero(integer("tx_frames")),
+        "duc_fifo_faults": legacy_default_zero(integer("tx_fifo_faults")),
     });
 
     Ok(serde_json::json!({
@@ -3276,12 +3351,13 @@ fn bridge_perf_file_telemetry(
         "current": {
             "pid": snapshot_pid,
             "timestamp_epoch": updated_at_ms / 1000,
+            "timestamp_ms": updated_at_ms,
             "app": "saturn-bridge",
             "version": text("app_version"),
             "build_git_sha": text("build_git_sha"),
             "state": {
                 "sdr_active": sdr_active,
-                "tx_mode": if document.get("tx_owner").and_then(serde_json::Value::as_str) == Some("shared") {
+                "tx_mode": if shared {
                     boolean("tx_keyed")
                 } else {
                     Some(boolean("tx_keyed").unwrap_or(false))
@@ -3289,6 +3365,9 @@ fn bridge_perf_file_telemetry(
             },
             "gauges": {
                 "bridge": metrics_value,
+                "shared_host": document["shared_host"],
+                "shared_acquisition": acquisition,
+                "rx_continuity": continuity,
                 "fpga_fifo_v29": fifo_v29,
                 "fpga_adc_v30": adc_v30,
                 "direct_xdma_duc": direct_xdma_duc,
@@ -3299,32 +3378,7 @@ fn bridge_perf_file_telemetry(
                     .cloned(),
                 "direct_xdma_fifo_monitor": direct_xdma_fifo_monitor,
             },
-            "counters": {
-                "ddc_packets": integer("dma_reads").unwrap_or(0),
-                "ddc_bytes": integer("dma_bytes").unwrap_or(0),
-                "ddc_dma_reads": integer("dma_reads").unwrap_or(0),
-                "ddc_dma_read_bytes": integer("dma_bytes").unwrap_or(0),
-                "ddc_header_errors": integer("header_errors").unwrap_or(0),
-                "ddc_header_resyncs": integer("header_resync"),
-                "ddc_host_buffer_drops": integer("host_buffer_drops"),
-                "ddc_host_buffer_drop_bytes": integer("host_buffer_drop_bytes"),
-                "ddc_host_discontinuities": integer("host_discontinuities"),
-                "ddc_host_pool_starvations": integer("host_pool_starvations"),
-                "ddc_fifo_threshold_events": integer("rx_fifo_thresholds"),
-                "ddc_fifo_almost_full_events": integer("rx_fifo_almost_full"),
-                "ddc_fifo_empty_observations": integer("rx_fifo_empty_observations"),
-                "ddc_fifo_faults": integer("rx_fifo_faults"),
-                "wdsp_resume_events": integer("wdsp_resume_count"),
-                "wdsp_resume_flush_failures": integer("wdsp_resume_flush_failures"),
-                // Bridge-session totals; null when an older Bridge omits them.
-                "command_arm_cancelled": integer("command_arm_cancelled"),
-                "command_mic_cancelled": integer("command_mic_cancelled"),
-                "non_finite_controls_rejected": integer("non_finite_controls_rejected"),
-                "adc_overflow_events": adc_episode_count,
-                "duc_dma_writes": integer("tx_dma_writes").unwrap_or(0),
-                "duc_packets": integer("tx_frames").unwrap_or(0),
-                "duc_fifo_faults": integer("tx_fifo_faults").unwrap_or(0),
-            },
+            "counters": counters,
             "features": {
                 // Capability is separate from enabled/fitting/correcting state.
                 "pure_signal": boolean("pure_signal_available").unwrap_or(false),
@@ -5345,6 +5399,17 @@ mod tests {
             "backend":"xdma","phase":"shared-ready-off","status":"review-only",
             "rf_safe":null,"rf_qualified":false,"tx_owner":"shared",
             "shared_host":{"clean_idle":true,"receive_ready":true,"rx_frames":100,"rx_iq_pairs":44800},
+            "shared_acquisition":{"schema":"xdma-acquisition-study-v1",
+                "fifo_monitor_threshold_words":16384,"scope":"cumulative RX session",
+                "counters":{"dma_reads":21,"dma_bytes":86016,"header_errors":0,"header_resyncs":1,
+                    "fifo_depth_hwm":900,"fifo_empty_observations":7,"host_buffer_drops":3,
+                    "host_buffer_drop_bytes":12288,"host_pool_starvations":0},
+                "fifo_snapshot":{"status":"available","valid":true,"generation":9,
+                    "scope":"last owner snapshot","occupancy_words":[300,10,20,30],
+                    "minimum_words":[0,0,0,0],"maximum_words":[900,30,40,50],
+                    "event_transitions":[7,0,0,0]}},
+            "rx_continuity":{"accepted_pairs":44800,"published_pairs":44032,
+                "publication_dropped_pairs":0,"source_discontinuities":2},
             "metrics":{"pid":42,"client":1,"connections":2,"iq":1,"audio":1,
                 "ddc_s":100.0,"frequency_hz":7200000,"sample_rate_hz":384000,"ddc":6,"adc":0,
                 "tx_keyed":false,"tx_stream":false,"legacy_performance_available":false}
@@ -5358,6 +5423,22 @@ mod tests {
         assert_eq!(observed["connections"], 2);
         assert_eq!(observed["frequency_hz"], 7200000);
         assert_eq!(observed["legacy_performance_available"], false);
+        let counters = &telemetry["current"]["counters"];
+        assert_eq!(counters["ddc_dma_reads"], 21);
+        assert_eq!(counters["ddc_dma_read_bytes"], 86016);
+        assert_eq!(counters["ddc_header_errors"], 0);
+        assert_eq!(counters["ddc_header_resyncs"], 1);
+        assert_eq!(counters["ddc_host_buffer_drops"], 3);
+        assert_eq!(counters["rx_accepted_iq_pairs"], 44800);
+        assert_eq!(counters["rx_published_iq_pairs"], 44032);
+        assert!(counters["ddc_fifo_faults"].is_null());
+        assert!(counters["duc_dma_writes"].is_null());
+        let gauges = &telemetry["current"]["gauges"];
+        assert_eq!(gauges["direct_xdma_fifo_monitor"]["threshold_words"], 16384);
+        assert_eq!(gauges["direct_xdma_fifo_monitor"]["poll_high_water_words"], 900);
+        assert_eq!(gauges["fpga_fifo_v29"]["occupancy_words"]["ddc"], 300);
+        assert_eq!(gauges["fpga_fifo_v29"]["snapshot_scope"], "last owner snapshot");
+        assert!(gauges["fpga_fifo_v29"]["snapshot_timeout_count"].is_null());
         assert!(telemetry["current"]["fpga"]["firmware_version"].is_null());
         // A stop in progress cannot be converted into an RF-off assertion.
         let document = std::fs::read_to_string(&path)
