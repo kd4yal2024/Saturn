@@ -107,6 +107,7 @@ impl Case {
 struct Io {
     direct: bool,
     case: Case,
+    nnr_stress: Option<&'static str>,
     address: std::net::SocketAddr,
     satp_address: std::net::SocketAddr,
     perf_path: std::path::PathBuf,
@@ -434,6 +435,7 @@ impl RuntimeIo for Io {
         let history = self.continuity_history.clone();
         let writer = frontend.writer_trial_stats();
         let telemetry_front = frontend.clone();
+        let nnr_stress = self.nnr_stress;
         self.driver = Some(thread::spawn(move || {
             struct StopOnExit(Arc<AtomicBool>);
             impl Drop for StopOnExit {
@@ -451,6 +453,7 @@ impl RuntimeIo for Io {
                     25
                 });
             let mut client: Option<Client> = None;
+            let mut viewer: Option<Client> = None;
             let mut connected_at = None;
             let driver_started = Instant::now();
             let mut wave = Wave::new();
@@ -619,6 +622,9 @@ impl RuntimeIo for Io {
                             }
                         }
                     }
+                }
+                if let Some(viewer) = &mut viewer {
+                    viewer.drain();
                 }
                 let status = ingress.lifecycle_status().unwrap();
                 if case.auto_attenuation() {
@@ -815,7 +821,14 @@ impl RuntimeIo for Io {
                             c.text("rx_antenna:0,3;");
                             c.text("rx_attenuation:0,20;tx_puresignal_attenuation:0,13;tx_pa_calibration:0,legacy;");
                         }
-                        if case == Case::ReceiveSpectrum {
+                        if let Some(nr) = nnr_stress {
+                            c.text(&format!(
+                                "modulation:0,USB;rx_nr_mode:0,{nr};saturn_display:spectrum,16384,100;"
+                            ));
+                            let mut other = Client::open_unpaired(address);
+                            other.text("saturn_display:spectrum,16384,100;iq_start:0;audio_start:0;");
+                            viewer = Some(other);
+                        } else if case == Case::ReceiveSpectrum {
                             c.text("saturn_display:spectrum,1024,50;");
                         }
                         c.text("iq_start:0;audio_start:0;");
@@ -833,6 +846,11 @@ impl RuntimeIo for Io {
                     }) && (case != Case::ReceiveSpectrum
                         || connected_at.unwrap().elapsed() >= Duration::from_millis(1500))
                         && client.as_ref().unwrap().audio_frames > 0
+                        && viewer.as_ref().is_none_or(|viewer| {
+                            connected_at.unwrap().elapsed() >= Duration::from_secs(3)
+                                && viewer.audio_frames > 0
+                                && viewer.spectrum_frames >= 10
+                        })
                         && (case != Case::ReceiveMeter
                             || client
                                 .as_ref()
@@ -854,6 +872,25 @@ impl RuntimeIo for Io {
                                 client.as_mut().unwrap(), &perf_path, direct,
                             );
                             assert_eq!(status.phase, Phase::ReadyOff);
+                            stop.store(true, Ordering::Release);
+                            while !joined.load(Ordering::Acquire) {
+                                assert!(Instant::now() < end);
+                                thread::sleep(Duration::from_millis(1));
+                            }
+                            return 0;
+                        }
+                        if let (Some(nr), Some(viewer)) = (nnr_stress, viewer.as_ref()) {
+                            let operator = client.as_ref().unwrap();
+                            let slot = state_model.lock_unpoisoned().observed.rx_nnr_model_slot;
+                            assert_eq!(slot, Some(i32::from(nr == "NNR_PREMIUM")));
+                            assert_eq!(operator.iq_frames + viewer.iq_frames, 0);
+                            assert!(operator.spectrum_frames >= 10);
+                            assert_eq!(status.phase, Phase::ReadyOff);
+                            let perf = std::fs::read_to_string(&perf_path).unwrap();
+                            assert!(perf.contains("\"sample_rate_hz\":384000"));
+                            assert!(perf.contains("\"connections\":2"));
+                            println!("nnr_stress mode={nr} slot={} fft_bins=16384 interval_ms=100 primary_audio={} viewer_audio={} primary_rows={} viewer_rows={}", slot.unwrap(), operator.audio_frames, viewer.audio_frames, operator.spectrum_frames, viewer.spectrum_frames);
+                            println!("nnr_stress_telemetry {}", perf.trim());
                             stop.store(true, Ordering::Release);
                             while !joined.load(Ordering::Acquire) {
                                 assert!(Instant::now() < end);
@@ -1607,7 +1644,7 @@ impl RuntimeIo for Io {
                 let mut packet = [0u8; 1444];
                 packet[12..14].copy_from_slice(&24u16.to_be_bytes());
                 packet[14..16].copy_from_slice(&238u16.to_be_bytes());
-                if self.case == Case::Continuity {
+                if self.case == Case::Continuity || self.nnr_stress.is_some() {
                     let origin = *self.p2_trial_started.get_or_insert_with(Instant::now);
                     let due = origin + Duration::from_nanos(
                         (self.p2_trial_sent * 238_000_000_000).div_ceil(384_000),
@@ -1720,10 +1757,24 @@ fn exercise_with_state(direct: bool, case: Case, persistent: bool) {
     let address = listener.local_addr().unwrap();
     drop(listener);
     let occupied = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let nnr_stress = if case == Case::ReceiveSpectrum {
+        match std::env::var("SATURN_FIXTURE_NNR_STRESS").as_deref() {
+            Ok("NNR") => Some("NNR"),
+            Ok("NNR_PREMIUM") => Some("NNR_PREMIUM"),
+            Err(_) => None,
+            Ok(_) => panic!("unknown SATURN_FIXTURE_NNR_STRESS profile"),
+        }
+    } else {
+        None
+    };
     let config = BridgeConfig {
         tci_bind_addr: address,
         ddc0_frequency_hz: 7_200_000,
-        ddc0_sample_rate_khz: if case == Case::Continuity { 384 } else { BridgeConfig::default().ddc0_sample_rate_khz },
+        ddc0_sample_rate_khz: if case == Case::Continuity || nnr_stress.is_some() {
+            384
+        } else {
+            BridgeConfig::default().ddc0_sample_rate_khz
+        },
         remote_tx_rf_enabled: true,
         satp_enabled: matches!(case, Case::SatpBindFailure | Case::SatpPairing),
         satp_bind_addr: occupied.local_addr().unwrap(),
@@ -1738,6 +1789,7 @@ fn exercise_with_state(direct: bool, case: Case, persistent: bool) {
     let mut io = Io {
         direct,
         case,
+        nnr_stress,
         address,
         satp_address: config.satp_bind_addr,
         perf_path: std::path::PathBuf::new(),
