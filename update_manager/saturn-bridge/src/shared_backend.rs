@@ -374,14 +374,20 @@ fn run_inner_with_state_store<I: RuntimeIo>(
     // Start the Direct stream only after the receiver can drain DMA. The
     // FPGA register/reader transaction stays intact inside the RX session.
     // P2's existing RUN and keepalive sequence stays in the P2 adapter.
+    let mut acquisition_started = backend == RadioBackend::P2;
     if !stopping {
         if io.stop_requested() {
             runtime.request_stop();
             stopping = true;
-        } else if let Err(error) = io.start_receive(&mut acquisition) {
-            terminal_error = Some(error);
-            runtime.request_stop();
-            stopping = true;
+        } else {
+            match io.start_receive(&mut acquisition) {
+                Ok(()) => acquisition_started = true,
+                Err(error) => {
+                    terminal_error = Some(error);
+                    runtime.request_stop();
+                    stopping = true;
+                }
+            }
         }
     }
     let acquisition_started_us = match backend {
@@ -482,7 +488,7 @@ fn run_inner_with_state_store<I: RuntimeIo>(
         #[cfg(test)]
         let receive_started = Instant::now();
         let receive = (|| -> Result<(), Box<dyn Error>> {
-            if !io.before_receive(&mut acquisition)? {
+            if !acquisition_started || !io.before_receive(&mut acquisition)? {
                 return Ok(());
             }
             match &mut acquisition {

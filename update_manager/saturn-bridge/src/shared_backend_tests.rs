@@ -2254,6 +2254,7 @@ struct StartupIo {
     files: Option<DirectFixture>,
     origin: Option<Instant>,
     first_poll_us: Option<u128>,
+    fail_start: bool,
     next_read: u64,
     finished: bool,
 }
@@ -2282,6 +2283,9 @@ impl RuntimeIo for StartupIo {
 
     fn start_receive(&mut self, acquisition: &mut Acquisition) -> Result<(), Box<dyn Error>> {
         assert!(matches!(acquisition, Acquisition::Direct(_)));
+        if self.fail_start {
+            return Err(std::io::Error::other("fixture stream start rejected").into());
+        }
         assert!(self.origin.replace(Instant::now()).is_none());
         Ok(())
     }
@@ -2337,6 +2341,16 @@ impl RuntimeIo for StartupIo {
 #[test]
 #[ignore = "controlled cold startup timing with native WDSP and ordinary files"]
 fn direct_startup_pool_with_delayed_initialization() {
+    startup_fixture(false);
+}
+
+#[test]
+#[ignore = "native startup failure cleanup with ordinary register files"]
+fn direct_startup_failure_never_services_an_unstarted_reader() {
+    startup_fixture(true);
+}
+
+fn startup_fixture(fail_start: bool) {
     unsafe extern "C" {
         fn fftw_set_timelimit(seconds: f64);
     }
@@ -2350,7 +2364,7 @@ fn direct_startup_pool_with_delayed_initialization() {
     };
     let directory = std::env::temp_dir().join(format!("saturn-startup-{}", std::process::id()));
     std::fs::create_dir(&directory).unwrap();
-    let mut io = StartupIo::default();
+    let mut io = StartupIo { fail_start, ..StartupIo::default() };
     let ready = directory.join("ready.json");
     let perf = directory.join("perf.json");
     let result = run_inner_with_state_store(config, RadioBackend::Xdma, options(), &ready, &perf, &mut io, None);
@@ -2363,8 +2377,14 @@ fn direct_startup_pool_with_delayed_initialization() {
         }
     }
     std::fs::remove_dir(directory).unwrap();
-    result.unwrap();
-    assert!(io.finished);
+    if fail_start {
+        assert_eq!(result.unwrap_err().to_string(), "fixture stream start rejected");
+        assert!(io.first_poll_us.is_none());
+        io.files.as_ref().unwrap().assert_off();
+    } else {
+        result.unwrap();
+        assert!(io.finished);
+    }
 }
 
 fn fill_continuity_fixture(samples: &mut [u8], stride: usize) {
