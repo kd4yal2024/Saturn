@@ -800,14 +800,14 @@ impl RuntimeIo for Io {
                 }
                 match stage {
                     0 if ingress.startup_ready()
-                        && (!matches!(case, Case::ReceiveSpectrum | Case::Continuity)
-                            || driver_started.elapsed() >= Duration::from_millis(500)) =>
+                        && (case != Case::ReceiveSpectrum
+                            || driver_started.elapsed() >= Duration::from_millis(500))
+                        && history.as_ref().is_none_or(|history| {
+                            history.retained_bounds().is_some_and(|bounds| bounds.end > 50_000)
+                        }) =>
                     {
-                        // run_inner alone opens admission. No test-side admit.
-                        if let Some(history) = &history {
-                            assert!(history.retained_bounds().unwrap().end > 50_000,
-                                "acquisition before any client subscribes");
-                        }
+                        // The continuity case waits for recorded IQ before a
+                        // client subscribes. Native startup time can vary.
                         let mut c = Client::open_unpaired(address);
                         if check_persistence {
                             // Actual ingress settings, not a direct test-side model edit.
