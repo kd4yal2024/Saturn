@@ -342,9 +342,9 @@ fn run_dsp(
                 }
             }
             audio_controls = settings.audio_controls;
-            if settings.dsp && settings.receiving {
-                engine.resume_from_tx();
-            }
+            // An epoch change stops WDSP until the first eligible IQ block.
+            // Reopening here would make that block's boundary stop and flush
+            // a second time, before WDSP has received any new-epoch input.
             applied_epoch = settings.epoch;
             applied_version = version;
             if let (Some(trace), Some(start)) = (&history.audio_trace, start) {
@@ -399,6 +399,9 @@ fn run_dsp(
             if let Some(start) = start {
                 stamp.trace("dsp_gap_reset", start.elapsed(), lost, false);
             }
+        } else {
+            // A DSP subscription can resume within the same IQ epoch.
+            engine.resume_from_tx();
         }
         let rate = engine.audio_sample_rate_hz();
         let volume = settings.model.desired.rx_volume_db;
