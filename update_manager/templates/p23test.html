@@ -1379,6 +1379,8 @@ function newPerfBaseline(){
     directDmaMiBPerSec: { min: Infinity, max: -Infinity, sum: 0, count: 0 },
     directHostBufferDrops: { min: Infinity, max: -Infinity, sum: 0, count: 0 },
     directPublicationDrops: { min: Infinity, max: -Infinity, sum: 0, count: 0 },
+    directDspSkips: { min: Infinity, max: -Infinity, sum: 0, count: 0 },
+    directDisplaySkips: { min: Infinity, max: -Infinity, sum: 0, count: 0 },
   };
 }
 function baselinePush(bucket, value){
@@ -1822,6 +1824,8 @@ function serializePerfBaseline(baseline){
         direct_dma_mib_per_sec: summarizeBaselineBucket(baseline.directDmaMiBPerSec),
         direct_host_buffer_drops_per_sec: summarizeBaselineBucket(baseline.directHostBufferDrops),
         direct_publication_dropped_pairs_per_sec: summarizeBaselineBucket(baseline.directPublicationDrops),
+        direct_dsp_skipped_pairs_per_sec: summarizeBaselineBucket(baseline.directDspSkips),
+        direct_display_skipped_pairs_per_sec: summarizeBaselineBucket(baseline.directDisplaySkips),
       } : {}),
     },
   };
@@ -2522,10 +2526,14 @@ function renderXdmaDashboard(xdma){
     ? `${validationResult} · Phase ${saved?.phase ?? 'n/a'} ${saved?.probe || ''}`.trim()
     : validationResult;
   const link = [pcie.current_link_speed || 'n/a', pcie.current_link_width ? `x${pcie.current_link_width}` : 'width n/a'].join(' ');
+  const trialReceiving = backend.guarded_receive_ready === true;
+  const managedReceive = operationalSnapshot.tx_owner === 'shared';
+  const rxPairs = managedReceive ? operationalSnapshot.shared_host?.rx_iq_pairs : operationalMetrics.iq_pairs;
+  const dmaReads = managedReceive ? operationalSnapshot.shared_acquisition?.counters?.dma_reads : operationalMetrics.dma_reads;
   return [
     metricCard('Backend Ownership', backend.active || 'none', `requested ${backend.requested || 'p2'} | P2 service ${backend.p2_service_state || 'unknown'}`),
     metricCard('Direct XDMA', backend.direct_state || 'unknown', backend.message || 'No ownership detail.'),
-    metricCard('Implementation', `Phase ${backend.implementation_phase ?? 'n/a'}`, backend.direct_operational ? 'production RX+TX runtime active' : 'direct backend available when selected'),
+    metricCard('Implementation', `Phase ${backend.implementation_phase ?? 'n/a'}`, trialReceiving ? 'guarded receive-only trial' : backend.message || 'No Direct runtime detail.'),
     metricCard('Driver', driver.status || 'unknown', `module ${driver.module_loaded ? 'loaded' : 'not loaded'} | required nodes ${requiredReady}/${required.length}`),
     metricCard('DMA Nodes', `${requiredReady}/${required.length} required`, `${optionalReady}/${optional.length} optional`),
     metricCard('PCIe Link', link, runtime.present ? 'XDMA runtime detected' : 'No XDMA runtime evidence'),
@@ -2533,8 +2541,8 @@ function renderXdmaDashboard(xdma){
     metricCard('Completion Thread', `${parameters.completion_kthread_priority ?? 'n/a'}`, `SCHED_FIFO priority | high-priority workqueue ${parameters.completion_wq_highpri ?? 'n/a'}`),
     metricCard('Latency Diagnostics', `${parameters.transfer_latency_warn_us ?? 'n/a'} µs`, 'rate-limited kernel transfer warning threshold'),
     metricCard('Last Validation', String(validationStatus), validation.present ? `age ${formatXdmaAge(validation.age_ms)}` : 'structured probe snapshot not recorded'),
-    metricCard('RX Data Plane', operationalSnapshot?.status || 'inactive', operational.present ? `${operationalMetrics.iq_pairs ?? 0} IQ pairs | ${operationalMetrics.dma_reads ?? 0} DMA reads | age ${formatXdmaAge(operational.age_ms)}` : 'No operational heartbeat'),
-    metricCard('RF Safety', operationalSnapshot?.rf_safe === false ? 'TX keyed' : 'receive-safe', backend.direct_operational ? `TX capable ${operationalMetrics.tx_capable === true ? 'yes' : 'no'} | max ${operationalMetrics.tx_max_watts ?? 'n/a'} W | heartbeat verified` : 'backend is not directly keyed'),
+    metricCard('RX Data Plane', trialReceiving ? 'Receiving' : operationalSnapshot?.status || 'inactive', operational.present ? `${rxPairs ?? 'n/a'} IQ pairs | ${dmaReads ?? 'n/a'} DMA reads | age ${formatXdmaAge(operational.age_ms)}` : 'No operational heartbeat'),
+    metricCard('RF Safety', operationalSnapshot.rf_safe === true ? 'Receive-safe' : operationalMetrics.tx_keyed === true ? 'TX keyed' : 'Unverified', trialReceiving ? 'Host reports TX unkeyed. RF safety is unverified.' : backend.direct_operational ? `TX capable ${operationalMetrics.tx_capable === true ? 'yes' : 'no'} | max ${operationalMetrics.tx_max_watts ?? 'n/a'} W | heartbeat verified` : 'No current RF safety report.'),
   ].join('');
 }
 function buildBridgeDiagSnapshot(){
@@ -2863,6 +2871,8 @@ function derivePerf(current){
   let directIqPairsPerSec = NaN;
   let directHostBufferDropsPerSec = NaN;
   let directPublicationDropsPerSec = NaN;
+  let directDspSkipsPerSec = NaN;
+  let directDisplaySkipsPerSec = NaN;
   if (perfPrevSample && perfPrevSample.pid === c.pid && c.tsMs > perfPrevSample.tsMs){
     dtSec = (c.tsMs - perfPrevSample.tsMs) / 1000;
     const dSys = c.sysTotal - perfPrevSample.sysTotal;
@@ -3001,6 +3011,8 @@ function derivePerf(current){
         ddcHeaderErrDelta = appDtSec > 0 ? optionalDeltaCounter('ddc_header_errors') : NaN;
         directHostBufferDropsPerSec = appRate('ddc_host_buffer_drops');
         directPublicationDropsPerSec = appRate('rx_publication_dropped_pairs');
+        directDspSkipsPerSec = appRate('rx_dsp_skipped_pairs');
+        directDisplaySkipsPerSec = appRate('rx_display_skipped_pairs');
         xdmaIrqPerMiB = ddcDmaMiBs > 0 ? xdmaIrqPerSec / ddcDmaMiBs : NaN;
       }
     }
@@ -3041,6 +3053,8 @@ function derivePerf(current){
     directIqPairsPerSec,
     directHostBufferDropsPerSec,
     directPublicationDropsPerSec,
+    directDspSkipsPerSec,
+    directDisplaySkipsPerSec,
     wbPps,
     ducPps,
     spkrPps,
@@ -3117,10 +3131,10 @@ function computePerfAlerts(d, baseline){
   }
   if (Number.isFinite(d.schedDelayMsPerSec)){
     if (d.schedDelayMsPerSec >= PERF_THRESH.schedWaitCrit){
-      alerts.push(`CRIT scheduler wait ${fmtNum(d.schedDelayMsPerSec)} ms/s`);
+      alerts.push(`CRIT main thread scheduler wait ${fmtNum(d.schedDelayMsPerSec)} ms/s`);
       level = perfSeverityMax(level, 'crit');
     } else if (d.schedDelayMsPerSec >= PERF_THRESH.schedWaitWarn){
-      alerts.push(`WARN scheduler wait ${fmtNum(d.schedDelayMsPerSec)} ms/s`);
+      alerts.push(`WARN main thread scheduler wait ${fmtNum(d.schedDelayMsPerSec)} ms/s`);
       level = perfSeverityMax(level, 'warn');
     }
   }
@@ -3308,7 +3322,10 @@ function renderPerfDashboard(d, perf, alertState, baseline){
     d.managedDirect
       ? runtimeRow('Direct receive path', managedRxReady ? `${fmtNum(d.directIqPairsPerSec,0)} accepted IQ pairs/s` : 'Waiting for Direct acquisition', `${fmtNum(d.ddcDmaMiBs)} MiB/s · ${fmtNum(d.ddcDmaReadsPerSec)} DMA reads/s @ ${fmtNum(d.ddcDmaAvgKiB)} KiB/read`)
       : runtimeRow('Receive path', activity.active ? `${fmtNum(d.ddcPps)} DDC pkt/s` : '— Waiting for client', activity.active ? `HP ${fmtNum(d.hpPps)} pkt/s · Mic ${fmtNum(d.micPps)} pkt/s · WB ${fmtNum(d.wbPps)} pkt/s · DDC DMA ${fmtNum(d.ddcDmaMiBs)} MiB/s · ${fmtNum(d.ddcDmaReadsPerSec)} ops/s @ ${fmtNum(d.ddcDmaAvgKiB)} KiB/op` : 'Packet and DMA rates appear once the Protocol 2 start bit is received.'),
-    ...(d.managedDirect ? [runtimeRow('IQ continuity', `${fmtInt(app.gauges?.rx_continuity?.published_pairs)} published IQ pairs`, `Session publication drops ${fmtInt(app.gauges?.rx_continuity?.publication_dropped_pairs)} pairs · source discontinuities ${fmtInt(app.gauges?.rx_continuity?.source_discontinuities)} · host DMA buffer drops ${fmtInt(app.gauges?.shared_acquisition?.counters?.host_buffer_drops)}`)] : []),
+    ...(d.managedDirect ? [
+      runtimeRow('IQ continuity', `${fmtInt(app.gauges?.rx_continuity?.published_pairs)} published IQ pairs`, `Session publication drops ${fmtInt(app.gauges?.rx_continuity?.publication_dropped_pairs)} pairs · source discontinuities ${fmtInt(app.gauges?.rx_continuity?.source_discontinuities)} · host DMA buffer drops ${fmtInt(app.gauges?.shared_acquisition?.counters?.host_buffer_drops)}`),
+      runtimeRow('Live consumer skips', `DSP ${fmtNum(d.directDspSkipsPerSec, 0)} · display ${fmtNum(d.directDisplaySkipsPerSec, 0)} pairs/s`, `Session totals DSP ${fmtInt(app.gauges?.rx_continuity?.dsp?.skipped_published_pairs)} · display ${fmtInt(app.gauges?.rx_continuity?.display?.skipped_published_pairs)} pairs`),
+    ] : []),
     ...(d.selectedApp === 'xdma' ? [runtimeRow('Full-rate TCI IQ', `${fmtNum(Number(bridge?.iq_tci_pairs_s),0)} pairs/s · ${fmtNum(Number(bridge?.iq_tci_frames_s))} frames/s`, `${fmtInt(Number(bridge?.iq_tci_pairs_per_frame))} pairs/frame · ${fmtBytes(Number(bridge?.iq_tci_frame_bytes))} · partial ${fmtInt(Number(bridge?.iq_tci_pending_pairs))} pairs · source published/suppressed ${fmtInt(Number(bridge?.iq_tci_frames_published_total))} / ${fmtInt(Number(bridge?.iq_tci_frames_suppressed_total))} frames · queue ${fmtInt(Number(bridge?.iq_tci_queue_depth))} current / ${fmtInt(Number(bridge?.iq_tci_queue_high_watermark))} HWM / ${fmtInt(Number(bridge?.iq_tci_queue_capacity_per_client))} capacity per client · written/enqueued/dropped ${fmtInt(Number(bridge?.iq_tci_queue_written_deliveries_total))} / ${fmtInt(Number(bridge?.iq_tci_queue_enqueued_deliveries_total))} / ${fmtInt(Number(bridge?.iq_tci_queue_dropped_deliveries_total))} delivery frames · current source suppression / queue loss ${fmtNum(Number(bridge?.iq_tci_suppressed_frames_s))} / ${fmtNum(Number(bridge?.iq_tci_queue_dropped_deliveries_s))} frames/s`)] : []),
     runtimeRow('Ingest path', activity.active ? `${fmtNum(d.ducPps)} DUC pkt/s` : '— Idle', activity.active ? `Speaker ${fmtNum(d.spkrPps)} pkt/s · DUC ${fmtNum(d.ducDmaWritesPerSec)} DMA/s @ ${fmtNum(d.ducDmaAvgKiB)} KiB/op · speaker ${fmtNum(d.spkrDmaWritesPerSec)} DMA/s @ ${fmtNum(d.spkrDmaAvgKiB)} KiB/op` : 'Transmit and speaker paths are inactive.'),
     adcRuntimeRow,
@@ -3421,6 +3438,8 @@ async function loadP23Perf(){
     baselinePush(perfBaseline.directDmaMiBPerSec, d.managedDirect ? d.ddcDmaMiBs : NaN);
     baselinePush(perfBaseline.directHostBufferDrops, d.directHostBufferDropsPerSec);
     baselinePush(perfBaseline.directPublicationDrops, d.directPublicationDropsPerSec);
+    baselinePush(perfBaseline.directDspSkips, d.directDspSkipsPerSec);
+    baselinePush(perfBaseline.directDisplaySkips, d.directDisplaySkipsPerSec);
     perfBaseline.samples += 1;
     const activity = activityPresentation(perf, alertState);
     const summaryPrefix = alertState.level === 'crit' ? '[CRIT] ' : (alertState.level === 'warn' ? '[WARN] ' : '');

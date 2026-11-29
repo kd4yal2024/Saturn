@@ -165,16 +165,24 @@ function fmtDuration(seconds){
 }
 
 async function fetchJson(path){
-  const response = await fetch(path, { cache:'no-store' });
+  const response = await fetchOverview(path);
   const body = await response.json().catch(()=>({}));
   if (!response.ok) throw new Error(body.message || `HTTP ${response.status}`);
   return body;
 }
 
 async function fetchStatusJson(path){
-  const response = await fetch(path, { cache:'no-store' });
+  const response = await fetchOverview(path);
   const body = await response.json().catch(()=>({}));
   return body;
+}
+
+async function fetchOverview(path){
+  const options = { cache:'no-store' };
+  const response = await fetch(path, options);
+  return response.status === 404 && path.startsWith('./') && window.location.pathname.startsWith('/saturn/')
+    ? fetch(path.slice(1), options)
+    : response;
 }
 
 async function postJson(path, body){
@@ -248,9 +256,17 @@ async function refreshOverview(){
     selectedRadioBackend = selectedBackend;
     const operationalStatus = String(radioBackend?.operational_status || 'unknown');
     const bridgeActive = String(radioBackend?.services?.saturn_bridge || bridge?.service?.active || 'unknown');
+    const guardedTrial = radioBackend?.transaction_status === 'guarded-trial';
+    const directTrialReceiving = guardedTrial && selectedBackend === 'xdma'
+      && operationalStatus === 'reserved' && bridgeActive === 'active'
+      && bridge?.xdma?.backend?.guarded_receive_ready === true;
     const app = perf?.app_telemetry?.current || {};
     const appState = app?.state || {};
-    const radioLabel = operationalStatus === 'stopped'
+    const radioLabel = directTrialReceiving
+      ? 'Direct XDMA · RX Trial'
+      : guardedTrial
+      ? 'Radio Trial · ' + operationalStatus
+      : operationalStatus === 'stopped'
       ? 'Radio Stopped'
       : (selectedBackend === 'xdma' && operationalStatus === 'ready'
           ? 'Direct XDMA'
@@ -260,7 +276,7 @@ async function refreshOverview(){
       ? `FPGA ${app?.fpga?.firmware_version ?? 'n/a'} · ${fmtNumber(app?.fpga?.die_temp_c, 1, ' °C')}`
       : 'FPGA telemetry unavailable';
     $('overview-radio-detail').textContent = selectedBackend === 'xdma'
-      ? `XDMA ${operationalStatus} · Bridge PID ${bridge?.service?.main_pid || 'n/a'} · receive-safe direct backend`
+      ? `XDMA ${operationalStatus} · Bridge PID ${bridge?.service?.main_pid || 'n/a'} · ${directTrialReceiving ? 'guarded receive heartbeat' : (guardedTrial ? 'guarded trial profile' : 'Direct backend')}`
       : (radioService === 'active'
           ? `P2 PID ${p23Status?.service?.main_pid || 'n/a'} · ${fpgaDetail} · panel ${perf?.workload?.panel_mode || 'n/a'}`
           : `P2 selected · radio ${operationalStatus}`);
@@ -296,24 +312,26 @@ async function refreshOverview(){
           ? `Not ready · commit ${shortCommit}${failedComponents.length ? ` · failed ${failedComponents.join(', ')}` : ''}`
           : 'Readiness endpoint unavailable'));
     setService('saturngo', managerHealthy ? 'ok' : (backendReachable ? 'warn' : 'bad'), managerHealthy ? (backendReady ? 'Ready' : 'Running') : (backendReachable ? 'Not Ready' : 'Unavailable'), backendDetail);
-    const radioLevel = operationalStatus === 'ready' ? 'ok' : (operationalStatus === 'stopped' ? 'unknown' : 'warn');
-    setService('radio', radioLevel, operationalStatus, `Selected ${selectedBackend} · runtime ${radioBackend?.runtime || 'unknown'} · exclusion ${radioBackend?.mutual_exclusion_ok === false ? 'FAULT' : 'ok'}`);
+    const radioLevel = operationalStatus === 'ready' || directTrialReceiving ? 'ok' : (operationalStatus === 'stopped' ? 'unknown' : 'warn');
+    const exclusion = guardedTrial ? 'guarded trial' : `exclusion ${radioBackend?.mutual_exclusion_ok === false ? 'FAULT' : 'ok'}`;
+    setService('radio', radioLevel, directTrialReceiving ? 'RX Trial' : operationalStatus, `Selected ${selectedBackend} · runtime ${radioBackend?.runtime || 'unknown'} · ${exclusion}`);
     const p2Level = radioService === 'active' ? 'ok' : (selectedBackend === 'p2' && operationalStatus !== 'stopped' ? 'warn' : 'unknown');
     setService('p2app', p2Level, radioService === 'active' ? 'Running' : 'Stopped', `PID ${p23Status?.service?.main_pid || 'n/a'} · enabled ${p23Status?.service?.enabled || 'unknown'}`);
     const xdmaRunning = selectedBackend === 'xdma' && operationalStatus === 'ready' && bridgeActive === 'active';
-    setService('xdma', xdmaRunning ? 'ok' : (selectedBackend === 'xdma' && operationalStatus !== 'stopped' ? 'warn' : 'unknown'), xdmaRunning ? 'Running' : 'Stopped', `Selected ${selectedBackend === 'xdma' ? 'yes' : 'no'} · bridge ${bridgeActive}`);
+    setService('xdma', xdmaRunning || directTrialReceiving ? 'ok' : (selectedBackend === 'xdma' && operationalStatus !== 'stopped' ? 'warn' : 'unknown'), directTrialReceiving ? 'Receiving' : (xdmaRunning ? 'Running' : (guardedTrial ? operationalStatus : 'Stopped')), `Selected ${selectedBackend === 'xdma' ? 'yes' : 'no'} · bridge ${bridgeActive}`);
     const bridgeLevel = bridgeActive === 'active'
       ? 'ok'
       : (bridgeIntentionallyStopped ? 'unknown' : (bridge ? 'warn' : 'bad'));
     setService('bridge', bridgeLevel, bridgeActive === 'active' ? 'Running' : (bridgeActive === 'inactive' ? 'Stopped' : bridgeActive), `PID ${bridge?.service?.main_pid || 'n/a'} · enabled ${bridge?.service?.enabled || 'unknown'}`);
     const tailLevel = tailscale?.level === 'ok' ? 'ok' : (tailscale?.installed ? 'warn' : 'unknown');
     setService('tailscale', tailLevel, tailscale?.level || 'Optional', tailscale?.summary || 'Not configured');
-    $('radio-p2-start').disabled = radioControlInFlight || (selectedBackend === 'p2' && operationalStatus === 'ready');
-    $('radio-p2-stop').disabled = radioControlInFlight || radioService !== 'active';
-    $('radio-xdma-start').disabled = radioControlInFlight || xdmaRunning;
-    $('radio-xdma-stop').disabled = radioControlInFlight || !xdmaRunning;
-    $('radio-bridge-start').disabled = radioControlInFlight || bridgeActive === 'active';
-    $('radio-bridge-stop').disabled = radioControlInFlight || bridgeActive !== 'active';
+    const controlsLocked = radioControlInFlight || guardedTrial;
+    $('radio-p2-start').disabled = controlsLocked || (selectedBackend === 'p2' && operationalStatus === 'ready');
+    $('radio-p2-stop').disabled = controlsLocked || radioService !== 'active';
+    $('radio-xdma-start').disabled = controlsLocked || xdmaRunning;
+    $('radio-xdma-stop').disabled = controlsLocked || !xdmaRunning;
+    $('radio-bridge-start').disabled = controlsLocked || bridgeActive === 'active';
+    $('radio-bridge-stop').disabled = controlsLocked || bridgeActive !== 'active';
     $('overview-updated').textContent = `Updated ${new Date().toLocaleTimeString()} · refreshes every 10 seconds`;
   } finally {
     overviewRefreshInFlight = false;

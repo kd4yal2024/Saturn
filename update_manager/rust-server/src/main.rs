@@ -2242,10 +2242,39 @@ fn xdma_operational_is_ready(
             .is_some_and(|age| age <= 5_000)
 }
 
+fn guarded_direct_operator(status: &serde_json::Value, invocation: &str) -> bool {
+    !invocation.is_empty()
+        && status["transaction_status"] == "guarded-trial"
+        && status["operational_status"] == "reserved"
+        && status["selected"] == "xdma"
+        && status["services"]["p2app"] == "inactive"
+        && status["services"]["saturn_bridge"] == "active"
+        && status["owner_lease"]["owner"] == "xdma"
+        && status["owner_lease"]["state"] == "ACTIVE"
+        && status["owner_lease"]["invocation"] == invocation
+}
+
+fn guarded_direct_receive_ready(operational: &serde_json::Value, pid: u32) -> bool {
+    let snapshot = &operational["snapshot"];
+    operational["present"] == true
+        && operational["parse_error"].is_null()
+        && operational["age_ms"].as_u64().is_some_and(|age| age <= 5_000)
+        && snapshot["backend"] == "xdma"
+        && snapshot["tx_owner"] == "shared"
+        && snapshot["phase"] == "shared-ready-off"
+        && snapshot["shared_host"]["receive_ready"] == true
+        && snapshot["metrics"]["pid"].as_u64() == Some(u64::from(pid))
+        && snapshot["metrics"]["tx_keyed"] == false
+        && snapshot["metrics"]["tx_stream"] == false
+}
+
 fn xdma_bridge_telemetry(
     p2_active: bool,
     p2_service_state: &str,
     bridge_environment: &str,
+    guard_status: Option<&serde_json::Value>,
+    bridge_main_pid: Option<u32>,
+    bridge_invocation: &str,
 ) -> serde_json::Value {
     const DEVICE_NODES: [(&str, &str, bool); 6] = [
         ("registers", "/dev/xdma0_user", true),
@@ -2277,26 +2306,44 @@ fn xdma_bridge_telemetry(
             || device["present"].as_bool().unwrap_or(false)
     });
 
-    let requested_backend =
+    let configured_backend =
         systemd_environment_value(bridge_environment, "SATURN_BRIDGE_RADIO_BACKEND")
             .or_else(|| systemd_environment_value(bridge_environment, "SATURN_BRIDGE_BACKEND"))
             .unwrap_or_else(|| "p2".to_string())
             .to_ascii_lowercase();
+    let requested_backend = match guard_status {
+        Some(status) => status["requested"].as_str().unwrap_or("unknown"),
+        None => configured_backend.as_str(),
+    };
     let direct_requested = matches!(
-        requested_backend.as_str(),
+        requested_backend,
         "xdma" | "direct" | "direct-xdma"
     );
     let operational = xdma_operational_snapshot();
-    let direct_operational = xdma_operational_is_ready(p2_active, direct_requested, &operational);
+    let direct_operational = guard_status.is_none()
+        && xdma_operational_is_ready(p2_active, direct_requested, &operational);
+    let guarded_owner = !p2_active && guard_status.is_some_and(|status| {
+        guarded_direct_operator(status, bridge_invocation)
+    });
+    let guarded_receive_ready = guarded_owner
+        && module_loaded
+        && required_devices_ready
+        && bridge_main_pid.is_some_and(|pid| guarded_direct_receive_ready(&operational, pid));
     let active_backend = if p2_active {
         Some("p2")
-    } else if direct_operational {
+    } else if direct_operational || guarded_owner {
         Some("xdma")
     } else {
         None
     };
     let direct_state = if p2_active {
         "inactive"
+    } else if guarded_receive_ready {
+        "trial-receiving"
+    } else if guarded_owner {
+        "trial-awaiting-receive"
+    } else if guard_status.is_some() {
+        "guarded"
     } else if direct_operational {
         "active"
     } else if module_loaded && required_devices_ready {
@@ -2309,6 +2356,9 @@ fn xdma_bridge_telemetry(
         "active" => {
             "Direct XDMA owns the FPGA and is publishing a fresh RX/TX data-plane heartbeat."
         }
+        "trial-receiving" => "The guarded Direct Bridge owns XDMA and is publishing a fresh receive-only heartbeat.",
+        "trial-awaiting-receive" => "Direct XDMA is reserved by the trial Bridge. A fresh receive heartbeat is pending.",
+        "guarded" => "The isolated trial profile controls XDMA ownership.",
         "available" if direct_requested => {
             "Direct XDMA is requested, but its RX data-plane heartbeat is not ready."
         }
@@ -2337,6 +2387,7 @@ fn xdma_bridge_telemetry(
             "p2_service_state": p2_service_state.trim(),
             "direct_state": direct_state,
             "direct_operational": direct_operational,
+            "guarded_receive_ready": guarded_receive_ready,
             "implementation_phase": 7,
             "message": direct_message,
         },
@@ -2519,7 +2570,7 @@ async fn get_tailscale_status() -> Response {
     .into_response()
 }
 
-async fn get_bridge_diag() -> Response {
+async fn get_bridge_diag(State(state): State<AppState>) -> Response {
     fn strip_journal_prefix(line: &str) -> &str {
         line.split_once("saturn-bridge")
             .map(|(_, rest)| {
@@ -2622,7 +2673,33 @@ async fn get_bridge_diag() -> Response {
         })
     });
     let latest_status = status_lines.last().cloned();
-    let xdma = xdma_bridge_telemetry(p2_active_ok, &p2_active, &environment);
+    let guard_status = if Path::new("/etc/saturn-radio-owner-trial.json")
+        .try_exists()
+        .unwrap_or(true)
+    {
+        Some(
+            invoke_radio_backend_helper(&state, &["status"])
+                .await
+                .ok()
+                .and_then(|text| serde_json::from_str(&text).ok())
+                .unwrap_or(serde_json::Value::Null),
+        )
+    } else {
+        None
+    };
+    let invocation = if guard_status.is_some() && active_ok {
+        command_text("systemctl", &["show", "-p", "InvocationID", "--value", service_name]).await.1
+    } else {
+        String::new()
+    };
+    let xdma = xdma_bridge_telemetry(
+        p2_active_ok,
+        &p2_active,
+        &environment,
+        guard_status.as_ref(),
+        main_pid,
+        invocation.trim(),
+    );
 
     Json(serde_json::json!({
         "status": "ok",
@@ -3326,6 +3403,8 @@ fn bridge_perf_file_telemetry(
         "rx_published_iq_pairs": continuity["published_pairs"].as_u64(),
         "rx_publication_dropped_pairs": continuity["publication_dropped_pairs"].as_u64(),
         "rx_source_discontinuities": continuity["source_discontinuities"].as_u64(),
+        "rx_dsp_skipped_pairs": continuity["dsp"]["skipped_published_pairs"].as_u64(),
+        "rx_display_skipped_pairs": continuity["display"]["skipped_published_pairs"].as_u64(),
         "wdsp_resume_events": integer("wdsp_resume_count"),
         "wdsp_resume_flush_failures": integer("wdsp_resume_flush_failures"),
         // Bridge-session totals; null when an older Bridge omits them.
@@ -5330,6 +5409,7 @@ mod tests {
     use super::{
         append_script_run_log_line, begin_script_run_log, bind_addr_is_loopback,
         bridge_perf_file_telemetry, disk_imaging_disabled, environment_value,
+        guarded_direct_operator, guarded_direct_receive_ready,
         parse_xdma_interrupts_text, satp_config_json, script_deadline_seconds, script_run_log_slot,
         systemd_environment_value, with_request_limit, xdma_operational_is_ready,
         APPLIANCE_POWER_HELPER, RADIO_BACKEND_SWITCH_HELPER,
@@ -5786,6 +5866,28 @@ mod tests {
         receive_only["snapshot"]["rf_safe"] = serde_json::json!(true);
         receive_only["snapshot"]["metrics"]["tx_capable"] = serde_json::json!(false);
         assert!(!xdma_operational_is_ready(false, true, &receive_only));
+    }
+
+    #[test]
+    fn guarded_direct_receive_requires_current_owner_and_fresh_pid_matched_heartbeat() {
+        let owner = serde_json::json!({
+            "transaction_status":"guarded-trial","operational_status":"reserved","selected":"xdma",
+            "services":{"p2app":"inactive","saturn_bridge":"active"},
+            "owner_lease":{"owner":"xdma","state":"ACTIVE","invocation":"current"},
+        });
+        assert!(guarded_direct_operator(&owner, "current"));
+        assert!(!guarded_direct_operator(&owner, "different"));
+        let mut heartbeat = serde_json::json!({
+            "present":true,"parse_error":null,"age_ms":500,
+            "snapshot":{"backend":"xdma","tx_owner":"shared","phase":"shared-ready-off",
+                "rf_safe":null,"shared_host":{"receive_ready":true},
+                "metrics":{"pid":3518,"tx_keyed":false,"tx_stream":false}}
+        });
+        assert!(guarded_direct_receive_ready(&heartbeat, 3518));
+        assert!(!guarded_direct_receive_ready(&heartbeat, 3519));
+        assert!(!xdma_operational_is_ready(false, true, &heartbeat));
+        heartbeat["age_ms"] = serde_json::json!(5001);
+        assert!(!guarded_direct_receive_ready(&heartbeat, 3518));
     }
 
     #[test]
