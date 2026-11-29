@@ -229,8 +229,6 @@ fn run_inner_with_state_store<I: RuntimeIo>(
     config.ddc0_frequency_hz = initial_receive.iq_center_hz;
     let (radio, mut acquisition) = io.open(&mut config, backend, &model)?;
     let io_prepared_us = startup_us();
-    io.start_receive(&mut acquisition)?;
-    let acquisition_started_us = startup_us();
     let acquisition_identity = match &acquisition {
         Acquisition::Direct(rx) => Some(rx.identity().clone()),
         Acquisition::P2(_) => None,
@@ -373,6 +371,23 @@ fn run_inner_with_state_store<I: RuntimeIo>(
         initial_receive.rx_antenna,
         initial_receive.rx_attenuation_db,
     );
+    // Start the Direct stream only after the receiver can drain DMA. The
+    // FPGA register/reader transaction stays intact inside the RX session.
+    // P2's existing RUN and keepalive sequence stays in the P2 adapter.
+    if !stopping {
+        if io.stop_requested() {
+            runtime.request_stop();
+            stopping = true;
+        } else if let Err(error) = io.start_receive(&mut acquisition) {
+            terminal_error = Some(error);
+            runtime.request_stop();
+            stopping = true;
+        }
+    }
+    let acquisition_started_us = match backend {
+        RadioBackend::Xdma => startup_us(),
+        RadioBackend::P2 => io_prepared_us,
+    };
     loop {
         frontend.service_hardware_ptt(Instant::now());
         if io.stop_requested() && !stopping {
