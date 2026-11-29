@@ -1,0 +1,30 @@
+make: Entering directory '/tmp/xdma-recovery04.NIsNqo/arm/usr/src/linux-headers-6.18.50+rpt-rpi-v8'
+make[1]: Entering directory '/home/jd/builds/saturn-release-01-blocker-work/driver-normal/xdma'
+Makefile:11: XVC_FLAGS: .
+  CC [M]  libxdma.o
+  CC [M]  xdma_cdev.o
+  CC [M]  cdev_ctrl.o
+  CC [M]  cdev_events.o
+  CC [M]  cdev_sgdma.o
+  CC [M]  cdev_xvc.o
+  CC [M]  cdev_bypass.o
+Warning: libxdma.c:547 function parameter 'engine' not described in 'engine_status_read'
+Warning: libxdma.c:547 function parameter 'clear' not described in 'engine_status_read'
+Warning: libxdma.c:547 function parameter 'dump' not described in 'engine_status_read'
+Warning: libxdma.c:580 function parameter 'engine' not described in 'xdma_engine_stop'
+Warning: libxdma.c:681 function parameter 'remaining' not described in 'xdma_get_next_adj'
+Warning: libxdma.c:681 function parameter 'next_lo' not described in 'xdma_get_next_adj'
+Warning: libxdma.c:715 function parameter 'engine' not described in 'engine_start'
+Warning: libxdma.c:1129 function parameter 'engine' not described in 'engine_service'
+Warning: libxdma.c:1129 function parameter 'desc_writeback' not described in 'engine_service'
+Warning: libxdma.c:2742 function parameter 'engine' not described in 'engine_cyclic_stop'
+  CC [M]  xdma_mod.o
+  CC [M]  xdma_thread.o
+  LD [M]  xdma.o
+Makefile:11: XVC_FLAGS: .
+  MODPOST Module.symvers
+  CC [M]  xdma.mod.o
+  CC [M]  .module-common.o
+  LD [M]  xdma.ko
+make[1]: Leaving directory '/home/jd/builds/saturn-release-01-blocker-work/driver-normal/xdma'
+make: Leaving directory '/tmp/xdma-recovery04.NIsNqo/arm/usr/src/linux-headers-6.18.50+rpt-rpi-v8'

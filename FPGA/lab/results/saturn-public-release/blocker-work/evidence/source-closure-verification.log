@@ -1,0 +1,8 @@
+saturn-cfc39e8e1158be60ccb914f33e2c44a0e31e05a6.tar.gz Source archive verification refused: Missing source-pin input update_manager/docs/puresignal/native-abi.h
+saturn-cfc39e8e1158be60ccb914f33e2c44a0e31e05a6.tar.gz Verified source pin 40deb69432a3ca3517372bc6b3824116514c6fba3eb9306104896ed1a61681b3 for 516 files
+849 regular files match cfc39e8e1158be60ccb914f33e2c44a0e31e05a6 Git blobs and execute bits
+635 original regular files byte- and archive-mode-identical
+214 exact source and fixture files added
+tampered-header.tar.gz Source archive verification refused: Expected source pin 40deb69432a3ca3517372bc6b3824116514c6fba3eb9306104896ed1a61681b3, computed 8fa0442460b0783b2126a6b955d12cd42071d2950cd6c48b242a7d253a83cfd5
+duplicate-entry.tar.gz Source archive verification refused: Duplicate entry or unsupported type at saturn/update_manager/docs/puresignal/native-abi.h
+unexpected-path.tar.gz Source archive verification refused: Unexpected source archive path saturn/../outside

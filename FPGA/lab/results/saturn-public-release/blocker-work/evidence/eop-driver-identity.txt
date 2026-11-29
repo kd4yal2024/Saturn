@@ -1,0 +1,22 @@
+00c1735501d2db86f8dc9c0df0f9ca94917bdbe1f76ca40c95334bbe9642f4c4  /home/jd/builds/saturn-release-01-blocker-work/driver-normal/xdma/xdma.ko
+
+Displaying notes found in: .note.gnu.property
+  Owner                Data size 	Description
+  GNU                  0x00000010	NT_GNU_PROPERTY_TYPE_0
+      Properties: AArch64 feature: PAC
+
+Displaying notes found in: .note.gnu.build-id
+  Owner                Data size 	Description
+  GNU                  0x00000014	NT_GNU_BUILD_ID (unique build ID bitstring)
+    Build ID: 422f537c474ce001240466eb6996ecd70ea1bd07
+
+Displaying notes found in: .note.Linux
+  Owner                Data size 	Description
+  Linux                0x00000004	func
+   description data: 00 00 00 00
+  Linux                0x00000013	OPEN
+   description data: 36 2e 31 38 2e 35 30 2b 72 70 74 2d 72 70 69 2d 76 38 00
+license=Dual BSD/GPL
+version=2020.1.8
+srcversion=003D146114C6FD587A8CFEB
+vermagic=6.18.50+rpt-rpi-v8 SMP preempt mod_unload modversions aarch64

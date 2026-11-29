@@ -1,0 +1,19 @@
+test_streaming_eop_uses_cumulative_descriptor_count (__main__.Hardening.test_streaming_eop_uses_cumulative_descriptor_count) ... test: /tmp/tmpxtn_ovvl/test.c:176: main: Assertion `transfer.desc_cmpl == counts[i]' failed.
+ERROR
+
+======================================================================
+ERROR: test_streaming_eop_uses_cumulative_descriptor_count (__main__.Hardening.test_streaming_eop_uses_cumulative_descriptor_count)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/jd/worktrees/saturn-xdma-hardening-01-eop/tests/test-xdma-hardening-offline.py", line 43, in test_streaming_eop_uses_cumulative_descriptor_count
+    native(r"""
+  File "/home/jd/worktrees/saturn-xdma-hardening-01-eop/tests/test-xdma-hardening-offline.py", line 37, in native
+    subprocess.run([str(binary)], check=True)
+  File "/home/jd/opt/oss-cad-suite/lib/python3.11/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/tmpxtn_ovvl/test']' died with <Signals.SIGABRT: 6>.
+
+----------------------------------------------------------------------
+Ran 1 test in 0.268s
+
+FAILED (errors=1)

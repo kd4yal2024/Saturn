@@ -1,0 +1,11 @@
+PASS test-saturn-release-manifest.sh
+PASS test-saturn-release-install.sh
+PASS test-saturn-release-install-activator.sh
+PASS test-saturn-release-activate.sh
+PASS test-saturn-state-compatibility.sh
+PASS test-saturn-transactional-restore.sh
+PASS test-saturn-radio-backend-switch.sh
+PASS test-saturn-p2-install-policy.sh
+PASS test-saturn-release-config.py
+PASS test-saturn-release-update.py
+PASS test-saturn-release-update-flow.py

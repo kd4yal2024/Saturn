@@ -1,0 +1,20 @@
+gate	track	status	scope_and_evidence
+SOURCE_REVIEW_PASS	A+B	BLOCKED	Exact RC1 installer and native source were recovered locally. Driver review now needs to cover 0ff93661 in addition to the original series. Independent sign-off remains open.
+NATIVE_BUILD_PASS	A	PASS	Fresh locked builds from the repaired exact archive reproduce both signed RC1 binaries byte-for-byte with pinned WDSP 2.11. See rebuild-complete-x86.log and rebuild-complete-arm.log.
+SECURITY_PASS	A+B	BLOCKED	Updated EOP host regression passes GCC and Clang ASan/UBSan/LSan. Three isolated ARM64 guest runs pass, including KASAN/lockdep. Full-image review and independent security sign-off remain open.
+LICENSE_DISTRIBUTION_PASS	A+B	BLOCKED	CC BY-NC versus GPL scope, exact combined work grant, WDSP NNR corresponding source, vendored notice and target-package audit. See licensing.md.
+P2_COMPAT_PASS	A	BLOCKED	12 exact-RC1 P2 C fixtures pass. Physical external Thetis and piHPSDR network compatibility and single-owner checks remain open.
+DIRECT_COMPAT_PASS	A+B	BLOCKED	Corrected driver compiles against 6.18.50+rpt-rpi-v8. CPU-side QEMU tests pass. Physical ABI, supported managed/legacy paths and standalone compatibility remain open.
+PIHPSDR_DIRECT_PASS	A+B	BLOCKED	Ownership guard conflict tests pass. Standalone piHPSDR original device ABI needs controlled physical session.
+AUDIO_A_B_PASS	A	BLOCKED	Two prior paired offline series and Chromium Worklet results show improvement. Ten alternating physical pairs per relevant backend and 50% on both actual render metrics remain untested.
+HISTORICAL_AUDIO_ISSUE_CLOSED	A	BLOCKED	Historical 50 underruns and cumulative 2,643,968 DSP skips lack aligned causal evidence. Injected 3.2 s sustained underproduction still caused approximately 2.16 s of gaps in both frozen arms.
+CM4_RESOURCE_PASS	A+B	BLOCKED	Prior short CM4 snapshots and x86 fixtures do not cover target CPU, thermal, memory, scheduling, concurrent replay and NR5/NR6 envelopes.
+STARTUP_RELIABILITY_PASS	A+B	BLOCKED	Prior offline 20-pair startup and short authorized physical startup evidence retained. At least 20 comparable physical cold starts remain.
+ENDURANCE_PASS	A+B	BLOCKED	Approved 24-hour normal and heavy-load soaks and 72-hour target remain unrun.
+IQ_REPLAY_PASS	A	PASS	Fresh exact-RC1 full native software fixture preserves bit-exact IQ through managed P2 and Direct stalls and replay. Physical headroom stays tracked separately. See repaired-native-continuity.log.
+TX_SAFETY_PASS	A+B	BLOCKED	Native fixtures and RF-inhibited profile checks provide software evidence. Physical PTT, ownership, watchdog and TX-related approval are open for public scope.
+DMA_NORMAL_ORDERING_PASS	B	BLOCKED	EOP count accounting correction has software proof. Exact terminal 0x1048 to final CPU-visible C2H payload ordering remains unverified.
+DMA_ABNORMAL_RETIREMENT_PASS	B	BLOCKED	HARDWARE_RETIREMENT_UNVERIFIED. Retain quarantine. Exact-core and platform containment or retirement proof is required before reclaiming live mappings or admitting a replacement owner.
+OWNERSHIP_SAFETY_PASS	A+B	BLOCKED	Software guard and quarantine pass fixtures. Replacement owner admission still requires hardware retirement or containment proof.
+INSTALL_ROLLBACK_PASS	A+B	BLOCKED	All 11 isolated exact-RC1 programs pass, including 176 Python cases. Full-image installation, upgrade, uninstall and physical post-acquisition recovery remain open.
+RELEASE_ARTIFACT_PASS	A+B	BLOCKED	The original archive/catalog signatures and 126 entries verified. Repaired source and new engineering evidence are separately catalogued. Publisher, redistribution and physical qualification remain open.

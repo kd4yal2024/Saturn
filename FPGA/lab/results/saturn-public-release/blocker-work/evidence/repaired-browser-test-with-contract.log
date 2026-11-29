@@ -1,0 +1,15 @@
+
+> saturn-remote-web@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /home/jd/builds/saturn-release-01-blocker-work/rebuild-exact-x86/saturn/update_manager/remote-web
+
+
+ Test Files  112 passed (112)
+      Tests  1143 passed (1143)
+   Start at  16:26:48
+   Duration  2.76s (tests 43%, transform 33%, import 21%, worker 3%)
+
+    Isolate  112 workers spawned · ~221ms startup each (spawn + environment, per file)
+             at least ~856ms faster with isolate: false — reuses workers across files instead of one per file

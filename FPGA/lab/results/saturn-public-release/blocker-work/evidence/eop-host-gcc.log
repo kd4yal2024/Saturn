@@ -1,0 +1,28 @@
+test_bar_unwind_and_dma_masks (__main__.Hardening.test_bar_unwind_and_dma_masks) ... ok
+test_character_probe_ownership (__main__.Hardening.test_character_probe_ownership) ... ok
+test_descriptor_length_boundaries (__main__.Hardening.test_descriptor_length_boundaries) ... ok
+test_descriptor_length_contract (__main__.Hardening.test_descriptor_length_contract) ... ok
+test_descriptor_publication_boundary (__main__.Hardening.test_descriptor_publication_boundary) ... ok
+test_descriptor_queue_rejection (__main__.Hardening.test_descriptor_queue_rejection) ... ok
+test_descriptor_ring (__main__.Hardening.test_descriptor_ring) ... ok
+test_interrupt_mask (__main__.Hardening.test_interrupt_mask) ... ok
+test_irq_offline_synchronization (__main__.Hardening.test_irq_offline_synchronization) ... ok
+test_irq_rearm_decision (__main__.Hardening.test_irq_rearm_decision) ... ok
+test_irq_registration_unwind (__main__.Hardening.test_irq_registration_unwind) ... ok
+test_lockless_wait_state_contract (__main__.Hardening.test_lockless_wait_state_contract) ... ok
+test_mapped_bar_limits (__main__.Hardening.test_mapped_bar_limits) ... ok
+test_no_unused_shared_irq_counter (__main__.Hardening.test_no_unused_shared_irq_counter) ... ok
+test_page_acquisition_cleanup (__main__.Hardening.test_page_acquisition_cleanup) ... ok
+test_partial_character_device_teardown_execution (__main__.Hardening.test_partial_character_device_teardown_execution) ... ok
+test_partial_probe_failure_execution (__main__.Hardening.test_partial_probe_failure_execution) ... ok
+test_partial_probe_unwind (__main__.Hardening.test_partial_probe_unwind) ... ok
+test_performance_counter_vectors (__main__.Hardening.test_performance_counter_vectors) ... ok
+test_poll_worker_lifetime (__main__.Hardening.test_poll_worker_lifetime) ... ok
+test_request_construction_failure_and_split (__main__.Hardening.test_request_construction_failure_and_split) ... ok
+test_streaming_eop_uses_cumulative_descriptor_count (__main__.Hardening.test_streaming_eop_uses_cumulative_descriptor_count) ... ok
+test_synchronous_mapping_owner (__main__.Hardening.test_synchronous_mapping_owner) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 2.622s
+
+OK

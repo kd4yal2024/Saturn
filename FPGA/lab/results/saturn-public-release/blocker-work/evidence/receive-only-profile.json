@@ -1,0 +1,48 @@
+{
+  "qualification": "RELEASE_BLOCKED",
+  "approval": "separate receive-only trial procedure required",
+  "platform": {
+    "board": "Raspberry Pi CM4",
+    "kernel": "6.18.50+rpt-rpi-v8",
+    "fpga_build_id": "0x53460004",
+    "fpga_firmware": "1.31.002",
+    "loaded_hardened_xdma_srcversion": "4745E576BDC5683B877F5CE",
+    "wdsp_version": "2.11",
+    "wdsp_revision": "e69de50d1d702216098019013899ad87534c64e0",
+    "wdsp_arm64_archive_sha256": "2b144f675b9fb6671b147a09c6a410a351090e685711043cf801810e5e922b3f"
+  },
+  "reference": {
+    "commit": "44df99a985df4d828df761c2173183e339e5d29b",
+    "arm64_sha256": "ba0f945e9a89cfba65859f8039f886e8384d683b21404de3026aacab758fc2e0"
+  },
+  "candidate": {
+    "commit": "cfc39e8e1158be60ccb914f33e2c44a0e31e05a6",
+    "arm64_sha256": "4dd8fd459f16181dab8116ad8fac887037a725632640899494462be5d3618f11",
+    "x86_64_sha256": "f959640bfed9378ceac9a2428ea096253c474474480ee3184e45e95122d5302c"
+  },
+  "receive": {
+    "ddc": 6,
+    "adc": 0,
+    "iq_pairs_per_second": 384000,
+    "direct_min_read_bytes": 4096,
+    "direct_rx_poll_cap_us": 500,
+    "stereo_opus_sample_rate_hz": 48000,
+    "playout_cap_ms": 120,
+    "stress_display_fft_points": 16384,
+    "stress_display_row_period_ms": 100
+  },
+  "bridge_environment": {
+    "SATURN_BRIDGE_RADIO_BACKEND": "xdma",
+    "SATURN_BRIDGE_TX_OWNER": "shared",
+    "SATURN_REMOTE_TX_RF_ENABLED": "0",
+    "SATURN_PS_MANAGED_RF_PERMITTED": "0",
+    "SATURN_BRIDGE_SATP_ENABLED": "0",
+    "SATURN_RXC1_POLL_ENABLED": "0",
+    "SATURN_BRIDGE_TCI_HOST": "127.0.0.1",
+    "SATURN_BRIDGE_TCI_PORT": "50001",
+    "SATURN_BRIDGE_DDC0_SAMPLE_RATE_KHZ": "384",
+    "SATURN_BRIDGE_MAX_CLIENT_DDC0_SAMPLE_RATE_KHZ": "384",
+    "SATURN_BRIDGE_XDMA_RX_MIN_READ_BYTES": "4096"
+  },
+  "hardware_retirement": "HARDWARE_RETIREMENT_UNVERIFIED"
+}

@@ -1,0 +1,41 @@
+{
+  "candidate_commit": "cfc39e8e1158be60ccb914f33e2c44a0e31e05a6",
+  "frozen_bridge_input": "91de4e0ef1fd9ac9a09462ee4e6bf85635b14831",
+  "reference": "44df99a985df4d828df761c2173183e339e5d29b",
+  "release_variant": "SATURN-RELEASE-01-rc.1, internal qualification only",
+  "managed_features": [
+    "managed-puresignal"
+  ],
+  "profile": {
+    "opt-level": 3,
+    "lto": "thin",
+    "codegen-units": 1
+  },
+  "wdsp_commit": "e69de50d1d702216098019013899ad87534c64e0",
+  "native_port_commit": "974acbac07fe7dd3e24f28f3956a9ffb3a1ebaf1",
+  "bridge_binaries": {
+    "saturn-bridge-aarch64": "4dd8fd459f16181dab8116ad8fac887037a725632640899494462be5d3618f11",
+    "saturn-bridge-x86_64": "f959640bfed9378ceac9a2428ea096253c474474480ee3184e45e95122d5302c"
+  },
+  "wdsp_archives": {
+    "aarch64": "2b144f675b9fb6671b147a09c6a410a351090e685711043cf801810e5e922b3f",
+    "x86_64": "447c032a79b44d5bc5ea92576a9dc3cf11fd7aaaca493f30468a348e074384e0"
+  },
+  "driver_source": "8555278d831a1412c219c2da5ea8e9158dd25538",
+  "driver_sha256": "d68baa36cf485c60311e8e8f856b4858eb2579e3691f1412e48449af91cf84ae",
+  "driver_build_id": "c8ec09f45ecc31a6242f7f67cbc4dc5daf9efff2",
+  "driver_srcversion": "4745E576BDC5683B877F5CE",
+  "driver_packaged": false,
+  "kernel": "6.18.50+rpt-rpi-v8",
+  "fpga_build_id": "0x53460004",
+  "pre_normalization_bridge_binaries": {
+    "saturn-bridge-aarch64": "1e3e7ea779b1ca45f3970c536c65359d3a59c910a0d2e470c8c7c5c88f5d4b3b",
+    "saturn-bridge-x86_64": "c191fbde9bbe1a30db078c406afb9b537b599142c8f65f14c445168513eab797"
+  },
+  "reproducibility": {
+    "source": "two clean packaged-source extractions and empty Cargo homes per target",
+    "path_remap": "build root to /saturn-build via --remap-path-prefix",
+    "result": "byte-identical within each target on the reviewed toolchain",
+    "browser_sha256": "cd141f2966402948245d75c6b6623cdfe8287331c785f65240d8b735c6470591"
+  }
+}

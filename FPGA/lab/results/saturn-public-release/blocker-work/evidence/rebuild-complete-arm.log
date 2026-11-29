@@ -1,0 +1,104 @@
+Verified source pin 40deb69432a3ca3517372bc6b3824116514c6fba3eb9306104896ed1a61681b3 for 516 files
+   Compiling libc v0.2.184
+   Compiling typenum v1.19.0
+   Compiling version_check v0.9.5
+   Compiling autocfg v1.5.1
+   Compiling proc-macro2 v1.0.106
+   Compiling unicode-ident v1.0.24
+   Compiling quote v1.0.45
+   Compiling cfg-if v1.0.4
+   Compiling zerocopy v0.8.48
+   Compiling getrandom v0.3.4
+   Compiling subtle v2.6.1
+   Compiling thiserror v2.0.18
+   Compiling httparse v1.10.1
+   Compiling strength_reduce v0.2.4
+   Compiling libm v0.2.16
+   Compiling itoa v1.0.18
+   Compiling bytes v1.11.1
+   Compiling sstv v0.3.1
+   Compiling saturn-bridge v0.1.0 (/home/jd/builds/saturn-release-01-blocker-work/rebuild-complete-arm/saturn/update_manager/saturn-bridge)
+   Compiling data-encoding v2.10.0
+   Compiling log v0.4.29
+   Compiling base64 v0.22.1
+   Compiling generic-array v0.14.7
+   Compiling num-traits v0.2.19
+   Compiling http v1.4.0
+   Compiling syn v2.0.117
+   Compiling num-integer v0.1.47
+   Compiling num-complex v0.4.6
+   Compiling transpose v0.2.3
+   Compiling primal-check v0.3.4
+   Compiling cpufeatures v0.2.17
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling rand_core v0.9.5
+   Compiling rustfft v6.4.1
+   Compiling digest v0.10.7
+   Compiling sha1 v0.10.6
+   Compiling hmac v0.12.1
+   Compiling sha2 v0.10.9
+   Compiling thiserror-impl v2.0.18
+   Compiling slowrx v0.9.0
+   Compiling ppv-lite86 v0.2.21
+   Compiling rand_chacha v0.9.0
+   Compiling rand v0.9.4
+   Compiling tungstenite v0.29.0
+warning: method `pop_or_silence` is never used
+   --> src/satp.rs:378:8
+    |
+314 | impl PacketRing {
+    | --------------- method in this implementation
+...
+378 |     fn pop_or_silence(&mut self) -> Option<([f32; SATP_FRAMES_PER_PACKET as usize], bool)> {
+    |        ^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `handle_incoming_message` is never used
+    --> src/tci/client.rs:1142:15
+     |
+1142 | pub(crate) fn handle_incoming_message(
+     |               ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `NullTxAudioSink` is never constructed
+   --> src/tx_audio.rs:576:12
+    |
+576 | pub struct NullTxAudioSink {
+    |            ^^^^^^^^^^^^^^^
+
+warning: variant `SharedReview` is never constructed
+ --> src/tx_thread/owner_selection.rs:7:5
+  |
+3 | pub(crate) enum Selection {
+  |                 --------- variant in this enum
+...
+7 |     SharedReview,
+  |     ^^^^^^^^^^^^
+  |
+  = note: `Selection` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: associated function `open` is never used
+  --> src/tx_thread/ps_measurement.rs:82:19
+   |
+77 | impl Host {
+   | --------- associated function in this implementation
+...
+82 |     pub(crate) fn open(path: &Path, frequency_hz: u32) -> io::Result<Arc<Self>> {
+   |                   ^^^^
+
+warning: methods `offline_key_generation` and `offline_iq_generation` are never used
+    --> src/xdma_tx_radio.rs:1137:19
+     |
+1020 | impl DirectXdmaTxRadio {
+     | ---------------------- methods in this implementation
+...
+1137 |     pub(crate) fn offline_key_generation(
+     |                   ^^^^^^^^^^^^^^^^^^^^^^
+...
+1259 |     pub(crate) fn offline_iq_generation(
+     |                   ^^^^^^^^^^^^^^^^^^^^^
+
+warning: `saturn-bridge` (bin "saturn-bridge") generated 6 warnings
+    Finished `release` profile [optimized] target(s) in 1m 01s
+4dd8fd459f16181dab8116ad8fac887037a725632640899494462be5d3618f11  /home/jd/builds/saturn-release-01-blocker-work/rebuild-complete-arm/saturn-bridge-aarch64

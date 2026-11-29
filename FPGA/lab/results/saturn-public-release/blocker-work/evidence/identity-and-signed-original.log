@@ -1,0 +1,14 @@
+Raspberry Pi diagnostic kernel configuration
+CONFIG_KASAN=y
+CONFIG_PROVE_LOCKING=y
+CONFIG_LOCKDEP=y
+Original and corrected driver Git revisions
+0ff93661ff748c61405d8d317dc3ff9381300d75 8555278d831a1412c219c2da5ea8e9158dd25538 Fix cumulative C2H EOP completion accounting
+Repaired source archive digest
+9c568ec89832d53c3460a45cccb4969fb86eded97dcc0eb0f1ee7cdf465ce7dd  /home/jd/builds/saturn-release-01-blocker-work/supplement/sources/saturn-cfc39e8e1158be60ccb914f33e2c44a0e31e05a6.tar.gz
+Signed RC1 signature and manifest check
+Signature and comment signature verified
+Trusted comment: SATURN-RELEASE-01 internal qualification archive
+Signature and comment signature verified
+Trusted comment: SATURN-RELEASE-01 internal qualification manifest
+126 SHA256SUMS
