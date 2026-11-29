@@ -1861,7 +1861,8 @@ function buildPerfSnapshot(){
     direct_xdma_duc: jsonSafe(latestP23Perf?.app_telemetry?.current?.gauges?.direct_xdma_duc || null),
     speaker_pacing_diagnostics: jsonSafe(latestP23Perf?.app_telemetry?.current?.gauges?.speaker_pacing_diagnostics || null),
     baseline: jsonSafe(serializePerfBaseline(perfBaseline)),
-    service_runtime: jsonSafe(latestP23Status?.service_runtime || null),
+    service_runtime: jsonSafe(latestP23Perf?.workload?.selected_app === 'xdma'
+      ? null : latestP23Status?.service_runtime || null),
     raw: jsonSafe({ perf: latestP23Perf }),
     status: jsonSafe({ p23: latestP23Status || null }),
   };
@@ -1883,7 +1884,8 @@ function buildBaselineSnapshot(){
     startup_mode: latestP23Perf?.workload?.startup_mode || '',
     panel_mode: latestP23Perf?.workload?.panel_mode || '',
     baseline: jsonSafe(serializePerfBaseline(perfBaseline)),
-    service_runtime: jsonSafe(latestP23Status?.service_runtime || null),
+    service_runtime: jsonSafe(latestP23Perf?.workload?.selected_app === 'xdma'
+      ? null : latestP23Status?.service_runtime || null),
     latest_sample_summary: jsonSafe(latestDerivedPerf ? {
       pid: latestDerivedPerf.pid,
       cpu_pct_core: latestDerivedPerf.cpuPctCore,
@@ -2668,7 +2670,11 @@ async function loadBridgeDiag(){
 }
 function ensureBridgeDiagPoll(){
   if (!bridgeDiagPollTimer){
-    bridgeDiagPollTimer = setInterval(()=>{ loadBridgeDiag(); }, 2000);
+    bridgeDiagPollTimer = setInterval(()=>{
+      if (!document.hidden && ($('panel-bridge')?.hidden === false || $('panel-xdma')?.hidden === false)){
+        loadBridgeDiag();
+      }
+    }, 2000);
   }
 }
 function showLabPanel(name){
@@ -3334,7 +3340,7 @@ function renderPerfDashboard(d, perf, alertState, baseline){
     runtimeRow('V29 FPGA FIFO monitor', fifoV29.summary, fifoV29.detail),
     ...(d.selectedApp === 'xdma' ? [runtimeRow('Per-DDC almost-full · 0x6000', perDdc.summary, perDdc.detail)] : []),
     runtimeRow('Receiver counter snapshots · RXC1', rxCounters.summary, rxCounters.detail),
-    runtimeRow('Routing', `${enabledCount} DDC enabled · ${wbState}`, `${interleavedCount} interleaved · features ${featureBits} · ${formatAudioRtSummary(serviceRuntime)}`),
+    runtimeRow('Routing', `${enabledCount} DDC enabled · ${wbState}`, `${interleavedCount} interleaved · features ${featureBits}${d.selectedApp === 'xdma' ? '' : ' · ' + formatAudioRtSummary(serviceRuntime)}`),
   ];
   const systemRows = [
     runtimeRow('Processor', `${fmtNum(d.cpuPctCore)}% one core`, `total ${fmtNum(d.cpuPctTotal)}% · load ${fmtNum(d.load1)} / ${fmtNum(d.load5)} / ${fmtNum(d.load15)} · scheduler runtime omitted because kernel schedstat is not consistently comparable to proc CPU time`),
