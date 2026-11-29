@@ -23,6 +23,8 @@ case "$target" in
 esac
 commit="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["candidate_commit"])' "$draft/evidence/binary-provenance.json")"
 source_pin="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["sourcePin"])' "$draft/native/native-info-x86.json")"
+verifier="$(dirname -- "$(realpath "$0")")/saturn-release-check-source.py"
+python3 "$verifier" "$draft/sources/saturn-$commit.tar.gz" "$source_pin"
 mkdir "$fresh"
 tar -xzf "$draft/sources/saturn-$commit.tar.gz" -C "$fresh"
 bridge="$fresh/saturn/update_manager/saturn-bridge"
