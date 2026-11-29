@@ -51,33 +51,6 @@ static const char * const devnode_names[] = {
 	XDMA_NODE_NAME "%d_bypass",
 };
 
-enum xpdev_flags_bits {
-	XDF_CDEV_USER,
-	XDF_CDEV_CTRL,
-	XDF_CDEV_XVC,
-	XDF_CDEV_EVENT,
-	XDF_CDEV_SG,
-	XDF_CDEV_BYPASS,
-};
-
-static inline void xpdev_flag_set(struct xdma_pci_dev *xpdev,
-				enum xpdev_flags_bits fbit)
-{
-	xpdev->flags |= 1 << fbit;
-}
-
-static inline void xcdev_flag_clear(struct xdma_pci_dev *xpdev,
-				enum xpdev_flags_bits fbit)
-{
-	xpdev->flags &= ~(1 << fbit);
-}
-
-static inline int xpdev_flag_test(struct xdma_pci_dev *xpdev,
-				enum xpdev_flags_bits fbit)
-{
-	return xpdev->flags & (1 << fbit);
-}
-
 #ifdef __XDMA_SYSFS__
 ssize_t xdma_dev_instance_show(struct device *dev,
 		struct device_attribute *attr,
@@ -173,6 +146,9 @@ int char_open(struct inode *inode, struct file *file)
 			xcdev, inode->i_ino, xcdev->magic);
 		return -EINVAL;
 	}
+	if (!smp_load_acquire(&xcdev->xpdev->interfaces_ready))
+		return -ENODEV;
+
 	/* create a reference to our char device in the opened file */
 	file->private_data = xcdev;
 
@@ -248,38 +224,18 @@ static int create_sys_device(struct xdma_cdev *xcdev, enum cdev_type type)
 	return 0;
 }
 
-static int destroy_xcdev(struct xdma_cdev *cdev)
+static void destroy_xcdev(struct xdma_cdev *xcdev)
 {
-	if (!cdev) {
-		pr_warn("cdev NULL.\n");
-		return -EINVAL;
-	}
-	if (cdev->magic != MAGIC_CHAR) {
-		pr_warn("cdev 0x%p magic mismatch 0x%lx\n", cdev, cdev->magic);
-		return -EINVAL;
-	}
+	if (!xcdev->registered)
+		return;
 
-	if (!cdev->xdev) {
-		pr_err("xdev NULL\n");
-		return -EINVAL;
+	if (xcdev->sys_device) {
+		device_destroy(g_xdma_class, xcdev->cdevno);
+		xcdev->sys_device = NULL;
 	}
 
-	if (!g_xdma_class) {
-		pr_err("g_xdma_class NULL\n");
-		return -EINVAL;
-	}
-
-	if (!cdev->sys_device) {
-		pr_err("cdev sys_device NULL\n");
-		return -EINVAL;
-	}
-
-	if (cdev->sys_device)
-		device_destroy(g_xdma_class, cdev->cdevno);
-
-	cdev_del(&cdev->cdev);
-
-	return 0;
+	cdev_del(&xcdev->cdev);
+	xcdev->registered = false;
 }
 
 static int create_xcdev(struct xdma_pci_dev *xpdev, struct xdma_cdev *xcdev,
@@ -309,17 +265,10 @@ static int create_xcdev(struct xdma_pci_dev *xpdev, struct xdma_cdev *xcdev,
 	 * do not register yet, create kobjects and name them,
 	 */
 	xcdev->magic = MAGIC_CHAR;
-#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 4, 0)
-	xcdev->cdev.owner = THIS_MODULE;
-#endif
 	xcdev->xpdev = xpdev;
 	xcdev->xdev = xdev;
 	xcdev->engine = engine;
 	xcdev->bar = bar;
-
-	rv = config_kobject(xcdev, type);
-	if (rv < 0)
-		return rv;
 
 	switch (type) {
 	case CHAR_USER:
@@ -362,13 +311,22 @@ static int create_xcdev(struct xdma_pci_dev *xpdev, struct xdma_cdev *xcdev,
 		return -EINVAL;
 	}
 	xcdev->cdevno = MKDEV(xpdev->major, minor);
+	xcdev->cdev.owner = THIS_MODULE;
+	rv = config_kobject(xcdev, type);
+	if (rv < 0)
+		goto put_cdev;
 
+	/* Keep the embedded cdev alive until the VFS drops its references. */
+	cdev_set_parent(&xcdev->cdev, &xpdev->cdev_lifetime);
 	/* bring character device live */
 	rv = cdev_add(&xcdev->cdev, xcdev->cdevno, 1);
 	if (rv < 0) {
 		pr_err("cdev_add failed %d, type 0x%x.\n", rv, type);
-		goto unregister_region;
+		/* cdev_add() only takes the parent's reference on success. */
+		xcdev->cdev.kobj.parent = NULL;
+		goto put_cdev;
 	}
+	xcdev->registered = true;
 
 	dbg_init("xcdev 0x%p, %u:%u, %s, type 0x%x.\n",
 		xcdev, xpdev->major, minor, xcdev->cdev.kobj.name, type);
@@ -376,100 +334,48 @@ static int create_xcdev(struct xdma_pci_dev *xpdev, struct xdma_cdev *xcdev,
 	/* create device on our class */
 	if (g_xdma_class) {
 		rv = create_sys_device(xcdev, type);
-		if (rv < 0)
-			goto del_cdev;
+		if (rv < 0) {
+			destroy_xcdev(xcdev);
+			return rv;
+		}
 	}
 
 	return 0;
 
-del_cdev:
-	cdev_del(&xcdev->cdev);
-unregister_region:
-	unregister_chrdev_region(xcdev->cdevno, XDMA_MINOR_COUNT);
+put_cdev:
+	kobject_put(&xcdev->cdev.kobj);
 	return rv;
 }
 
 void xpdev_destroy_interfaces(struct xdma_pci_dev *xpdev)
 {
-	int i = 0;
-	int rv;
+	int i;
+
+	smp_store_release(&xpdev->interfaces_ready, false);
 #ifdef __XDMA_SYSFS__
 	device_remove_file(&xpdev->pdev->dev, &dev_attr_xdma_dev_instance);
 #endif
-
-	if (xpdev_flag_test(xpdev, XDF_CDEV_SG)) {
-		/* iterate over channels */
-		for (i = 0; i < xpdev->h2c_channel_max; i++) {
-			/* remove SG DMA character device */
-			rv = destroy_xcdev(&xpdev->sgdma_h2c_cdev[i]);
-			if (rv < 0)
-				pr_err("Failed to destroy h2c xcdev %d error :0x%x\n",
-						i, rv);
-		}
-		for (i = 0; i < xpdev->c2h_channel_max; i++) {
-			rv = destroy_xcdev(&xpdev->sgdma_c2h_cdev[i]);
-			if (rv < 0)
-				pr_err("Failed to destroy c2h xcdev %d error 0x%x\n",
-						i, rv);
-		}
+	for (i = 0; i < xpdev->h2c_channel_max; i++) {
+		destroy_xcdev(&xpdev->sgdma_h2c_cdev[i]);
+		destroy_xcdev(&xpdev->bypass_h2c_cdev[i]);
 	}
-
-	if (xpdev_flag_test(xpdev, XDF_CDEV_EVENT)) {
-		for (i = 0; i < xpdev->user_max; i++) {
-			rv = destroy_xcdev(&xpdev->events_cdev[i]);
-			if (rv < 0)
-				pr_err("Failed to destroy cdev event %d error 0x%x\n",
-					i, rv);
-		}
+	for (i = 0; i < xpdev->c2h_channel_max; i++) {
+		destroy_xcdev(&xpdev->sgdma_c2h_cdev[i]);
+		destroy_xcdev(&xpdev->bypass_c2h_cdev[i]);
 	}
+	for (i = 0; i < xpdev->user_max; i++)
+		destroy_xcdev(&xpdev->events_cdev[i]);
 
-	/* remove control character device */
-	if (xpdev_flag_test(xpdev, XDF_CDEV_CTRL)) {
-		rv = destroy_xcdev(&xpdev->ctrl_cdev);
-		if (rv < 0)
-			pr_err("Failed to destroy cdev ctrl event %d error 0x%x\n",
-				i, rv);
+	destroy_xcdev(&xpdev->ctrl_cdev);
+	destroy_xcdev(&xpdev->user_cdev);
+	destroy_xcdev(&xpdev->xvc_cdev);
+	destroy_xcdev(&xpdev->bypass_cdev_base);
+
+	if (xpdev->major) {
+		unregister_chrdev_region(MKDEV(xpdev->major, XDMA_MINOR_BASE),
+					 XDMA_MINOR_COUNT);
+		xpdev->major = 0;
 	}
-
-	/* remove user character device */
-	if (xpdev_flag_test(xpdev, XDF_CDEV_USER)) {
-		rv = destroy_xcdev(&xpdev->user_cdev);
-		if (rv < 0)
-			pr_err("Failed to destroy user cdev %d error 0x%x\n",
-				i, rv);
-	}
-
-	if (xpdev_flag_test(xpdev, XDF_CDEV_XVC)) {
-		rv = destroy_xcdev(&xpdev->xvc_cdev);
-		if (rv < 0)
-			pr_err("Failed to destroy xvc cdev %d error 0x%x\n",
-				i, rv);
-	}
-
-	if (xpdev_flag_test(xpdev, XDF_CDEV_BYPASS)) {
-		/* iterate over channels */
-		for (i = 0; i < xpdev->h2c_channel_max; i++) {
-			/* remove DMA Bypass character device */
-			rv = destroy_xcdev(&xpdev->bypass_h2c_cdev[i]);
-			if (rv < 0)
-				pr_err("Failed to destroy bypass h2c cdev %d error 0x%x\n",
-					i, rv);
-		}
-		for (i = 0; i < xpdev->c2h_channel_max; i++) {
-			rv = destroy_xcdev(&xpdev->bypass_c2h_cdev[i]);
-			if (rv < 0)
-				pr_err("Failed to destroy bypass c2h %d error 0x%x\n",
-					i, rv);
-		}
-		rv = destroy_xcdev(&xpdev->bypass_cdev_base);
-		if (rv < 0)
-			pr_err("Failed to destroy base cdev\n");
-	}
-
-	if (xpdev->major)
-		unregister_chrdev_region(
-				MKDEV(xpdev->major, XDMA_MINOR_BASE),
-				XDMA_MINOR_COUNT);
 }
 
 int xpdev_create_interfaces(struct xdma_pci_dev *xpdev)
@@ -484,9 +390,9 @@ int xpdev_create_interfaces(struct xdma_pci_dev *xpdev)
 			NULL, CHAR_CTRL);
 	if (rv < 0) {
 		pr_err("create_char(ctrl_cdev) failed\n");
-		goto fail;
+		return rv;
 	}
-	xpdev_flag_set(xpdev, XDF_CDEV_CTRL);
+
 
 	/* initialize events character device */
 	for (i = 0; i < xpdev->user_max; i++) {
@@ -494,10 +400,10 @@ int xpdev_create_interfaces(struct xdma_pci_dev *xpdev)
 			CHAR_EVENTS);
 		if (rv < 0) {
 			pr_err("create char event %d failed, %d.\n", i, rv);
-			goto fail;
+			return rv;
 		}
 	}
-	xpdev_flag_set(xpdev, XDF_CDEV_EVENT);
+
 
 	/* iterate over channels */
 	for (i = 0; i < xpdev->h2c_channel_max; i++) {
@@ -510,7 +416,7 @@ int xpdev_create_interfaces(struct xdma_pci_dev *xpdev)
 				 CHAR_XDMA_H2C);
 		if (rv < 0) {
 			pr_err("create char h2c %d failed, %d.\n", i, rv);
-			goto fail;
+			return rv;
 		}
 	}
 
@@ -524,10 +430,10 @@ int xpdev_create_interfaces(struct xdma_pci_dev *xpdev)
 				 CHAR_XDMA_C2H);
 		if (rv < 0) {
 			pr_err("create char c2h %d failed, %d.\n", i, rv);
-			goto fail;
+			return rv;
 		}
 	}
-	xpdev_flag_set(xpdev, XDF_CDEV_SG);
+
 
 	/* Initialize Bypass Character Device */
 	if (xdev->bypass_bar_idx > 0) {
@@ -542,7 +448,7 @@ int xpdev_create_interfaces(struct xdma_pci_dev *xpdev)
 			if (rv < 0) {
 				pr_err("create h2c %d bypass I/F failed, %d.\n",
 					i, rv);
-				goto fail;
+				return rv;
 			}
 		}
 
@@ -557,7 +463,7 @@ int xpdev_create_interfaces(struct xdma_pci_dev *xpdev)
 			if (rv < 0) {
 				pr_err("create c2h %d bypass I/F failed, %d.\n",
 					i, rv);
-				goto fail;
+				return rv;
 			}
 		}
 
@@ -565,9 +471,9 @@ int xpdev_create_interfaces(struct xdma_pci_dev *xpdev)
 				xdev->bypass_bar_idx, NULL, CHAR_BYPASS);
 		if (rv < 0) {
 			pr_err("create bypass failed %d.\n", rv);
-			goto fail;
+			return rv;
 		}
-		xpdev_flag_set(xpdev, XDF_CDEV_BYPASS);
+
 	}
 
 	/* initialize user character device */
@@ -576,18 +482,18 @@ int xpdev_create_interfaces(struct xdma_pci_dev *xpdev)
 			NULL, CHAR_USER);
 		if (rv < 0) {
 			pr_err("create_char(user_cdev) failed\n");
-			goto fail;
+			return rv;
 		}
-		xpdev_flag_set(xpdev, XDF_CDEV_USER);
+
 
 		/* xvc */
 		rv = create_xcdev(xpdev, &xpdev->xvc_cdev, xdev->user_bar_idx,
 				 NULL, CHAR_XVC);
 		if (rv < 0) {
 			pr_err("create xvc failed, %d.\n", rv);
-			goto fail;
+			return rv;
 		}
-		xpdev_flag_set(xpdev, XDF_CDEV_XVC);
+
 	}
 
 #ifdef __XDMA_SYSFS__
@@ -596,16 +502,11 @@ int xpdev_create_interfaces(struct xdma_pci_dev *xpdev)
 				&dev_attr_xdma_dev_instance);
 	if (rv) {
 		pr_err("Failed to create device file\n");
-		goto fail;
+		return rv;
 	}
 #endif
 
 	return 0;
-
-fail:
-	rv = -1;
-	xpdev_destroy_interfaces(xpdev);
-	return rv;
 }
 
 int xdma_cdev_init(void)

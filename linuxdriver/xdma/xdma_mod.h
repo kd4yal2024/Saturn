@@ -63,6 +63,7 @@ struct xdma_cdev {
 	struct xdma_pci_dev *xpdev;
 	struct xdma_dev *xdev;
 	dev_t cdevno;			/* character device major:minor */
+	bool registered;		/* owns a published cdev */
 	struct cdev cdev;		/* character device embedded struct */
 	int bar;			/* PCIe BAR for HW access, if needed */
 	unsigned long base;		/* bar access offset */
@@ -83,7 +84,8 @@ struct xdma_pci_dev {
 	int c2h_channel_max;
 	int h2c_channel_max;
 
-	unsigned int flags;
+	struct kobject cdev_lifetime;
+	bool interfaces_ready;
 	/* character device structures */
 	struct xdma_cdev ctrl_cdev;
 	struct xdma_cdev sgdma_c2h_cdev[XDMA_CHANNEL_NUM_MAX];

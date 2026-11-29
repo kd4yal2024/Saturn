@@ -39,7 +39,8 @@ static int xdma_thread_cmpl_status_pend(struct list_head *work_item)
 	unsigned long flags;
 
 	spin_lock_irqsave(&engine->lock, flags);
-	pend = !list_empty(&engine->transfer_list);
+	pend = !(READ_ONCE(engine->xdev->flags) & XDEV_FLAG_OFFLINE) &&
+	       !list_empty(&engine->transfer_list);
 	spin_unlock_irqrestore(&engine->lock, flags);
 
 	return pend;
@@ -95,64 +96,44 @@ static inline int xthread_work_pending(struct xdma_kthread *thp)
 
 static inline void xthread_reschedule(struct xdma_kthread *thp)
 {
-	if (thp->timeout) {
-		pr_debug_thread("%s rescheduling for %u seconds",
-				thp->name, thp->timeout);
-		wait_event_interruptible_timeout(thp->waitq, thp->schedule,
-					      msecs_to_jiffies(thp->timeout));
-	} else {
-		pr_debug_thread("%s rescheduling", thp->name);
-		wait_event_interruptible(thp->waitq, thp->schedule);
-	}
+	if (thp->timeout)
+		wait_event_interruptible_timeout(thp->waitq,
+			atomic_read(&thp->scheduled) || kthread_should_stop(),
+			msecs_to_jiffies(thp->timeout));
+	else
+		wait_event_interruptible(thp->waitq,
+			atomic_read(&thp->scheduled) || kthread_should_stop());
 }
 
 static int xthread_main(void *data)
 {
-	struct xdma_kthread *thp = (struct xdma_kthread *)data;
-
-	pr_debug_thread("%s UP.\n", thp->name);
+	struct xdma_kthread *thp = data;
 
 	disallow_signal(SIGPIPE);
-
 	if (thp->finit)
 		thp->finit(thp);
 
 	while (!kthread_should_stop()) {
+		struct list_head *work_item;
 
-		struct list_head *work_item, *next;
-
-		pr_debug_thread("%s interruptible\n", thp->name);
-
-		/* any work to do? */
-		lock_thread(thp);
-		if (!xthread_work_pending(thp)) {
-			unlock_thread(thp);
+		mutex_lock(&thp->work_lock);
+		if (!atomic_xchg(&thp->scheduled, 0) &&
+		    !xthread_work_pending(thp)) {
+			mutex_unlock(&thp->work_lock);
 			xthread_reschedule(thp);
-			lock_thread(thp);
+			continue;
 		}
-		thp->schedule = 0;
 
-		if (thp->work_cnt) {
-			pr_debug_thread("%s processing %u work items\n",
-					thp->name, thp->work_cnt);
-			/* do work */
-			list_for_each_safe(work_item, next, &thp->work_list) {
-				thp->fproc(work_item);
-			}
-		}
-		unlock_thread(thp);
+		list_for_each(work_item, &thp->work_list)
+			thp->fproc(work_item);
+		mutex_unlock(&thp->work_lock);
 		schedule();
 	}
 
-	pr_debug_thread("%s, work done.\n", thp->name);
-
 	if (thp->fdone)
 		thp->fdone(thp);
-
-	pr_debug_thread("%s, exit.\n", thp->name);
 	return 0;
 }
-
 
 int xdma_kthread_start(struct xdma_kthread *thp, char *name, int id)
 {
@@ -172,7 +153,8 @@ int xdma_kthread_start(struct xdma_kthread *thp, char *name, int id)
 
 	thp->id = id;
 
-	spin_lock_init(&thp->lock);
+	mutex_init(&thp->work_lock);
+	atomic_set(&thp->scheduled, 0);
 	INIT_LIST_HEAD(&thp->work_list);
 	init_waitqueue_head(&thp->waitq);
 
@@ -206,7 +188,6 @@ int xdma_kthread_stop(struct xdma_kthread *thp)
 		return 0;
 	}
 
-	thp->schedule = 1;
 	rv = kthread_stop(thp->task);
 	if (rv < 0) {
 		pr_warn("kthread %s, stop err %d.\n", thp->name, rv);
@@ -221,74 +202,91 @@ int xdma_kthread_stop(struct xdma_kthread *thp)
 
 
 
-void xdma_thread_remove_work(struct xdma_engine *engine)
+void xdma_thread_wake_engine(struct xdma_engine *engine)
 {
-	struct xdma_kthread *cmpl_thread;
+	struct xdma_kthread *thread;
 	unsigned long flags;
 
+	if (!READ_ONCE(engine->cmplthp))
+		return;
+
 	spin_lock_irqsave(&engine->lock, flags);
-	cmpl_thread = engine->cmplthp;
-	engine->cmplthp = NULL;
-
-//	pr_debug("%s removing from thread %s, %u.\n",
-//		descq->conf.name, cmpl_thread ? cmpl_thread->name : "?",
-//		cpu_idx);
-
-	spin_unlock_irqrestore(&engine->lock, flags);
-
-#if 0
-	if (cpu_idx < cpu_count) {
-		spin_lock(&qcnt_lock);
-		per_cpu_qcnt[cpu_idx]--;
-		spin_unlock(&qcnt_lock);
+	thread = engine->cmplthp;
+	if (thread) {
+		atomic_set(&thread->scheduled, 1);
+		wake_up_interruptible(&thread->waitq);
 	}
-#endif
+	spin_unlock_irqrestore(&engine->lock, flags);
+}
 
-	if (cmpl_thread) {
-		lock_thread(cmpl_thread);
-		list_del(&engine->cmplthp_list);
-		cmpl_thread->work_cnt--;
-		unlock_thread(cmpl_thread);
+/* The caller serializes against engine removal and keeps it offline. */
+void xdma_thread_flush_work(struct xdma_engine *engine)
+{
+	struct xdma_kthread *thread = READ_ONCE(engine->cmplthp);
+
+	if (thread) {
+		mutex_lock(&thread->work_lock);
+		mutex_unlock(&thread->work_lock);
 	}
 }
 
-void xdma_thread_add_work(struct xdma_engine *engine)
+void xdma_thread_remove_work(struct xdma_engine *engine)
 {
-	struct xdma_kthread *thp = cs_threads;
-	unsigned int v = 0;
-	int i, idx = thread_cnt;
+	struct xdma_kthread *thread;
 	unsigned long flags;
 
+	spin_lock_irqsave(&engine->lock, flags);
+	thread = engine->cmplthp;
+	WRITE_ONCE(engine->cmplthp, NULL);
+	spin_unlock_irqrestore(&engine->lock, flags);
 
-	/* Polled mode only */
-	for (i = 0; i < thread_cnt; i++, thp++) {
-		lock_thread(thp);
-		if (idx == thread_cnt) {
-			v = thp->work_cnt;
-			idx = i;
-		} else if (!thp->work_cnt) {
-			idx = i;
-			unlock_thread(thp);
+	if (thread) {
+		mutex_lock(&thread->work_lock);
+		list_del_init(&engine->cmplthp_list);
+		thread->work_cnt--;
+		mutex_unlock(&thread->work_lock);
+	}
+}
+
+int xdma_thread_add_work(struct xdma_engine *engine)
+{
+	struct xdma_kthread *thread;
+	unsigned int best = UINT_MAX;
+	unsigned int index = 0;
+	unsigned int i;
+	unsigned long flags;
+
+	if (!thread_cnt)
+		return -ENODEV;
+
+	for (i = 0; i < thread_cnt; i++) {
+		unsigned int work_count;
+
+		thread = &cs_threads[i];
+		mutex_lock(&thread->work_lock);
+		work_count = thread->work_cnt;
+		mutex_unlock(&thread->work_lock);
+		if (work_count < best) {
+			best = work_count;
+			index = i;
+		}
+		if (!best)
 			break;
-		} else if (thp->work_cnt < v)
-			idx = i;
-		unlock_thread(thp);
 	}
 
-	thp = cs_threads + idx;
-	lock_thread(thp);
-	list_add_tail(&engine->cmplthp_list, &thp->work_list);
-	engine->intr_work_cpu = idx;
-	thp->work_cnt++;
-	unlock_thread(thp);
-
-	pr_info("%s 0x%p assigned to cmpl status thread %s,%u.\n",
-		engine->name, engine, thp->name, thp->work_cnt);
-
-
+	thread = &cs_threads[index];
+	mutex_lock(&thread->work_lock);
+	list_add_tail(&engine->cmplthp_list, &thread->work_list);
+	engine->intr_work_cpu = index;
+	thread->work_cnt++;
 	spin_lock_irqsave(&engine->lock, flags);
-	engine->cmplthp = thp;
+	WRITE_ONCE(engine->cmplthp, thread);
 	spin_unlock_irqrestore(&engine->lock, flags);
+	mutex_unlock(&thread->work_lock);
+
+	pr_info("%s assigned to completion status thread %s.\n",
+		engine->name, thread->name);
+	return 0;
 }
 
 int xdma_threads_create(unsigned int num_threads)

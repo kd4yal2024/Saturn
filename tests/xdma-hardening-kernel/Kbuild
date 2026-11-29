@@ -1,0 +1,2 @@
+obj-m := xdma_hardening_fixture.o
+ccflags-y := -I$(src)/../xdma -I$(src)/../include

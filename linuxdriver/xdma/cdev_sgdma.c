@@ -31,6 +31,7 @@
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0)
 #include <linux/uio.h>
 #endif
+#include <linux/overflow.h>
 #include "libxdma_api.h"
 #include "xdma_cdev.h"
 #include "cdev_sgdma.h"
@@ -65,7 +66,10 @@ static void async_io_handler(unsigned long  cb_hndl, int err)
 	struct xdma_io_cb *cb = (struct xdma_io_cb *)cb_hndl;
 	struct cdev_async_io *caio = (struct cdev_async_io *)cb->private;
 	ssize_t numbytes = 0;
-	ssize_t res, res2;
+	ssize_t res;
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 16, 0)
+	ssize_t res2;
+#endif
 	int rv;
 	bool complete = false;
 
@@ -104,7 +108,9 @@ static void async_io_handler(unsigned long  cb_hndl, int err)
 
 	if (caio->cmpl_cnt == caio->req_cnt) {
 		res = caio->res;
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 16, 0)
 		res2 = caio->res2;
+#endif
 		complete = true;
 	}
 	spin_unlock(&caio->lock);
@@ -226,42 +232,22 @@ static int check_transfer_align(struct xdma_engine *engine,
  * inspired by vhost_scsi_map_to_sgl()
  * Returns the number of scatterlist entries used or -errno on error.
  */
-static inline void xdma_io_cb_release(struct xdma_io_cb *cb)
-{
-	int i;
-
-	for (i = 0; i < cb->pages_nr; i++)
-		put_page(cb->pages[i]);
-
-	sg_free_table(&cb->sgt);
-	kfree(cb->pages);
-
-	memset(cb, 0, sizeof(*cb));
-}
-
 static void char_sgdma_unmap_user_buf(struct xdma_io_cb *cb, bool write)
 {
-	int i;
+	unsigned int i;
 
 	sg_free_table(&cb->sgt);
-
-	if (!cb->pages || !cb->pages_nr)
-		return;
+	memset(&cb->sgt, 0, sizeof(cb->sgt));
 
 	for (i = 0; i < cb->pages_nr; i++) {
-		if (cb->pages[i]) {
-			if (!write)
-				set_page_dirty_lock(cb->pages[i]);
-			put_page(cb->pages[i]);
-		} else
-			break;
+		if (!write)
+			set_page_dirty_lock(cb->pages[i]);
+		put_page(cb->pages[i]);
 	}
-
-	if (i != cb->pages_nr)
-		pr_info("sgl pages %d/%u.\n", i, cb->pages_nr);
 
 	kfree(cb->pages);
 	cb->pages = NULL;
+	cb->pages_nr = 0;
 }
 
 static int char_sgdma_map_user_buf_to_sgl(struct xdma_io_cb *cb, bool write)
@@ -270,17 +256,19 @@ static int char_sgdma_map_user_buf_to_sgl(struct xdma_io_cb *cb, bool write)
 	unsigned long len = cb->len;
 	void __user *buf = cb->buf;
 	struct scatterlist *sg;
-	unsigned int pages_nr = (((unsigned long)buf + len + PAGE_SIZE - 1) -
-				 ((unsigned long)buf & PAGE_MASK))
-				>> PAGE_SHIFT;
+	unsigned long span;
+	int pages_nr;
 	int i;
 	int rv;
-	int gup_write = write ? 0 : 1;
+	int gup_write = write ? 0 : FOLL_WRITE;
 
-	if (pages_nr == 0)
+	if (!len || check_add_overflow(len, offset_in_page(buf), &span) ||
+	    ((span - 1) >> PAGE_SHIFT) >= INT_MAX)
 		return -EINVAL;
+	pages_nr = ((span - 1) >> PAGE_SHIFT) + 1;
 
 	if (sg_alloc_table(sgt, pages_nr, GFP_KERNEL)) {
+		memset(sgt, 0, sizeof(*sgt));
 		pr_err("sgl OOM.\n");
 		return -ENOMEM;
 	}
@@ -300,11 +288,11 @@ static int char_sgdma_map_user_buf_to_sgl(struct xdma_io_cb *cb, bool write)
 			pages_nr, rv);
 		goto err_out;
 	}
-	/* Less pages pinned than wanted */
+	/* Record every acquired reference before any further failure. */
+	cb->pages_nr = rv;
 	if (rv != pages_nr) {
 		pr_err("unable to pin down all %u user pages, %d.\n",
 			pages_nr, rv);
-		cb->pages_nr = rv;
 		rv = -EFAULT;
 		goto err_out;
 	}
@@ -314,7 +302,6 @@ static int char_sgdma_map_user_buf_to_sgl(struct xdma_io_cb *cb, bool write)
 			pr_err("duplicate pages, %d, %d.\n",
 				i - 1, i);
 			rv = -EFAULT;
-			cb->pages_nr = pages_nr;
 			goto err_out;
 		}
 	}
@@ -337,11 +324,11 @@ static int char_sgdma_map_user_buf_to_sgl(struct xdma_io_cb *cb, bool write)
 		rv = -EINVAL;
 		goto err_out;
 	}
-	cb->pages_nr = pages_nr;
 	return 0;
 
 err_out:
-	char_sgdma_unmap_user_buf(cb, write);
+	/* No DMA was submitted, so none of these pages needs dirtying. */
+	char_sgdma_unmap_user_buf(cb, true);
 
 	return rv;
 }
@@ -377,6 +364,9 @@ static ssize_t char_sgdma_read_write(struct file *file, const char __user *buf,
 			write, engine->dir);
 		return -EINVAL;
 	}
+
+	if (!count)
+		return 0;
 
 	rv = check_transfer_align(engine, buf, count, *pos, 1);
 	if (rv) {
@@ -517,8 +507,7 @@ static ssize_t __maybe_unused cdev_aio_write(struct kiocb *iocb, const struct io
 	}
 
 	caio->req_cnt = submitted;
-	if (engine->cmplthp)
-		xdma_kthread_wakeup(engine->cmplthp);
+	xdma_thread_wake_engine(engine);
 
 	return -EIOCBQUEUED;
 
@@ -529,8 +518,7 @@ submit_error:
 	}
 
 	caio->req_cnt = submitted;
-	if (engine->cmplthp)
-		xdma_kthread_wakeup(engine->cmplthp);
+	xdma_thread_wake_engine(engine);
 
 	return -EIOCBQUEUED;
 }
@@ -621,8 +609,7 @@ static ssize_t __maybe_unused cdev_aio_read(struct kiocb *iocb, const struct iov
 	}
 
 	caio->req_cnt = submitted;
-	if (engine->cmplthp)
-		xdma_kthread_wakeup(engine->cmplthp);
+	xdma_thread_wake_engine(engine);
 
 	return -EIOCBQUEUED;
 
@@ -633,8 +620,7 @@ submit_error:
 	}
 
 	caio->req_cnt = submitted;
-	if (engine->cmplthp)
-		xdma_kthread_wakeup(engine->cmplthp);
+	xdma_thread_wake_engine(engine);
 
 	return -EIOCBQUEUED;
 }
@@ -696,9 +682,11 @@ static int ioctl_do_perf_start(struct xdma_engine *engine, unsigned long arg)
 		return -ENOMEM;
 
 	mutex_lock(&engine->perf_lock);
+	mutex_lock(&engine->desc_lock);
 	spin_lock_irqsave(&engine->lock, flags);
 	if (engine->xdma_perf) {
 		spin_unlock_irqrestore(&engine->lock, flags);
+		mutex_unlock(&engine->desc_lock);
 		mutex_unlock(&engine->perf_lock);
 		kfree(perf);
 		dbg_perf("Performance measurement is already running\n");
@@ -718,6 +706,7 @@ static int ioctl_do_perf_start(struct xdma_engine *engine, unsigned long arg)
 	rv = xdma_performance_submit(xdev, engine);
 	if (rv < 0)
 		goto err_free_perf;
+	mutex_unlock(&engine->desc_lock);
 	mutex_unlock(&engine->perf_lock);
 	return rv;
 
@@ -727,6 +716,7 @@ err_free_perf:
 	if (engine->xdma_perf == perf)
 		engine->xdma_perf = NULL;
 	spin_unlock_irqrestore(&engine->lock, flags);
+	mutex_unlock(&engine->desc_lock);
 	mutex_unlock(&engine->perf_lock);
 	kfree(perf);
 	return rv;
@@ -862,7 +852,6 @@ static long char_sgdma_ioctl(struct file *file, unsigned int cmd,
 		unsigned long arg)
 {
 	struct xdma_cdev *xcdev = (struct xdma_cdev *)file->private_data;
-	struct xdma_dev *xdev;
 	struct xdma_engine *engine;
 
 	int rv = 0;
@@ -871,7 +860,6 @@ static long char_sgdma_ioctl(struct file *file, unsigned int cmd,
 	if (rv < 0)
 		return rv;
 
-	xdev = xcdev->xdev;
 	engine = xcdev->engine;
 
 	switch (cmd) {

@@ -37,37 +37,8 @@
 #include "libxdma.h"
 
 #ifdef DEBUG_THREADS
-#define lock_thread(thp)	\
-	do { \
-		pr_debug("locking thp %s ...\n", (thp)->name); \
-		spin_lock(&(thp)->lock); \
-	} while (0)
-
-#define unlock_thread(thp)	\
-	do { \
-		pr_debug("unlock thp %s ...\n", (thp)->name); \
-		spin_unlock(&(thp)->lock); \
-	} while (0)
-
-#define xdma_kthread_wakeup(thp)	\
-	do { \
-		pr_info("signaling thp %s ...\n", (thp)->name); \
-		wake_up_process((thp)->task); \
-	} while (0)
-
 #define pr_debug_thread(fmt, ...) pr_info(fmt, __VA_ARGS__)
-
 #else
-/** lock thread macro */
-#define lock_thread(thp)		spin_lock(&(thp)->lock)
-/** un lock thread macro */
-#define unlock_thread(thp)		spin_unlock(&(thp)->lock)
-#define xdma_kthread_wakeup(thp) \
-	do { \
-		thp->schedule = 1; \
-		wake_up_interruptible(&thp->waitq); \
-	} while (0)
-/** pr_debug_thread */
 #define pr_debug_thread(fmt, ...)
 #endif
 
@@ -76,8 +47,8 @@
  * @brief	xdma thread book keeping parameters
  */
 struct xdma_kthread {
-	/**  thread lock*/
-	spinlock_t lock;
+	/* Membership and active callbacks. Callbacks can sleep. */
+	struct mutex work_lock;
 	/**  name of the thread */
 	char name[16];
 	/**  cpu number for which the thread associated with */
@@ -90,8 +61,7 @@ struct xdma_kthread {
 	unsigned long flag;
 	/**  thread wait queue */
 	wait_queue_head_t waitq;
-	/* flag to indicate scheduling of thread */
-	unsigned int schedule;
+	atomic_t scheduled;
 	/**  kernel task structure associated with thread*/
 	struct task_struct *task;
 	/**  thread work list count */
@@ -164,6 +134,8 @@ void xdma_thread_remove_work(struct xdma_engine *engine);
  *
  * @return	none
  *****************************************************************************/
-void xdma_thread_add_work(struct xdma_engine *engine);
+int xdma_thread_add_work(struct xdma_engine *engine);
+void xdma_thread_wake_engine(struct xdma_engine *engine);
+void xdma_thread_flush_work(struct xdma_engine *engine);
 
 #endif /* #ifndef __XDMA_KTHREAD_H__ */

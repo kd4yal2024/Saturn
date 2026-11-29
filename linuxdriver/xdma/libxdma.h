@@ -444,6 +444,7 @@ struct xdma_transfer {
 	int desc_adjacent;		/* adjacent descriptors at desc_bus */
 	int desc_num;			/* number of descriptors in transfer */
 	int desc_index;			/* index for 1st desc. in transfer */
+	bool desc_reserved;		/* owns the synchronous ring reservation */
 	int desc_cmpl;			/* completed descriptors */
 	int desc_cmpl_th;		/* completed descriptor threshold */
 	enum dma_data_direction dir;
@@ -480,7 +481,7 @@ struct xdma_request_cb {
 
 	unsigned int sw_desc_idx;
 	unsigned int sw_desc_cnt;
-	struct sw_desc sdesc[0];
+	struct sw_desc sdesc[];
 };
 
 struct xdma_engine {
@@ -565,6 +566,7 @@ struct xdma_engine {
 
 struct xdma_user_irq {
 	struct xdma_dev *xdev;		/* parent device */
+	int msix_irq_line;		/* -1 until request_irq succeeds */
 	u8 user_idx;			/* 0 ~ 15 */
 	u8 events_irq;			/* accumulated IRQs */
 	spinlock_t events_lock;		/* lock to safely update events_irq */
@@ -588,13 +590,14 @@ struct xdma_dev {
 
 	spinlock_t lock;		/* protects concurrent access */
 	unsigned int flags;
+	struct mutex lifecycle_lock;
+	bool recovery_required;		/* guarded by lifecycle_lock */
 
 	/* PCIe BAR management */
 	void __iomem *bar[XDMA_BAR_NUM];	/* addresses for mapped BARs */
 	int user_bar_idx;	/* BAR index of user logic */
 	int config_bar_idx;	/* BAR index of XDMA config logic */
 	int bypass_bar_idx;	/* BAR index of XDMA bypass logic */
-	int regions_in_use;	/* flag if dev was in use during probe() */
 	int got_regions;	/* flag if probe() obtained the regions */
 
 	int user_max;
@@ -602,12 +605,12 @@ struct xdma_dev {
 	int h2c_channel_max;
 
 	/* Interrupt management */
-	int irq_count;		/* interrupt counter */
 	int irq_line;		/* flag if irq allocated successfully */
 	int msi_enabled;	/* flag if msi was enabled for the device */
 	int msix_enabled;	/* flag if msi-x was enabled for the device */
 	struct workqueue_struct *completion_wq;
 	struct task_struct *completion_task;
+	struct mutex completion_service_lock;
 	wait_queue_head_t completion_waitq;
 	atomic_t completion_pending;
 #if KERNEL_VERSION(4, 12, 0) > LINUX_VERSION_CODE
@@ -652,7 +655,7 @@ static inline int xdma_device_flag_test_n_set(struct xdma_dev *xdev,
 		spin_unlock_irqrestore(&xdev->lock, flags);
 		rv = 1;
 	} else
-		xdev->flags |= f;
+		WRITE_ONCE(xdev->flags, xdev->flags | f);
 	spin_unlock_irqrestore(&xdev->lock, flags);
 	return rv;
 }
@@ -662,7 +665,7 @@ static inline void xdma_device_flag_set(struct xdma_dev *xdev, unsigned int f)
 	unsigned long flags;
 
 	spin_lock_irqsave(&xdev->lock, flags);
-	xdev->flags |= f;
+	WRITE_ONCE(xdev->flags, xdev->flags | f);
 	spin_unlock_irqrestore(&xdev->lock, flags);
 }
 
@@ -671,7 +674,7 @@ static inline void xdma_device_flag_clear(struct xdma_dev *xdev, unsigned int f)
 	unsigned long flags;
 
 	spin_lock_irqsave(&xdev->lock, flags);
-	xdev->flags &= ~f;
+	WRITE_ONCE(xdev->flags, xdev->flags & ~f);
 	spin_unlock_irqrestore(&xdev->lock, flags);
 }
 
@@ -681,7 +684,7 @@ u32 read_register(void *iomem);
 struct xdma_dev *xdev_find_by_pdev(struct pci_dev *pdev);
 
 void xdma_device_offline(struct pci_dev *pdev, void *dev_handle);
-void xdma_device_online(struct pci_dev *pdev, void *dev_handle);
+int xdma_device_online(struct pci_dev *pdev, void *dev_handle);
 
 int xdma_performance_submit(struct xdma_dev *xdev, struct xdma_engine *engine);
 struct xdma_transfer *engine_cyclic_stop(struct xdma_engine *engine);
