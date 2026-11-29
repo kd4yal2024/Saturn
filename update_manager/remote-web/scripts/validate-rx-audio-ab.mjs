@@ -250,15 +250,15 @@ const CHECKER = `
     function poll() {
       const sent = window.__abSent || [];
       const toggle = document.getElementById('rx-audio-toggle-btn');
-      if (!window.__abClicked && toggle && !toggle.disabled
+      const snap = snapshot();
+      if (!window.__abClicked && snap?.connected && toggle && !toggle.disabled
           && toggle.getAttribute('aria-pressed') !== 'true') {
         window.__abClicked = true;
         toggle.click();
       }
-      const snap = snapshot();
       const codec = snap && snap.rxAudioCodec ? snap.rxAudioCodec : null;
       const seen = codec ? (codec.pcmBytes + codec.opusBytes) : 0;
-      if (__READY_EXPR__ && performance.now() - started < 8000) {
+      if (!(__READY_EXPR__) && performance.now() - started < 8000) {
         setTimeout(poll, 50);
         return;
       }
