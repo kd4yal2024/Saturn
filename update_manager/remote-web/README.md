@@ -40,7 +40,7 @@ with a separate source map for diagnostics.
 
 ## Commands
 
-Use Node 20.19+, 22.12+, or a supported newer even-numbered release. Run commands from `update_manager/remote-web`:
+Use Node 22.12+, 24, or a supported release from Node 26 onward. Run commands from `update_manager/remote-web`:
 
 ```bash
 npm ci --engine-strict
