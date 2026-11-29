@@ -822,10 +822,12 @@ impl RuntimeIo for Io {
                             c.text("rx_attenuation:0,20;tx_puresignal_attenuation:0,13;tx_pa_calibration:0,legacy;");
                         }
                         if let Some(nr) = nnr_stress {
+                            c.ack_spectrum_fft = Some(16_384);
                             c.text(&format!(
                                 "modulation:0,USB;rx_nr_mode:0,{nr};saturn_display:spectrum,16384,100;"
                             ));
                             let mut other = Client::open_unpaired(address);
+                            other.ack_spectrum_fft = Some(16_384);
                             other.text("saturn_display:spectrum,16384,100;iq_start:0;audio_start:0;");
                             viewer = Some(other);
                         } else if case == Case::ReceiveSpectrum {
@@ -849,7 +851,6 @@ impl RuntimeIo for Io {
                         && viewer.as_ref().is_none_or(|viewer| {
                             connected_at.unwrap().elapsed() >= Duration::from_secs(3)
                                 && viewer.audio_frames > 0
-                                && viewer.spectrum_frames >= 10
                         })
                         && (case != Case::ReceiveMeter
                             || client
@@ -884,7 +885,11 @@ impl RuntimeIo for Io {
                             let slot = state_model.lock_unpoisoned().observed.rx_nnr_model_slot;
                             assert_eq!(slot, Some(i32::from(nr == "NNR_PREMIUM")));
                             assert_eq!(operator.iq_frames + viewer.iq_frames, 0);
-                            assert!(operator.spectrum_frames >= 10);
+                            assert!(
+                                operator.spectrum_frames >= 20 && viewer.spectrum_frames >= 20,
+                                "3 s display count below 20 rows at 100 ms cadence: operator={} viewer={}",
+                                operator.spectrum_frames, viewer.spectrum_frames
+                            );
                             assert_eq!(status.phase, Phase::ReadyOff);
                             let perf = std::fs::read_to_string(&perf_path).unwrap();
                             assert!(perf.contains("\"sample_rate_hz\":384000"));

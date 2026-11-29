@@ -19,6 +19,7 @@ pub(crate) struct Client {
     pub(crate) binary_frames: usize,
     pub(crate) iq_frames: usize,
     pub(crate) spectrum_frames: usize,
+    pub(crate) ack_spectrum_fft: Option<u32>,
     pub(crate) vfo_a_reports: usize,
     pub(crate) monitor_caps_reports: usize,
     pub(crate) iq_pairs_per_frame: Vec<usize>,
@@ -55,6 +56,7 @@ impl Client {
             binary_frames: 0,
             iq_frames: 0,
             spectrum_frames: 0,
+            ack_spectrum_fft: None,
             vfo_a_reports: 0,
             monitor_caps_reports: 0,
             iq_pairs_per_frame: Vec::new(),
@@ -158,7 +160,14 @@ impl Client {
                                 );
                             }
                             1 | 17 => self.audio_frames += 1,
-                            16 => self.spectrum_frames += 1,
+                            16 => {
+                                self.spectrum_frames += 1;
+                                if let Some(fft) = self.ack_spectrum_fft {
+                                    assert_eq!(u32::from_le_bytes(bytes[12..16].try_into().unwrap()), fft);
+                                    let sequence = u32::from_le_bytes(bytes[32..36].try_into().unwrap());
+                                    self.text(&format!("saturn_display_ack:{sequence};"));
+                                }
+                            }
                             _ => {}
                         }
                     }
