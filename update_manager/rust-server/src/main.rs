@@ -2327,7 +2327,9 @@ fn guarded_direct_receive_ready(operational: &serde_json::Value, pid: u32) -> bo
     let snapshot = &operational["snapshot"];
     operational["present"] == true
         && operational["parse_error"].is_null()
-        && operational["age_ms"].as_u64().is_some_and(|age| age <= 5_000)
+        && operational["age_ms"]
+            .as_u64()
+            .is_some_and(|age| age <= 5_000)
         && snapshot["backend"] == "xdma"
         && snapshot["tx_owner"] == "shared"
         && snapshot["phase"] == "shared-ready-off"
@@ -2384,16 +2386,12 @@ fn xdma_bridge_telemetry(
         Some(status) => status["requested"].as_str().unwrap_or("unknown"),
         None => configured_backend.as_str(),
     };
-    let direct_requested = matches!(
-        requested_backend,
-        "xdma" | "direct" | "direct-xdma"
-    );
+    let direct_requested = matches!(requested_backend, "xdma" | "direct" | "direct-xdma");
     let operational = xdma_operational_snapshot();
     let direct_operational = guard_status.is_none()
         && xdma_operational_is_ready(p2_active, direct_requested, &operational);
-    let guarded_owner = !p2_active && guard_status.is_some_and(|status| {
-        guarded_direct_operator(status, bridge_invocation)
-    });
+    let guarded_owner = !p2_active
+        && guard_status.is_some_and(|status| guarded_direct_operator(status, bridge_invocation));
     let guarded_receive_ready = guarded_owner
         && module_loaded
         && required_devices_ready
@@ -2425,8 +2423,12 @@ fn xdma_bridge_telemetry(
         "active" => {
             "Direct XDMA owns the FPGA and is publishing a fresh RX/TX data-plane heartbeat."
         }
-        "trial-receiving" => "The guarded Direct Bridge owns XDMA and is publishing a fresh receive-only heartbeat.",
-        "trial-awaiting-receive" => "Direct XDMA is reserved by the trial Bridge. A fresh receive heartbeat is pending.",
+        "trial-receiving" => {
+            "The guarded Direct Bridge owns XDMA and is publishing a fresh receive-only heartbeat."
+        }
+        "trial-awaiting-receive" => {
+            "Direct XDMA is reserved by the trial Bridge. A fresh receive heartbeat is pending."
+        }
         "guarded" => "The isolated trial profile controls XDMA ownership.",
         "available" if direct_requested => {
             "Direct XDMA is requested, but its RX data-plane heartbeat is not ready."
@@ -2757,7 +2759,12 @@ async fn get_bridge_diag(State(state): State<AppState>) -> Response {
         None
     };
     let invocation = if guard_status.is_some() && active_ok {
-        command_text("systemctl", &["show", "-p", "InvocationID", "--value", service_name]).await.1
+        command_text(
+            "systemctl",
+            &["show", "-p", "InvocationID", "--value", service_name],
+        )
+        .await
+        .1
     } else {
         String::new()
     };
@@ -3253,9 +3260,9 @@ fn bridge_perf_file_telemetry(
     let boolean = |key: &str| metrics.get(key).and_then(serde_json::Value::as_bool);
     let text = |key: &str| metrics.get(key).and_then(serde_json::Value::as_str);
     let shared = document["tx_owner"] == "shared";
-    let acquisition = document.get("shared_acquisition").filter(|value| {
-        shared && value["schema"] == "xdma-acquisition-study-v1"
-    });
+    let acquisition = document
+        .get("shared_acquisition")
+        .filter(|value| shared && value["schema"] == "xdma-acquisition-study-v1");
     let acquisition = acquisition.unwrap_or(&serde_json::Value::Null);
     let continuity = &document["rx_continuity"];
     let rx_integer = |acquisition_key: &str, legacy_key: &str| {
@@ -3265,7 +3272,13 @@ fn bridge_perf_file_telemetry(
             integer(legacy_key)
         }
     };
-    let legacy_default_zero = |value: Option<u64>| if shared { value } else { Some(value.unwrap_or(0)) };
+    let legacy_default_zero = |value: Option<u64>| {
+        if shared {
+            value
+        } else {
+            Some(value.unwrap_or(0))
+        }
+    };
     let snapshot_pid = integer("pid");
     let pid_matches_service = matches!(
         (main_pid, snapshot_pid),
@@ -3335,13 +3348,20 @@ fn bridge_perf_file_telemetry(
             "snapshot_valid": valid,
             "snapshot_generation": fifo_snapshot["generation"].as_u64(),
         });
-        for group in ["occupancy_words", "minimum_words", "maximum_words", "event_transitions"] {
+        for group in [
+            "occupancy_words",
+            "minimum_words",
+            "maximum_words",
+            "event_transitions",
+        ] {
             let channels = ["ddc", "duc", "mic", "speaker"];
             let values: serde_json::Map<String, serde_json::Value> = channels
                 .iter()
                 .enumerate()
                 .map(|(index, channel)| {
-                    let value = valid.then(|| fifo_snapshot[group][index].as_u64()).flatten();
+                    let value = valid
+                        .then(|| fifo_snapshot[group][index].as_u64())
+                        .flatten();
                     ((*channel).to_string(), serde_json::json!(value))
                 })
                 .collect();
@@ -4210,7 +4230,13 @@ async fn get_p23_perf(State(_state): State<AppState>) -> Response {
 
     let [p2_pid, bridge_pid] = Command::new("systemctl")
         .args([
-            "show", "-p", "Id", "-p", "MainPID", "p2app.service", "saturn-bridge.service",
+            "show",
+            "-p",
+            "Id",
+            "-p",
+            "MainPID",
+            "p2app.service",
+            "saturn-bridge.service",
         ])
         .output()
         .await
@@ -5472,10 +5498,10 @@ mod tests {
     use super::{
         append_script_run_log_line, begin_script_run_log, bind_addr_is_loopback,
         bridge_perf_file_telemetry, disk_imaging_disabled, environment_value,
-        guarded_direct_operator, guarded_direct_receive_ready,
-        parse_xdma_interrupts_text, satp_config_json, script_deadline_seconds, script_run_log_slot,
-        systemd_environment_value, with_request_limit, xdma_operational_is_ready,
-        APPLIANCE_POWER_HELPER, RADIO_BACKEND_SWITCH_HELPER,
+        guarded_direct_operator, guarded_direct_receive_ready, parse_xdma_interrupts_text,
+        satp_config_json, script_deadline_seconds, script_run_log_slot, systemd_environment_value,
+        with_request_limit, xdma_operational_is_ready, APPLIANCE_POWER_HELPER,
+        RADIO_BACKEND_SWITCH_HELPER,
     };
     use axum::{
         body::{Body, Bytes},
@@ -5493,7 +5519,9 @@ mod tests {
     #[test]
     fn perf_service_pids_handles_missing_units_and_property_order() {
         assert_eq!(
-            super::perf_service_pids("MainPID=21\nId=saturn-bridge.service\n\nId=p2app.service\nMainPID=0\n"),
+            super::perf_service_pids(
+                "MainPID=21\nId=saturn-bridge.service\n\nId=p2app.service\nMainPID=0\n"
+            ),
             [None, Some(21)],
         );
         assert_eq!(
@@ -5507,7 +5535,10 @@ mod tests {
         let dir = std::env::temp_dir().join(format!(
             "saturn-executable-hash-{}-{}",
             std::process::id(),
-            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos(),
         ));
         std::fs::create_dir(&dir).unwrap();
         let path = dir.join("running");
@@ -5536,10 +5567,18 @@ mod tests {
         let expected = super::sha256_file_hex(&path).unwrap();
         assert_eq!(cache.hash(&path).unwrap(), expected);
         for trial in 0..5 {
-            for cached in if trial % 2 == 0 { [false, true] } else { [true, false] } {
+            for cached in if trial % 2 == 0 {
+                [false, true]
+            } else {
+                [true, false]
+            } {
                 let start = std::time::Instant::now();
                 for _ in 0..25 {
-                    let hash = if cached { cache.hash(&path) } else { super::sha256_file_hex(&path) };
+                    let hash = if cached {
+                        cache.hash(&path)
+                    } else {
+                        super::sha256_file_hex(&path)
+                    };
                     assert_eq!(hash.unwrap(), expected);
                 }
                 println!(
@@ -5638,9 +5677,15 @@ mod tests {
         assert!(counters["duc_dma_writes"].is_null());
         let gauges = &telemetry["current"]["gauges"];
         assert_eq!(gauges["direct_xdma_fifo_monitor"]["threshold_words"], 16384);
-        assert_eq!(gauges["direct_xdma_fifo_monitor"]["poll_high_water_words"], 900);
+        assert_eq!(
+            gauges["direct_xdma_fifo_monitor"]["poll_high_water_words"],
+            900
+        );
         assert_eq!(gauges["fpga_fifo_v29"]["occupancy_words"]["ddc"], 300);
-        assert_eq!(gauges["fpga_fifo_v29"]["snapshot_scope"], "last owner snapshot");
+        assert_eq!(
+            gauges["fpga_fifo_v29"]["snapshot_scope"],
+            "last owner snapshot"
+        );
         assert!(gauges["fpga_fifo_v29"]["snapshot_timeout_count"].is_null());
         assert!(telemetry["current"]["fpga"]["firmware_version"].is_null());
         // A stop in progress cannot be converted into an RF-off assertion.
