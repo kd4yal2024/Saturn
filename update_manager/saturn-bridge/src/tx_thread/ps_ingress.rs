@@ -2457,10 +2457,14 @@ impl SharedIngress {
         (phase, clean)
     }
     pub(crate) fn startup_ready(&self) -> bool {
+        self.startup_status().is_some()
+    }
+    pub(crate) fn startup_status(&self) -> Option<LifecycleStatus> {
         self.view
             .lock_unpoisoned()
             .as_ref()
-            .is_some_and(|v| v.clean && v.installed.is_some() && v.phase == Phase::ReadyOff)
+            .filter(|v| v.clean && v.installed.is_some() && v.phase == Phase::ReadyOff)
+            .map(|v| v.status)
     }
     /// RX control application after a proven stop is distinct from startup/TX
     /// readiness. A latched primary TX fault must not strand the receive NCO.

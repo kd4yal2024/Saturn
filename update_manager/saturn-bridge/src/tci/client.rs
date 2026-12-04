@@ -78,6 +78,7 @@ pub(crate) struct DisplayTransport {
 #[derive(Clone, Debug)]
 pub(crate) struct ClientState {
     pub(crate) hardware_ptt: Option<HardwarePttPermit>,
+    pub(crate) rx_trace_request_at: [Option<Instant>; 2],
     #[cfg(feature = "offline-puresignal-owner-adapters")]
     pub(crate) authorization_live: Arc<std::sync::atomic::AtomicBool>,
     /// Only trusted loopback clients may become the radio operator. Raw TCI
@@ -134,6 +135,7 @@ impl ClientState {
     pub(crate) fn with_tx_codec_runtime_flags(tx_codec_runtime_flags: TxCodecRuntimeFlags) -> Self {
         Self {
             hardware_ptt: None,
+            rx_trace_request_at: [None; 2],
             #[cfg(feature = "offline-puresignal-owner-adapters")]
             authorization_live: Arc::new(std::sync::atomic::AtomicBool::new(true)),
             operator_eligible: true,
@@ -782,6 +784,7 @@ pub(crate) fn register_client(
     let mut state = ClientState::with_tx_codec_runtime_flags(tx_codec_runtime_flags);
     state.connect_lane_hint = connect_lane_hint;
     state.operator_eligible = operator_eligible;
+    outbound.set_client_id(client_id);
     clients.insert(client_id, ClientConnection { outbound, state });
 
     let current_operator = operator_client_id.load(Ordering::SeqCst);
@@ -1445,6 +1448,9 @@ fn handle_incoming_message_inner(
                 .map(str::trim)
                 .filter(|part| !part.is_empty())
             {
+                if super::rx_capture::handle_command(command, clients, client_id, received_at) {
+                    continue;
+                }
                 if let Some(args) = command.strip_prefix("saturn_ptt:") {
                     if let Some(value) = args.strip_prefix("0,stop,") {
                         let id = value.parse::<u64>().ok();
@@ -1654,11 +1660,17 @@ pub(crate) fn set_client_audio_stream_enabled(
 ) -> bool {
     let mut clients = clients.lock_unpoisoned();
     if let Some(client) = clients.get_mut(&client_id) {
+        if client.state.audio_stream_enabled != enabled {
+            client.outbound.advance_audio_capture_generation();
+        }
         client.state.audio_stream_enabled = enabled;
     }
     // Mirror to the paired media client.
     if let Some(media_id) = split_paired_media_client_id(&clients, client_id) {
         if let Some(media) = clients.get_mut(&media_id) {
+            if media.state.audio_stream_enabled != enabled {
+                media.outbound.advance_audio_capture_generation();
+            }
             media.state.audio_stream_enabled = enabled;
         }
     }

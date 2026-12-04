@@ -1343,6 +1343,7 @@ pub(crate) fn viewer_tci_command_allowed(name: &str) -> bool {
     matches!(
         name,
         "saturn_ping"
+            | "saturn_rx_trace"
             | "saturn_display"
             | "saturn_display_ack"
             | "iq_start"

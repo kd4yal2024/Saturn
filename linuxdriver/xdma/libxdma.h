@@ -21,6 +21,9 @@
 #define XDMA_LIB_H
 
 #include <linux/version.h>
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 18, 0)
+#error "Saturn hardened XDMA requires Linux 5.18 or newer"
+#endif
 #include <linux/types.h>
 #include <linux/uaccess.h>
 #include <linux/module.h>
@@ -29,6 +32,7 @@
 #include <linux/interrupt.h>
 #include <linux/jiffies.h>
 #include <linux/kernel.h>
+#include <linux/kref.h>
 #include <linux/kthread.h>
 #include <linux/pci.h>
 #include <linux/workqueue.h>
@@ -274,6 +278,10 @@ enum dev_capabilities {
 
 /* SECTION: Structure definitions */
 
+/* Bound private DMA storage to 4 MiB per engine plus page rounding. */
+#define XDMA_SYNC_MAX_BYTES (4U * 1024U * 1024U)
+#define XDMA_SYNC_MAX_DESCRIPTORS 4096U
+
 struct xdma_io_cb {
 	void __user *buf;
 	size_t len;
@@ -287,6 +295,7 @@ struct xdma_io_cb {
 	u64 ep_addr;
 	/** write: if write to the device */
 	struct xdma_request_cb *req;
+	bool quarantined;	/* library owns this heap object after a fault */
 	u8 write:1;
 	void (*io_done)(unsigned long cb_hndl, int err);
 };
@@ -444,6 +453,7 @@ struct xdma_transfer {
 	int desc_adjacent;		/* adjacent descriptors at desc_bus */
 	int desc_num;			/* number of descriptors in transfer */
 	int desc_index;			/* index for 1st desc. in transfer */
+	bool published;		/* descriptor chain may have reached hardware */
 	bool desc_reserved;		/* owns the synchronous ring reservation */
 	int desc_cmpl;			/* completed descriptors */
 	int desc_cmpl_th;		/* completed descriptor threshold */
@@ -473,6 +483,8 @@ struct xdma_request_cb {
 	struct sg_table *sgt;
 	unsigned int total_len;
 	u64 ep_addr;
+
+	struct xdma_io_cb *owner_cb; /* private DMA pages and SG table for sync I/O */
 
 	/* Synchronous requests reuse slot zero for each bounded transfer. */
 	struct xdma_transfer tfer[2];
@@ -541,12 +553,17 @@ struct xdma_engine {
 	struct work_struct work;	/* Work queue for interrupt handling */
 
 	struct mutex desc_lock;		/* protects concurrent access */
+	struct mutex user_io_lock;	/* bounds private payload allocation */
 	struct mutex open_lock;		/* serializes AXI-ST C2H ownership */
 	struct mutex perf_lock;		/* serializes performance ioctls */
 	dma_addr_t desc_bus;
 	struct xdma_desc *desc;
 	int desc_idx;			/* current descriptor index */
 	int desc_used;			/* total descriptors used */
+
+	/* desc_lock admits at most one DMA owner, sync or cyclic. */
+	bool dma_refs_held;
+	struct xdma_request_cb *quarantined_req;
 
 	/* for performance test support */
 	struct xdma_performance_ioctl *xdma_perf;	/* perf test control */
@@ -578,7 +595,11 @@ struct xdma_user_irq {
 
 /* XDMA PCIe device specific book-keeping */
 #define XDEV_FLAG_OFFLINE	0x1
+#define XDEV_FLAG_QUARANTINED	0x2
+#define XDEV_FLAG_REMOVING	0x4
+#define XDEV_FLAG_PCI_FAULT	0x8
 struct xdma_dev {
+	struct kref refs;
 	struct list_head list_head;
 	struct list_head rcu_node;
 
@@ -592,6 +613,14 @@ struct xdma_dev {
 	unsigned int flags;
 	struct mutex lifecycle_lock;
 	bool recovery_required;		/* guarded by lifecycle_lock */
+	struct list_head quarantine_entry;
+	u64 generation;
+	u64 fault_ns;
+	int fault_error;
+	int pci_domain;
+	unsigned int pci_bus, pci_devfn;
+	void (*fault_notify)(void *);
+	void *fault_context;
 
 	/* PCIe BAR management */
 	void __iomem *bar[XDMA_BAR_NUM];	/* addresses for mapped BARs */
@@ -682,6 +711,14 @@ void write_register(u32 value, void *iomem);
 u32 read_register(void *iomem);
 
 struct xdma_dev *xdev_find_by_pdev(struct pci_dev *pdev);
+void xdma_device_get(struct xdma_dev *xdev);
+int xdma_dma_owner_get(struct xdma_engine *engine);
+void xdma_dma_owner_put(struct xdma_engine *engine);
+void xdma_device_quarantine(struct xdma_dev *xdev, int error);
+void xdma_device_pci_fault(struct xdma_dev *xdev);
+void xdma_device_cancel_active(struct xdma_dev *xdev, int error);
+void xdma_device_begin_remove(struct xdma_dev *xdev);
+void xdma_device_put(struct xdma_dev *xdev);
 
 void xdma_device_offline(struct pci_dev *pdev, void *dev_handle);
 int xdma_device_online(struct pci_dev *pdev, void *dev_handle);

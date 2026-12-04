@@ -138,16 +138,37 @@ trim_config_value(){
   printf '%s' "$value"
 }
 
-load_config(){
-  [[ -f "$CONFIG_FILE" ]] || return 0
-  local owner mode line key value
-  if (( EUID == 0 )); then
-    owner="$(stat -c '%u' "$CONFIG_FILE")"
-    mode="$(stat -c '%a' "$CONFIG_FILE")"
-    [[ "$owner" == "0" ]] || die "activation config is not root-owned: $CONFIG_FILE"
-    (( (8#$mode & 8#022) == 0 )) || die "activation config is group/world writable: $CONFIG_FILE"
-  fi
+activation_policy_snapshot(){
+  python3 - "$CONFIG_FILE" "$1" <<'PY'
+import hashlib
+import os
+import stat
+import sys
+try:
+    descriptor = os.open(sys.argv[1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+except FileNotFoundError:
+    print("absent")
+    raise SystemExit(0)
+with os.fdopen(descriptor, "rb") as handle:
+    info = os.fstat(handle.fileno())
+    if not stat.S_ISREG(info.st_mode):
+        raise SystemExit("activation policy must be a regular file")
+    if os.geteuid() == 0 and (info.st_uid != 0 or info.st_mode & 0o022):
+        raise SystemExit("activation policy must remain root-owned and not group/world writable")
+    content = handle.read()
+    if b"\x00" in content:
+        raise SystemExit("activation policy contains a NUL byte")
+    text = content.decode("utf-8")
+    print(hashlib.sha256(content).hexdigest())
+    if sys.argv[2] == "snapshot":
+        sys.stdout.write(text)
+PY
+}
 
+load_config(){
+  # Parse only the in-memory snapshot returned by one nonblocking, validated
+  # regular descriptor. Reopening the path here could block on a replaced FIFO.
+  local line key value
   while IFS= read -r line || [[ -n "$line" ]]; do
     [[ -z "$line" || "$line" == \#* ]] && continue
     [[ "$line" == *=* ]] || die "invalid activation config line: $line"
@@ -191,7 +212,7 @@ load_config(){
       VALIDATION_MEMORY_RESERVE) VALIDATION_MEMORY_RESERVE="$value" ;;
       *) die "unsupported activation config key: $key" ;;
     esac
-  done <"$CONFIG_FILE"
+  done <<<"$ACTIVATION_POLICY_CONTENT"
 }
 
 validate_configuration(){
@@ -1408,7 +1429,15 @@ need_cmd python3
 need_cmd realpath
 need_cmd systemctl
 need_cmd sync
+ACTIVATION_POLICY_SNAPSHOT="$(activation_policy_snapshot snapshot)" \
+  || die "cannot inspect root-owned activation policy"
+ACTIVATION_POLICY_FINGERPRINT="${ACTIVATION_POLICY_SNAPSHOT%%$'\n'*}"
+ACTIVATION_POLICY_CONTENT=""
+if [[ "$ACTIVATION_POLICY_SNAPSHOT" == *$'\n'* ]]; then
+  ACTIVATION_POLICY_CONTENT="${ACTIVATION_POLICY_SNAPSHOT#*$'\n'}"
+fi
 load_config
+unset ACTIVATION_POLICY_SNAPSHOT ACTIVATION_POLICY_CONTENT
 if [[ -n "$CHECK_MEMORY_MAX" ]]; then
   VALIDATION_MEMORY_MAX="$CHECK_MEMORY_MAX"      # one diagnostic check only; checked by validate_configuration like the configured value
 fi
@@ -1416,6 +1445,11 @@ validate_configuration
 install -d -m 0755 "$(dirname "$LOCK_FILE")"
 exec 9>"$LOCK_FILE"
 flock -n 9 || die "another release activation is already running"
+# Bind every validated setting, including lock identity, service names and
+# paths. A queued invocation must not act on a configuration superseded by
+# uninstall or another administrative operation while it acquired this lock.
+[[ "$(activation_policy_snapshot fingerprint)" == "$ACTIVATION_POLICY_FINGERPRINT" ]] \
+  || die "root-owned activation policy changed while acquiring the activation lock; nothing was changed"
 [[ -x "$MANIFEST_TOOL" ]] || die "trusted manifest validator not executable: $MANIFEST_TOOL"
 [[ -x "$STATE_TOOL" ]] || die "trusted state compatibility tool not executable: $STATE_TOOL"
 [[ -f "$COMPONENTS_FILE" ]] || die "trusted component policy missing: $COMPONENTS_FILE"

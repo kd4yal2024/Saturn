@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "tests/test-xdma-hardening-offline.py",
+      "previous_sha256": "49aebf8d929ddf6529e87dfbe37f8963a3c0daf1dbde1b36fcd54baf29549136",
+      "sha256": "ad13335fb053a34a4ca0b7730c29f48f0bd904c13ef2ece8aa25ab8643a429dd",
+      "origin": "verified source-only reconstruction of reported XDMA 0ff93661ff748c61405d8d317dc3ff9381300d75",
+      "purpose": "Keep the driver host and kernel fixture sources matched to the imported driver."
+    },
+    {
+      "path": "tests/xdma-hardening-kernel/generate.py",
+      "previous_sha256": "ca72e19432291ec43daecae326f81a1fad6cdbf95c4f526819bf226ee80b86c4",
+      "sha256": "6e54ee3018ccb63d121b00df55c112e94950c6fd3d35755257c34eb3d14e3a26",
+      "origin": "verified source-only reconstruction of reported XDMA 0ff93661ff748c61405d8d317dc3ff9381300d75",
+      "purpose": "Keep the driver host and kernel fixture sources matched to the imported driver."
+    },
+    {
+      "path": "tests/xdma-hardening-kernel/xdma_hardening_fixture.c",
+      "previous_sha256": "0219ad56f285e31aa0b1ac058e512cd6127c0565d3f79036fdfa9572ff163ff6",
+      "sha256": "07bca8e103330dfc214d7663d3b35de18acedee04af4619a74668b7aad2a3b0b",
+      "origin": "verified source-only reconstruction of reported XDMA 0ff93661ff748c61405d8d317dc3ff9381300d75",
+      "purpose": "Keep the driver host and kernel fixture sources matched to the imported driver."
+    }
+  ]
+}

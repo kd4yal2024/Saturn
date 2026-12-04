@@ -43,7 +43,7 @@
 //
 // mem read/write variables:
 //
-	int register_fd;                             // device identifier
+	int register_fd = -1;                             // device identifier
 
 
 //
@@ -70,7 +70,7 @@ void DumpMemoryBuffer(const unsigned char *MemPtr, uint32_t Length)
 
 //
 // initiate a DMA from the FPGA with specified parameters
-// returns 1 if success, else 0
+// returns 0 on an exact read, or a negative error
 // fd: file device (an open file)
 // DestData: pointer to memory block to transfer
 // Length: number of bytes to copy
@@ -90,13 +90,15 @@ int DMAReadFromFPGA(int fd, unsigned char *DestData, uint32_t Length, uint32_t A
 		return -EIO;
 	}
 
-	// write data to FPGA from memory buffer
 	rc = read(fd, DestData, Length);
-	if (rc < 0)
+	if (rc != (ssize_t)Length)
 	{
-		printf("read 0x%" PRIx32 " @ 0x%jx failed %zd.\n", Length, (uintmax_t)OffsetAddr, rc);
-		perror("DMA read");
-		return -EIO;
+		int error = rc < 0 ? errno : EIO;
+
+		fprintf(stderr, "DMA read at 0x%jx expected %" PRIu32
+			" bytes, returned %zd: %s\n",
+			(uintmax_t)OffsetAddr, Length, rc, strerror(error));
+		return -error;
 	}
 	return 0;
 }
@@ -172,7 +174,8 @@ int main(void)
 
 	uint32_t RegisterValue;
 	uint32_t Depth = 0;
-	FILE *fp;
+	FILE *fp = NULL;
+	int status = EXIT_FAILURE;
 	uint32_t SampleCounter = 0;
 
 	unsigned char* ReadPtr;									// pointer for reading out an I or Q sample
@@ -215,6 +218,10 @@ int main(void)
 // open CSV file
 //
 	fp = fopen("sine.csv", "w");
+	if (!fp) {
+		perror("sine.csv");
+		goto out;
+	}
 
 //
 // now read the user access register (it should have a date code)
@@ -277,7 +284,10 @@ int main(void)
 		}
 
 		printf("DMA read %d bytes from destination to base\n", VTRANSFERSIZE);
-		DMAReadFromFPGA(DMAReadfile_fd, BasePtr, VTRANSFERSIZE, AXIBaseAddress);
+		if (DMAReadFromFPGA(DMAReadfile_fd, BasePtr, VTRANSFERSIZE, AXIBaseAddress)) {
+			RegisterWrite(0xA000, 2);
+			goto out;
+		}
 		HeadPtr = BasePtr + VTRANSFERSIZE;
 
 	}  //while(SampleCounter < 10000)
@@ -293,7 +303,7 @@ int main(void)
 		RegisterValue = RegisterRead(0x9000);				// read the FIFO Depth register
 		printf("FIFO Depth register at end after multiple DMA transfers = %d\n", RegisterValue);
 
-	fclose(fp);
+	status = EXIT_SUCCESS;
 
 
 
@@ -301,8 +311,12 @@ int main(void)
 // close down. Deallocate memory and close files
 //
 out:
-	close(DMAReadfile_fd);
-	close(register_fd);
-
+	if (fp && fclose(fp))
+		status = EXIT_FAILURE;
+	if (DMAReadfile_fd >= 0)
+		close(DMAReadfile_fd);
+	if (register_fd >= 0)
+		close(register_fd);
 	free(ReadBuffer);
+	return status;
 }

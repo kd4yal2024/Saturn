@@ -1,13 +1,17 @@
 import { spawn } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 export const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 export async function chromeSession(output, run, options = {}) {
+  const profile = options.profileRoot
+    ? mkdtempSync(join(options.profileRoot,'saturn-profile-'))
+    : join(output,'profile');
   const chrome = spawn(process.env.CHROMIUM || 'google-chrome', [
     '--headless=new','--no-sandbox','--disable-dev-shm-usage','--no-first-run',
     '--disable-background-networking','--disable-extensions','--disable-sync',
     '--disable-popup-blocking','--autoplay-policy=no-user-gesture-required',
     '--mute-audio','--enable-precise-memory-info','--window-size=1600,1100',
-    '--remote-debugging-pipe',`--user-data-dir=${join(output,'profile')}`,'about:blank',
+    '--remote-debugging-pipe',`--user-data-dir=${profile}`,'about:blank',
   ], {stdio:['ignore','ignore','pipe','pipe','pipe']});
   let next=0, buffer='', stderr=''; const pending=new Map();
   chrome.stderr.on('data', data=>{stderr+=data});

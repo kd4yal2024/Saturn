@@ -14,16 +14,23 @@
 #include <time.h>
 #include <errno.h>
 #include <sys/types.h>
+#include <sys/ioctl.h>
+#include "../xdma/cdev_sgdma.h"
 
-/*
- * man 2 write:
- * On Linux, write() (and similar system calls) will transfer at most
- * 	0x7ffff000 (2,147,479,552) bytes, returning the number of bytes
- *	actually transferred.  (This is true on both 32-bit and 64-bit
- *	systems.)
+/* Match the driver's bounded synchronous ownership allocation.  Chunking
+ * preserves ordinary memory offsets; fixed-address endpoints keep their base.
+ * Streaming endpoints ignore AXI memory addresses.
  */
+#define RW_MAX_SIZE (4U * 1024U * 1024U)
 
-#define RW_MAX_SIZE	0x7ffff000
+static int dma_buffer_fixed_address(int fd)
+{
+	int mode = XDMA_ADDRMODE_MEMORY;
+
+	/* Regular files do not implement this ioctl and retain normal offsets. */
+	return ioctl(fd, IOCTL_XDMA_ADDRMODE_GET, &mode) == 0 &&
+		mode == XDMA_ADDRMODE_FIXED;
+}
 
 int verbose = 0;
 
@@ -48,6 +55,7 @@ ssize_t read_to_buffer(char *fname, int fd, char *buffer, uint64_t size,
 	char *buf = buffer;
 	off_t offset = base;
 	int loop = 0;
+	int fixed_address = dma_buffer_fixed_address(fd);
 
 	while (count < size) {
 		uint64_t bytes = size - count;
@@ -55,7 +63,7 @@ ssize_t read_to_buffer(char *fname, int fd, char *buffer, uint64_t size,
 		if (bytes > RW_MAX_SIZE)
 			bytes = RW_MAX_SIZE;
 
-		if (offset) {
+		if (offset || fixed_address) {
 			rc = lseek(fd, offset, SEEK_SET);
 			if (rc != offset) {
 				fprintf(stderr, "%s, seek off 0x%lx != 0x%lx.\n",
@@ -75,14 +83,15 @@ ssize_t read_to_buffer(char *fname, int fd, char *buffer, uint64_t size,
 		}
 
 		count += rc;
-		if (rc != bytes) {
+		if ((uint64_t)rc != bytes) {
 			fprintf(stderr, "%s, read underflow 0x%lx/0x%lx @ 0x%lx.\n",
 				fname, rc, bytes, offset);
 			break;
 		}
 
 		buf += bytes;
-		offset += bytes;
+		if (!fixed_address)
+			offset += bytes;
 		loop++;
 	}
 
@@ -100,6 +109,7 @@ ssize_t write_from_buffer(char *fname, int fd, char *buffer, uint64_t size,
 	char *buf = buffer;
 	off_t offset = base;
 	int loop = 0;
+	int fixed_address = dma_buffer_fixed_address(fd);
 
 	while (count < size) {
 		uint64_t bytes = size - count;
@@ -107,7 +117,7 @@ ssize_t write_from_buffer(char *fname, int fd, char *buffer, uint64_t size,
 		if (bytes > RW_MAX_SIZE)
 			bytes = RW_MAX_SIZE;
 
-		if (offset) {
+		if (offset || fixed_address) {
 			rc = lseek(fd, offset, SEEK_SET);
 			if (rc != offset) {
 				fprintf(stderr, "%s, seek off 0x%lx != 0x%lx.\n",
@@ -127,13 +137,14 @@ ssize_t write_from_buffer(char *fname, int fd, char *buffer, uint64_t size,
 		}
 
 		count += rc;
-		if (rc != bytes) {
+		if ((uint64_t)rc != bytes) {
 			fprintf(stderr, "%s, write underflow 0x%lx/0x%lx @ 0x%lx.\n",
 				fname, rc, bytes, offset);
 			break;
 		}
 		buf += bytes;
-		offset += bytes;
+		if (!fixed_address)
+			offset += bytes;
 
 		loop++;
 	}	

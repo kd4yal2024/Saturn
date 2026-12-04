@@ -117,22 +117,67 @@ MODULE_DEVICE_TABLE(pci, pci_ids);
 
 static void xpdev_release(struct kobject *kobj)
 {
-	kfree(container_of(kobj, struct xdma_pci_dev, cdev_lifetime));
+	struct xdma_pci_dev *xpdev =
+		container_of(kobj, struct xdma_pci_dev, cdev_lifetime);
+
+	/* The cdev parent reference outlives open files and their VMAs. */
+	xdma_device_put(xpdev->xdev);
+	kfree(xpdev);
 }
 
 static const struct kobj_type xpdev_ktype = {
 	.release = xpdev_release,
 };
 
+static void xpdev_fault_work(struct work_struct *work)
+{
+	struct xdma_pci_dev *xpdev =
+		container_of(work, struct xdma_pci_dev, fault_work);
+
+	xpdev_stop_access(xpdev);
+	up_write(&xpdev->access_lock);
+}
+
+static void xpdev_fault_notify(void *context)
+{
+	struct xdma_pci_dev *xpdev = context;
+	unsigned long flags;
+	int i;
+
+	/* The PCI binding owns this work until remove cancels it.  Serialize
+	 * scheduling against removal before it starts draining operations.
+	 */
+	spin_lock_irqsave(&xpdev->fault_lock, flags);
+	smp_store_release(&xpdev->interfaces_ready, false);
+	if (!xpdev->removing)
+		schedule_work(&xpdev->fault_work);
+	spin_unlock_irqrestore(&xpdev->fault_lock, flags);
+	for (i = 0; i < MAX_USER_IRQ; i++)
+		wake_up_interruptible_all(&xpdev->xdev->user_irq[i].events_wq);
+}
+
 static void xpdev_free(struct xdma_pci_dev *xpdev)
 {
 	struct xdma_dev *xdev = xpdev->xdev;
+	unsigned long flags;
+
+	spin_lock_irqsave(&xpdev->fault_lock, flags);
+	xpdev->removing = true;
+	smp_store_release(&xpdev->interfaces_ready, false);
+	spin_unlock_irqrestore(&xpdev->fault_lock, flags);
+	xdma_device_begin_remove(xdev);
+	cancel_work_sync(&xpdev->fault_work);
 
 	pr_info("xpdev 0x%p, destroy_interfaces, xdev 0x%p.\n", xpdev, xdev);
+	xpdev_stop_access(xpdev);
 	xpdev_destroy_interfaces(xpdev);
-	xpdev->xdev = NULL;
 	pr_info("xpdev 0x%p, xdev 0x%p xdma_device_close.\n", xpdev, xdev);
 	xdma_device_close(xpdev->pdev, xdev);
+	if (xdev) {
+		xdev->fault_notify = NULL;
+		xdev->fault_context = NULL;
+	}
+	up_write(&xpdev->access_lock);
 	kobject_put(&xpdev->cdev_lifetime);
 }
 
@@ -145,6 +190,11 @@ static struct xdma_pci_dev *xpdev_alloc(struct pci_dev *pdev)
 	memset(xpdev, 0, sizeof(*xpdev));
 
 	xpdev->magic = MAGIC_DEVICE;
+	init_rwsem(&xpdev->access_lock);
+	spin_lock_init(&xpdev->fault_lock);
+	INIT_WORK(&xpdev->fault_work, xpdev_fault_work);
+	mutex_init(&xpdev->mappings_lock);
+	INIT_LIST_HEAD(&xpdev->mappings);
 	xpdev->pdev = pdev;
 	xpdev->user_max = MAX_USER_IRQ;
 	xpdev->h2c_channel_max = XDMA_CHANNEL_NUM_MAX;
@@ -184,6 +234,10 @@ static int probe_one(struct pci_dev *pdev, const struct pci_device_id *id)
 		goto err_out;
 	}
 	xpdev->xdev = hndl;
+	/* Separate the PCI binding's reference from the cdev lifetime. */
+	xdma_device_get(xpdev->xdev);
+	xpdev->xdev->fault_context = xpdev;
+	xpdev->xdev->fault_notify = xpdev_fault_notify;
 
 	if (xpdev->user_max < 0 || xpdev->user_max > MAX_USER_IRQ) {
 		pr_err("Maximum users limit reached\n");
@@ -267,56 +321,15 @@ static void remove_one(struct pci_dev *pdev)
 }
 
 static pci_ers_result_t xdma_error_detected(struct pci_dev *pdev,
-					pci_channel_state_t state)
+						pci_channel_state_t state)
 {
 	struct xdma_pci_dev *xpdev = dev_get_drvdata(&pdev->dev);
 
-	switch (state) {
-	case pci_channel_io_normal:
-		return PCI_ERS_RESULT_CAN_RECOVER;
-	case pci_channel_io_frozen:
-		pr_warn("dev 0x%p,0x%p, frozen state error, reset controller\n",
-			pdev, xpdev);
-		xdma_device_offline(pdev, xpdev->xdev);
-		pci_disable_device(pdev);
-		return PCI_ERS_RESULT_NEED_RESET;
-	case pci_channel_io_perm_failure:
-		pr_warn("dev 0x%p,0x%p, failure state error, req. disconnect\n",
-			pdev, xpdev);
-		return PCI_ERS_RESULT_DISCONNECT;
-	}
-	return PCI_ERS_RESULT_NEED_RESET;
-}
-
-static pci_ers_result_t xdma_slot_reset(struct pci_dev *pdev)
-{
-	struct xdma_pci_dev *xpdev = dev_get_drvdata(&pdev->dev);
-
-	pr_info("0x%p restart after slot reset\n", xpdev);
-	if (pci_enable_device_mem(pdev)) {
-		pr_info("0x%p failed to renable after slot reset\n", xpdev);
-		return PCI_ERS_RESULT_DISCONNECT;
-	}
-
-	pci_set_master(pdev);
-	pci_restore_state(pdev);
-	pci_save_state(pdev);
-	if (xdma_device_online(pdev, xpdev->xdev))
-		return PCI_ERS_RESULT_DISCONNECT;
-
-	return PCI_ERS_RESULT_RECOVERED;
-}
-
-static void xdma_error_resume(struct pci_dev *pdev)
-{
-	struct xdma_pci_dev *xpdev = dev_get_drvdata(&pdev->dev);
-
-	pr_info("dev 0x%p,0x%p.\n", pdev, xpdev);
-#if KERNEL_VERSION(5, 7, 0) <= LINUX_VERSION_CODE
-	pci_aer_clear_nonfatal_status(pdev);
-#else
-	pci_cleanup_aer_uncorrect_error_status(pdev);
-#endif
+	dev_err(&pdev->dev, "PCI error state %d; fencing DMA until full power cycle\n",
+		state);
+	if (xpdev && xpdev->xdev)
+		xdma_device_pci_fault(xpdev->xdev);
+	return PCI_ERS_RESULT_DISCONNECT;
 }
 
 #if KERNEL_VERSION(4, 13, 0) <= LINUX_VERSION_CODE
@@ -333,7 +346,8 @@ static void xdma_reset_done(struct pci_dev *pdev)
 	struct xdma_pci_dev *xpdev = dev_get_drvdata(&pdev->dev);
 
 	pr_info("dev 0x%p,0x%p.\n", pdev, xpdev);
-	xdma_device_online(pdev, xpdev->xdev);
+	if (xdma_device_online(pdev, xpdev->xdev))
+		dev_warn(&pdev->dev, "reset left the XDMA binding offline\n");
 }
 
 #elif KERNEL_VERSION(3, 16, 0) <= LINUX_VERSION_CODE
@@ -352,8 +366,6 @@ static void xdma_reset_notify(struct pci_dev *pdev, bool prepare)
 
 static const struct pci_error_handlers xdma_err_handler = {
 	.error_detected	= xdma_error_detected,
-	.slot_reset	= xdma_slot_reset,
-	.resume		= xdma_error_resume,
 #if KERNEL_VERSION(4, 13, 0) <= LINUX_VERSION_CODE
 	.reset_prepare	= xdma_reset_prepare,
 	.reset_done	= xdma_reset_done,

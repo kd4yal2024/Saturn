@@ -9276,7 +9276,7 @@
       const ALLOWED_COMMANDS = Object.freeze([
         "audio_codec", "audio_gain", "audio_samplerate", "audio_start", "audio_stop", "audio_stream_channels",
         "audio_stream_samples", "audio_stream_sample_type", "iq_start", "iq_stop", "saturn_display", "saturn_display_ack",
-        "saturn_ping", "session_open",
+        "saturn_ping", "saturn_rx_trace", "session_open",
       ]);
       const allowed = new Set(ALLOWED_COMMANDS);
       function requested(search) {
@@ -9979,6 +9979,45 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
       pcmBytesPerSec: 0, opusBytesPerSec: 0, decodedFrames: 0, pcmFrames: 0, opusFrames: 0,
       malformedFrames: 0, malformedRun: 0, decodeErrors: 0, lateDrops: 0, resyncs: 0,
     };
+    const rxTraceCapture = typeof _next.RxTraceCapture === "function"
+      ? new _next.RxTraceCapture(pageQueryValue("rx_audio_trace") === "1") : null;
+    const rxTraceObservedContexts = new WeakSet();
+    function syncRxTraceCapture() {
+      if (!rxTraceCapture?.enabled) return;
+      const ctx = state.audioCtx;
+      rxTraceCapture.observeState({
+        connected: state.connected === true && state.bridgeReady === true &&
+          state.audioStreaming === true && !txReceiveSuppressionActive(),
+        connectionGeneration: state.connectionGeneration,
+        codecGeneration: rxOpus.epoch,
+        workletGeneration: rxAudioRecorder.generation,
+        codec: rxAudioCodecSession.accepted,
+        contextState: ctx?.state || "unavailable",
+        workletMode: state.audioWorkletMode || "legacy",
+      }, performance.now());
+      if (ctx && !rxTraceObservedContexts.has(ctx)) {
+        rxTraceObservedContexts.add(ctx);
+        ctx.addEventListener?.("statechange", () => {
+          if (ctx !== state.audioCtx) return;
+          syncRxTraceCapture();
+          rxTraceCapture.reset(`context-state-${ctx.state}`, performance.now());
+        });
+      }
+    }
+    function tickRxTraceCapture() {
+      if (!rxTraceCapture?.enabled) return;
+      syncRxTraceCapture();
+      const ctx = state.audioCtx;
+      if (ctx?.state === "running" && state.audioWorkletMode === "msg") {
+        const before = performance.now();
+        const contextSeconds = ctx.currentTime;
+        const after = performance.now();
+        rxTraceCapture.contextAnchor(before, contextSeconds, after, ctx.sampleRate);
+      }
+      for (const command of rxTraceCapture.tick(performance.now())) sendTci(command);
+    }
+    if (rxTraceCapture?.enabled) window.setInterval(tickRxTraceCapture, 250);
+
     let instrumentMeterMode = _next.normalizeInstrumentMeterMode(
       safeLocalStorageGet(INSTRUMENT_METER_MODE_KEY)
     );
@@ -16164,6 +16203,7 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
         return;
       }
       if (state.audioWorkletMode === "msg" && state.rxWorkletNode) {
+        syncRxTraceCapture();
         state.rxWorkletNode.port.postMessage({ type: "gain", value: gain });
         state.rxWorkletNode.port.postMessage({ type: "mute", value: gain <= 0 });
         return;
@@ -17661,7 +17701,8 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
         reconnectReason: reconnectSnapshot.lastReason,
       });
       const codecDiagnostic = rxAudioCodecSnapshot();
-      return `${audioDiagnostic}\n\nRX codec A/B (set ?rx_audio_codec=pcm for PCM, reload for Opus auto):\n${JSON.stringify(codecDiagnostic, null, 2)}\n\nDisplay pipeline (browser timing, not audio/display synchronization):\n${JSON.stringify(displayPipelineSnapshot(now), null, 2)}\n\nRX underrun recorder (context-clock delivery delay excludes time while AudioContext is suspended; bounded metadata, no audio):\n${JSON.stringify(rxAudioRecorder, null, 2)}`;
+      const recorder = { ...rxAudioRecorder, capture: rxTraceCapture?.snapshot() || null };
+      return `${audioDiagnostic}\n\nRX codec A/B (set ?rx_audio_codec=pcm for PCM, reload for Opus auto):\n${JSON.stringify(codecDiagnostic, null, 2)}\n\nDisplay pipeline (browser timing, not audio/display synchronization):\n${JSON.stringify(displayPipelineSnapshot(now), null, 2)}\n\nRX underrun recorder (context-clock delivery delay excludes time while AudioContext is suspended; bounded metadata, no audio):\n${JSON.stringify(recorder, null, 2)}`;
     }
 
     async function copyRxLatencyDiagnostic() {
@@ -19840,6 +19881,13 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
           state.rxWorkletTelemetryAt = performance.now();
           if (data.diagnostic) {
             const { episodes, ...latest } = data.diagnostic;
+            if (rxTraceCapture?.enabled) {
+              syncRxTraceCapture();
+              const observedAt = performance.now();
+              for (const episode of [...(episodes || []), ...(latest.activeEpisode ? [latest.activeEpisode] : [])]) {
+                if (episode.missingFrames > 0) rxTraceCapture.incident(episode.startContextMs, observedAt, episode.before);
+              }
+            }
             rxAudioRecorder.latest = { ...latest, receivedAtIso: new Date().toISOString(),
               visibility: document.visibilityState, contextState: ctx.state };
             for (const episode of episodes || []) {
@@ -21661,6 +21709,10 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
     }
 
     function handleTciText(text) {
+      const rxTraceReceivedAt = performance.now();
+      syncRxTraceCapture();
+      rxTraceCapture?.observe(text, rxTraceReceivedAt);
+      text = text.split(";").filter(command => !command.startsWith("saturn_rx_trace:")).join(";");
       rfMonitor.observe(text, state.connectionGeneration, performance.now());
       correctionMonitor.observe(text, state.connectionGeneration, performance.now());
       text = text.split(";").filter(c => !c.startsWith("saturn_ps_spectrum:") && !c.startsWith("saturn_ps_spectrum_clock:") && !c.startsWith("saturn_ps_correction:")).join(";");
@@ -22077,6 +22129,7 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
         state.rxWorkletNode.port.postMessage(
           { type: "audio", left: playback.left, right: playback.right,
             diagnostic: { id: ++rxAudioRecorder.packetId, sequence: frame.header.sequence,
+              ...(frame.captureScope || {}),
               arrivedAtMs: arrivedAt, arrivedAtIso: new Date().toISOString(), arrivalGapMs,
               sourceFrames: frame.frames, sourceRate, targetRate,
               sentContextMs: state.audioCtx.currentTime * 1000,
@@ -22109,7 +22162,8 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
       rxOpus.pcmWindowBytes += buffer.byteLength;
       rxOpus.pcmFrames += 1;
       const { arrivalGapMs } = recordRxAudioArrival(frame, arrivedAt);
-      playRxDecodedAudio({ ...frame, codec: "pcm" }, arrivedAt, arrivalGapMs);
+      syncRxTraceCapture();
+      playRxDecodedAudio({ ...frame, codec: "pcm", captureScope: rxTraceCapture?.packetScope() }, arrivedAt, arrivalGapMs);
     }
 
     function createRxOpusDecoder(channels) {
@@ -22138,6 +22192,7 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
               rxOpus.decoderFramesOutput += 1;
               playRxDecodedAudio({
                 codec: "opus", frames: pcm.frames, left: pcm.left, right: pcm.right,
+                captureScope: metadata.captureScope,
                 header: { sampleRate: pcm.sampleRate, channels: metadata.channels, sequence: metadata.sequence },
               }, metadata.arrivedAt, metadata.arrivalGapMs);
             } catch (error) {
@@ -22200,7 +22255,9 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
       const decoder = rxOpus.decoder || createRxOpusDecoder(packet.channels);
       if (!decoder) return;
       const timestamp = packet.sequence * _next.RX_OPUS_FRAME_DURATION_US;
+      syncRxTraceCapture();
       rxOpus.pending.submit(timestamp, arrivedAt, {
+        captureScope: rxTraceCapture?.packetScope(),
         arrivedAt, arrivalGapMs, frames: packet.frames, sampleRate: packet.sampleRate,
         channels: packet.channels, sequence: packet.sequence,
       });

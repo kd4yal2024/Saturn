@@ -270,19 +270,14 @@ int bridge_mmap(struct file *file, struct vm_area_struct *vma)
 	 * and prevent the pages from being swapped out
 	 */
 #if LINUX_VERSION_CODE < KERNEL_VERSION(6, 3, 0)
-	vma->vm_flags |= VMEM_FLAGS;
+	vma->vm_flags |= VMEM_FLAGS | VM_PFNMAP;
 #else
-	vm_flags_set(vma, VMEM_FLAGS);
+	vm_flags_set(vma, VMEM_FLAGS | VM_PFNMAP);
 #endif
-	/* make MMIO accessible to user space */
-	rv = io_remap_pfn_range(vma, vma->vm_start, phys >> PAGE_SHIFT,
-			vsize, vma->vm_page_prot);
-	dbg_sg("vma=0x%p, vma->vm_start=0x%lx, phys=0x%llx, size=%lu = %d\n",
-		vma, vma->vm_start, phys >> PAGE_SHIFT, vsize, rv);
-
-	if (rv)
-		return -EAGAIN;
-	return 0;
+	/* Populate through the guarded fault callback only after VFS publishes
+	 * this VMA.  Removal can then revoke every inserted BAR PFN.
+	 */
+	return xdma_cdev_track_bar_mapping(file, vma, phys);
 }
 
 /*

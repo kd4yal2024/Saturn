@@ -6,6 +6,7 @@ The installer and activator are stand-ins that keep the real exit statuses (70 p
 unverified) and write the real record fields; the maintenance-lock tool is the real one."""
 from __future__ import annotations
 
+import contextlib
 import fcntl
 import json
 import os
@@ -13,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -35,6 +37,7 @@ mkdir -p "$FAKE_RELEASES/$(basename "$1")"
 
 FAKE_ACTIVATOR = r'''#!/usr/bin/env python3
 import json, os, subprocess, sys
+from pathlib import Path
 calls = os.environ["FAKE_CALLS"]
 open(calls, "a").write("activator " + " ".join(sys.argv[1:]) + "\n")
 commit = sys.argv[-1]
@@ -54,10 +57,24 @@ if os.environ.get("FAKE_ACTIVATOR_LOG"):
     # what the host looks like from inside the activation: is the release lock still held (by the inherited descriptor), and is any Python process
     # of the broker still resident (each one is memory the headless browser's headroom check counts against it)?
     held = subprocess.run([os.environ["FAKE_LOCK_TOOL"], "--lock-dir", os.environ["FAKE_LOCK_DIR"], "probe", "--operation", "x", "--resources", "release"], capture_output=True)
-    listing = subprocess.run(["ps", "-eo", "comm=,args="], capture_output=True, text=True).stdout.splitlines()
-    # anything that names the broker, except the small shell that hands over to --finish (whose arguments carry the broker's path): by process name, not by
-    # "python", because an interpreter may run under a loader of another name
-    resident = [line for line in listing if os.environ["FAKE_BROKER"] in line and line.split(None, 1)[0] != "bash"]
+    # The broker path is shared by concurrent fixture suites; FAKE_CALLS uniquely identifies this fixture and is inherited by its broker and activator.
+    # Match an exact argument, excluding the small bash hand-over to --finish. Do not require a Python process name: a loader may name it differently.
+    broker_arg = os.fsencode(os.environ["FAKE_BROKER"])
+    fixture_marker = b"FAKE_CALLS=" + os.fsencode(calls)
+    resident = []
+    for process in Path("/proc").iterdir():
+        if not process.name.isdecimal():
+            continue
+        try:
+            if broker_arg not in (process / "cmdline").read_bytes().split(b"\0"):
+                continue
+            if (process / "comm").read_text().strip() == "bash":
+                continue
+            if fixture_marker not in (process / "environ").read_bytes().split(b"\0"):
+                continue
+        except (FileNotFoundError, ProcessLookupError, PermissionError):
+            continue
+        resident.append(int(process.name))
     open(os.environ["FAKE_ACTIVATOR_LOG"], "a").write(f"release-lock-probe-rc={held.returncode}\nbroker-python-processes={len(resident)}\n")
 
 # Competing maintenance that starts AFTER the broker's last check (this program runs after it): the operations saturn-go starts through the lock tool, with
@@ -242,6 +259,34 @@ class PreflightTests(Rig):
         self.assertEqual(result.returncode, 2)
         self.assertIn("managed updates are disabled", result.stderr)
 
+    def test_nonregular_policy_is_refused_without_waiting_for_a_writer(self):
+        for name in ("install.conf", "activate.conf"):
+            with self.subTest(name=name):
+                path = self.root / name
+                original = path.read_bytes()
+                path.unlink()
+                os.mkfifo(path, 0o600)
+                try:
+                    result = subprocess.run([sys.executable, str(BROKER), "--preflight"],
+                                            env=self.env(), capture_output=True, text=True, timeout=3)
+                finally:
+                    path.unlink()
+                    path.write_bytes(original)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("not a regular file", result.stderr)
+                self.assertEqual(self.calls_text(), "")
+
+    def test_redirected_policy_is_refused_before_dispatch(self):
+        path = self.root / "activate.conf"
+        other = self.root / "other.conf"
+        other.write_bytes(path.read_bytes())
+        path.unlink()
+        path.symlink_to(other)
+        result = self.broker("--preflight")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("cannot safely open release policy", result.stderr)
+        self.assertEqual(self.calls_text(), "")
+
     def test_it_refuses_a_legacy_layout_unless_the_migration_is_explicit(self):
         self.current.unlink()
         refused = self.broker("--preflight")
@@ -364,6 +409,34 @@ class DispatchTests(Rig):
 class RunTests(Rig):
     def run_update(self, bundle=None, **env):
         return self.broker("--run", str(bundle or self.bundle()), **env)
+
+    @contextlib.contextmanager
+    def resident_broker(self, fixture):
+        """Keep a real broker resident on its own release lock without letting it install."""
+        with (fixture.root / "locks/release.lock").open("r+") as held:
+            fcntl.flock(held, fcntl.LOCK_EX)
+            process = subprocess.Popen([sys.executable, str(BROKER), "--run", str(fixture.bundle())],
+                                       env=fixture.env(SATURN_RELEASE_UPDATE_LOCK_WAIT="20"),
+                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            try:
+                deadline = time.monotonic() + 5
+                while time.monotonic() < deadline:
+                    self.assertIsNone(process.poll(), "control broker exited before waiting on its fixture lock")
+                    if fixture.status_file.exists() and fixture.status().get("phase") == "lock":
+                        break
+                    time.sleep(0.02)
+                else:
+                    self.fail("control broker did not reach its fixture lock")
+                yield process
+            finally:
+                # Reap this created process before releasing its lock, so the control never starts an installation.
+                if process.poll() is None:
+                    process.terminate()
+                try:
+                    process.communicate(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.communicate(timeout=5)
 
     def test_a_good_update_validates_installs_activates_and_reports_success(self):
         result = self.run_update()
@@ -506,6 +579,60 @@ class RunTests(Rig):
         self.assertEqual((status["status"], status["phase"]), ("error", "busy"))
         self.assertEqual(self.calls_text(), "")
         self.assertEqual(self.active(), OLD)
+
+    def test_policy_revoked_while_waiting_refuses_before_install(self):
+        bundle = self.bundle()
+        for resource in ("release", "radio"):
+            for revoke in ("disable", "remove", "activation_lock", "current_link", "install_root", "fifo"):
+                with self.subTest(resource=resource, revoke=revoke):
+                    self.set_config(enabled="1")
+                    self.status_file.unlink(missing_ok=True)
+                    with open(self.root / "locks" / (resource + ".lock"), "r+") as held:
+                        fcntl.flock(held, fcntl.LOCK_EX)
+                        process = subprocess.Popen(
+                            [sys.executable, str(BROKER), "--run", str(bundle)],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                            env=self.env(SATURN_RELEASE_UPDATE_LOCK_WAIT="10"))
+                        try:
+                            deadline = time.monotonic() + 5
+                            while time.monotonic() < deadline:
+                                if self.status_file.exists() and self.status().get("phase") == "lock":
+                                    break
+                                if process.poll() is not None:
+                                    self.fail("broker exited before waiting for the held lock")
+                                time.sleep(0.02)
+                            else:
+                                self.fail("broker never reached the held maintenance lock")
+                            if revoke == "disable":
+                                self.set_config(enabled="0")
+                            elif revoke == "remove":
+                                (self.root / "activate.conf").unlink()
+                            elif revoke == "fifo":
+                                (self.root / "activate.conf").unlink()
+                                os.mkfifo(self.root / "activate.conf", 0o600)
+                            elif revoke == "install_root":
+                                with (self.root / "install.conf").open("a") as config:
+                                    config.write('STAGING_ROOT="/changed/staging"\n')
+                            else:
+                                key = "LOCK_FILE" if revoke == "activation_lock" else "CURRENT_LINK"
+                                with (self.root / "activate.conf").open("a") as config:
+                                    config.write(f'{key}="/changed/path"\n')
+                            fcntl.flock(held, fcntl.LOCK_UN)
+                            stdout, stderr = process.communicate(timeout=15)
+                        finally:
+                            if process.poll() is None:
+                                process.kill()
+                                process.communicate()
+                            if revoke == "fifo":
+                                (self.root / "activate.conf").unlink(missing_ok=True)
+                    self.assertEqual(process.returncode, 2, stdout + stderr)
+                    self.assertEqual(self.status()["phase"], "refused")
+                    expected = ("disabled while waiting" if revoke in ("disable", "remove") else
+                                "not a regular file" if revoke == "fifo" else "policy changed while waiting")
+                    self.assertIn(expected, self.status()["message"])
+                    self.assertEqual(self.calls_text(), "")
+                    self.assertEqual(self.active(), OLD)
+                    self.assertFalse((self.releases / NEW).exists())
 
     def test_a_busy_radio_lock_means_nothing_is_changed(self):
         with open(self.root / "locks" / "radio.lock", "r+") as held:
@@ -682,6 +809,27 @@ class RunTests(Rig):
         self.assertEqual(self.run_update().returncode, 0)
         lines = (self.root / "activator.log").read_text().split()
         self.assertIn("broker-python-processes=0", lines, "a resident Python process is memory the browser's headroom check counts against it")
+
+    def test_resident_broker_from_another_fixture_is_not_counted(self):
+        other = Rig()
+        self.addCleanup(other.doCleanups)
+        other.setUp()
+        with self.resident_broker(other) as resident:
+            result = self.run_update()
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIsNone(resident.poll(), "the unrelated control broker must remain resident during activation")
+            self.assertIn("broker-python-processes=0", (self.root / "activator.log").read_text().split())
+        self.assertEqual(other.calls_text(), "", "the unrelated control broker must never install or activate")
+
+    def test_resident_broker_from_this_fixture_is_still_detected(self):
+        with self.resident_broker(self) as resident:
+            result = subprocess.run([str(self.tools / "saturn-release-activate-root.sh"), NEW],
+                                    env=self.env(FAKE_OUTCOME="refused"), capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIsNone(resident.poll(), "the matching control broker must remain resident during sampling")
+            self.assertIn("broker-python-processes=1", (self.root / "activator.log").read_text().split())
+        self.assertNotIn("installer", self.calls_text(), "the matching control broker must never install")
+        self.assertEqual(self.active(), OLD)
 
     def test_the_release_lock_stays_held_through_the_hand_over_to_the_activator(self):
         self.assertEqual(self.run_update().returncode, 0)

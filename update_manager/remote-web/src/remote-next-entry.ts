@@ -190,6 +190,7 @@ import {
   prepareAudioForPlayback,
 } from './audio/resample';
 import { buildAudioScopeSnapshot } from './audio/scope';
+import { RxTraceCapture } from './audio/rx-trace-capture';
 import {
   audioFramesToMilliseconds,
   formatRxLatencyDiagnostic,
@@ -451,6 +452,7 @@ const api = {
   PaCalibrationPanel, paCalibrationCommand, TxPowerDraft,
 
   // Audio
+  RxTraceCapture,
   volumeAmplitudeFromDb,
   AdaptivePlaybackRateController,
   prepareAudioForPlayback,

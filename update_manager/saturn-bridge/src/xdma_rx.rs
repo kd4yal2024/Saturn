@@ -694,7 +694,6 @@ struct FilledRxBuffer {
     observed_at: Instant,
     #[cfg(feature = "managed-puresignal")]
     feedback_scope: Option<crate::tx_thread::feedback_owner::Scope>,
-    #[cfg(feature = "managed-puresignal")]
     host_loss_before: bool,
 }
 
@@ -900,7 +899,6 @@ fn run_operational_reader(
             observed_at: read_started,
             #[cfg(feature = "managed-puresignal")]
             feedback_scope,
-            #[cfg(feature = "managed-puresignal")]
             host_loss_before: dropped_bytes != 0,
         });
         sequence = sequence.wrapping_add(1);
@@ -2885,7 +2883,6 @@ assert 'rf_safe' not in x
             observed_at: Instant::now(),
             #[cfg(feature = "managed-puresignal")]
             feedback_scope: None,
-            #[cfg(feature = "managed-puresignal")]
             host_loss_before: false,
         });
         let (second, dropped) = pool.acquire_for_reader().unwrap();
@@ -2898,7 +2895,6 @@ assert 'rf_safe' not in x
             observed_at: Instant::now(),
             #[cfg(feature = "managed-puresignal")]
             feedback_scope: None,
-            #[cfg(feature = "managed-puresignal")]
             host_loss_before: false,
         });
 
@@ -2912,7 +2908,6 @@ assert 'rf_safe' not in x
             observed_at: Instant::now(),
             #[cfg(feature = "managed-puresignal")]
             feedback_scope: None,
-            #[cfg(feature = "managed-puresignal")]
             host_loss_before: false,
         });
         assert_eq!(pool.ready_len(), 2);

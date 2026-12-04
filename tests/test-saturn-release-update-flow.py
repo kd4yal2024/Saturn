@@ -86,9 +86,18 @@ class Flow(B.Rig):
         self.builder.write_text(FAKE_BUILDER)
         self.builder.chmod(0o755)
         self.fake_systemd_run.write_text(RUN_THROUGH)
+        # This suite tests orchestration with a stand-in builder. Satisfy its
+        # command-discovery preflight without depending on a host Rust install;
+        # accidentally executing this discovery-only fixture must fail loudly.
+        self.discovery_bin = self.root / "toolchain-discovery"
+        self.discovery_bin.mkdir()
+        cargo = self.discovery_bin / "cargo"
+        cargo.write_text("#!/bin/sh\necho 'unexpected execution of discovery-only Cargo fixture' >&2\nexit 125\n")
+        cargo.chmod(0o755)
 
     def script(self, *flags, ref="main", at=SCRIPT, **env):
         environment = self.env(
+            PATH=str(self.discovery_bin) + os.pathsep + os.environ.get("PATH", os.defpath),
             SATURN_RELEASE_ACTIVATE_CONFIG=str(self.root / "activate.conf"), SATURN_RELEASE_UPDATE_BROKER=str(B.BROKER), SATURN_RELEASE_SUDO="env",
             SATURN_RELEASE_STAGING_DIR=str(self.staging), SATURN_RELEASE_BUILDER=str(self.builder), SATURN_RELEASE_MANIFEST_TOOL=str(self.root / "no-such-tool"),
             SATURN_SATURNGO_DEPLOY_STATUS_FILE=str(self.status_file), SATURN_ACTIVE_REPO_ROOT=str(self.checkout), SATURN_SATURNGO_POLICY_URL=str(self.remote),
@@ -114,7 +123,7 @@ class UnderThePagesEnvironment(Flow):
         (home / ".cargo/bin").mkdir(parents=True, exist_ok=True)
         if with_cargo:
             cargo = home / ".cargo/bin/cargo"
-            cargo.write_text("#!/bin/sh\necho cargo\n")
+            cargo.write_text("#!/bin/sh\necho 'unexpected execution of discovery-only Cargo fixture' >&2\nexit 125\n")
             cargo.chmod(0o755)
         return home
 

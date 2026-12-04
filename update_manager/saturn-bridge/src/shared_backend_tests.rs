@@ -1397,7 +1397,13 @@ impl RuntimeIo for Io {
                             stage = 6;
                         }
                     }
-                    4 if ingress.startup_ready() => {
+                    4 => {
+                        // Read the cleanup timestamps from the same published
+                        // generation that confirmed readiness.
+                        let Some(status) = ingress.startup_status() else {
+                            thread::sleep(Duration::from_millis(1));
+                            continue;
+                        };
                         assert!(link.restored().unwrap());
                         assert!(
                             status.authority_completed_ns.is_some()

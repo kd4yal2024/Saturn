@@ -38,12 +38,203 @@ def native(code):
 
 
 class Hardening(unittest.TestCase):
+    def test_streaming_eop_uses_cumulative_descriptor_count(self):
+        service = function("libxdma.c", "engine_service_final_transfer")
+        native(r"""
+#include <assert.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stddef.h>
+typedef uint32_t u32;
+#define DMA_FROM_DEVICE 1
+#define DMA_TO_DEVICE 2
+#define XDMA_STAT_C2H_ERR_MASK 1
+#define XDMA_STAT_H2C_ERR_MASK 2
+#define XDMA_STAT_BUSY 4
+#define XFER_FLAG_ST_C2H_EOP_RCVED 1
+#define RX_STATUS_EOP 1
+#define TRANSFER_STATE_SUBMITTED 1
+#define TRANSFER_STATE_COMPLETED 2
+#define TRANSFER_STATE_FAILED 3
+#define unlikely(value) (value)
+#define WARN_ON(value) assert(!(value))
+#define WRITE_ONCE(target, value) ((target) = (value))
+#define pr_err(...) ((void)0)
+#define pr_info(...) ((void)0)
+#define pr_debug(...) ((void)0)
+#define dbg_tfr(...) ((void)0)
+struct xdma_result { u32 status; };
+struct xdma_transfer {
+    u32 desc_num, desc_cmpl, flags, state;
+    struct xdma_result *res_virt;
+    bool cyclic;
+};
+struct xdma_engine {
+    u32 dir, status, desc_dequeued;
+    bool eop_flush;
+    struct { void *next; } transfer_list;
+};
+static unsigned int stops, wakes, dequeues;
+static void list_del(void *entry) { assert(entry); ++dequeues; }
+static void engine_status_dump(struct xdma_engine *engine) { (void)engine; }
+static void engine_err_handle(struct xdma_engine *engine,
+                              struct xdma_transfer *transfer, u32 count)
+{
+    (void)engine; (void)transfer; (void)count;
+    assert(false);
+}
+static void engine_service_shutdown(struct xdma_engine *engine)
+{
+    (void)engine;
+    ++stops;
+}
+static struct xdma_transfer *engine_transfer_completion(
+    struct xdma_engine *engine, struct xdma_transfer *transfer)
+{
+    assert(engine->transfer_list.next == transfer);
+    ++wakes;
+    return transfer;
+}
+""" + service + r"""
+int main(void)
+{
+    struct xdma_result results[4] = {0};
+    struct xdma_transfer transfer = {
+        .desc_num = 4, .res_virt = results, .state = TRANSFER_STATE_SUBMITTED,
+    };
+    struct xdma_engine engine = {
+        .dir = DMA_FROM_DEVICE, .eop_flush = true, .desc_dequeued = 7,
+        .transfer_list.next = &transfer,
+    };
+    u32 counts[] = {1, 1, 2, 2};
+    for (size_t i = 0; i < 3; ++i) {
+        assert(!engine_service_final_transfer(&engine, &transfer, &counts[i]));
+        assert(transfer.desc_cmpl == counts[i]);
+        assert(transfer.state == TRANSFER_STATE_SUBMITTED);
+        assert(engine.desc_dequeued == 7 && !stops && !wakes && !dequeues);
+    }
+    results[1].status = RX_STATUS_EOP;
+    assert(engine_service_final_transfer(&engine, &transfer, &counts[3]) == &transfer);
+    assert(transfer.desc_cmpl == 2 && engine.desc_dequeued == 9);
+    assert(transfer.state == TRANSFER_STATE_COMPLETED);
+    assert(stops == 1 && wakes == 1 && dequeues == 1);
+    engine.eop_flush = false;
+    engine.status = XDMA_STAT_BUSY;
+    transfer.state = TRANSFER_STATE_SUBMITTED;
+    u32 short_count = 1;
+    u32 exact_count = 4;
+    assert(!engine_service_final_transfer(&engine, &transfer, &short_count));
+    assert(transfer.state == TRANSFER_STATE_SUBMITTED && wakes == 1);
+    assert(engine_service_final_transfer(&engine, &transfer, &exact_count) == &transfer);
+    assert(transfer.state == TRANSFER_STATE_COMPLETED && wakes == 2);
+    transfer.state = TRANSFER_STATE_SUBMITTED;
+    u32 excess_count = 5;
+    assert(engine_service_final_transfer(&engine, &transfer, &excess_count) == &transfer);
+    assert(transfer.state == TRANSFER_STATE_FAILED && wakes == 3);
+    return 0;
+}
+""")
+    def test_msi_service_requires_published_work_and_preserves_latched_errors(self):
+        service = function("libxdma.c", "engine_service")
+        native(r"""
+#include <assert.h>
+#include <errno.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+typedef uint32_t u32;
+#define WB_COUNT_MASK 0x00ffffffu
+#define WB_ERR_MASK 0x80000000u
+#define XDMA_STAT_BUSY 1u
+#define XDMA_STAT_DESC_ERR_MASK 2u
+#define XDMA_STAT_H2C_ERR_MASK 6u
+#define XDMA_STAT_C2H_ERR_MASK 10u
+#define pr_err(...) ((void)0)
+#define dbg_tfr(...) ((void)0)
+struct xdma_transfer {
+    unsigned int desc_num;
+    bool published, cyclic;
+};
+struct xdma_engine {
+    unsigned int status;
+    bool running, eop_flush;
+    struct { u32 completed_desc_count, status_rc; } *regs;
+    struct xdma_transfer *transfer_list;
+};
+#define list_empty(head) (!*(head))
+#define list_first_entry(head, type, entry) (*(head))
+static unsigned int first_status, completed, reviewed_status;
+static unsigned int status_reads, submissions, resumes;
+static u32 read_register(u32 *value) { return *value; }
+static int engine_status_read(struct xdma_engine *engine, bool clear, bool dump)
+{
+    assert(clear && !dump);
+    engine->status = first_status;
+    ++status_reads;
+    return 0;
+}
+static int engine_service_shutdown(struct xdma_engine *engine)
+{
+    engine->running = false;
+    return 0;
+}
+static int engine_service_resume(struct xdma_engine *engine)
+{
+    (void)engine;
+    ++resumes;
+    return 0;
+}
+static int engine_service_perf(struct xdma_engine *engine, u32 count)
+{
+    (void)engine;
+    (void)count;
+    return 0;
+}
+static void engine_service_final_transfer(struct xdma_engine *engine,
+                                         struct xdma_transfer *transfer, u32 *count)
+{
+    assert(transfer->published);
+    completed = *count;
+    reviewed_status = engine->status;
+    ++submissions;
+}
+""" + service + r"""
+int main(void)
+{
+    struct xdma_engine engine = {0};
+    struct xdma_transfer transfer = {.desc_num = 4};
+    typeof(*engine.regs) registers = {.completed_desc_count = 4};
+    engine.regs = &registers;
+    engine.transfer_list = &transfer;
+    first_status = XDMA_STAT_BUSY;
+    assert(engine_service(&engine, 0) == 0);
+    assert(status_reads == 1 && submissions == 0); /* idle duplicate */
+    engine.running = true;
+    assert(engine_service(&engine, 0) == 0);
+    assert(submissions == 0); /* queued but unpublished */
+    transfer.published = true;
+    registers.completed_desc_count = 0;
+    assert(engine_service(&engine, 0) == 0);
+    assert(submissions == 0); /* shared IRQ, no descriptor progress */
+    registers.completed_desc_count = 4;
+    assert(engine_service(&engine, 0) == 0);
+    assert(submissions == 1 && completed == 4 && reviewed_status == 0);
+    first_status |= XDMA_STAT_C2H_ERR_MASK;
+    assert(engine_service(&engine, 0) == 0);
+    assert(submissions == 2 && reviewed_status == XDMA_STAT_C2H_ERR_MASK);
+    assert(resumes == 2);
+    return 0;
+}
+""")
+
     def test_descriptor_queue_rejection(self):
         submit = function("libxdma.c", "xdma_xfer_submit")
         start = submit.index("rv = transfer_queue(engine, xfer)")
         fail = submit[start:submit.index("goto unmap_sgl;", start)]
         self.assertIn("transfer_desc_release(engine, xfer, true)", fail)
-        self.assertLess(fail.index("transfer_desc_release"), fail.index("mutex_unlock"))
+        self.assertLess(fail.index("xfer->published"), fail.index("transfer_desc_release"))
+        cleanup = submit[submit.index("unmap_sgl:"):]
+        self.assertLess(cleanup.index("dma_unmap_sg"), cleanup.index("mutex_unlock"))
         self.assertNotIn("engine->desc_used -=", submit)
 
     def test_descriptor_publication_boundary(self):
@@ -126,121 +317,97 @@ int main(void)
         self.assertIn("sgt->orig_nents, dir", submit)
         self.assertNotIn("XFER_FLAG_NEED_UNMAP", submit)
 
-    def test_page_acquisition_cleanup(self):
-        cleanup = function("cdev_sgdma.c", "char_sgdma_unmap_user_buf")
-        prepare = function("cdev_sgdma.c", "char_sgdma_map_user_buf_to_sgl")
+    def test_private_dma_page_allocation_and_copy_cleanup(self):
+        cleanup = function("cdev_sgdma.c", "char_sgdma_free_dma_buf")
+        prepare = function("cdev_sgdma.c", "char_sgdma_alloc_dma_buf")
+        copyout = function("cdev_sgdma.c", "char_sgdma_copy_dma_buf")
         native(r"""
 #include <assert.h>
 #include <stdbool.h>
 #include <errno.h>
 #include <limits.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #define __user
 #define GFP_KERNEL 0
+#define __GFP_ZERO 1
 #define PAGE_SHIFT 12
-#define PAGE_SIZE (1UL << PAGE_SHIFT)
-#define PAGE_MASK (~(PAGE_SIZE - 1))
-#define FOLL_WRITE 1
-#define pr_err(...) ((void)0)
-#define pr_info(...) ((void)0)
-#define offset_in_page(buffer) ((unsigned long)(buffer) & (PAGE_SIZE - 1))
-#define check_add_overflow(a, b, c) __builtin_add_overflow(a, b, c)
-#define min_t(type, a, b) ((type)(a) < (type)(b) ? (type)(a) : (type)(b))
-struct page { unsigned int held, dirty; };
-struct scatterlist { struct page *page; };
-struct sg_table { struct scatterlist *sgl; };
-struct xdma_io_cb {
-    struct page **pages;
-    struct sg_table sgt;
-    unsigned int pages_nr;
-    void *buf;
-    unsigned long len;
-};
-static struct page pages[4];
-static unsigned int tables, arrays, flushes;
-static int sg_error, array_error, acquired, duplicate;
-static int sg_alloc_table(struct sg_table *table, unsigned int count, int flags)
-{
-    (void)flags;
-    if (sg_error) return -ENOMEM;
-    table->sgl = calloc(count, sizeof(*table->sgl));
-    assert(table->sgl);
-    ++tables;
-    return 0;
-}
-static void sg_free_table(struct sg_table *table)
-{
-    if (table->sgl) {
-        assert(tables-- == 1);
-        free(table->sgl);
-        table->sgl = NULL;
-    }
-}
-static void *kcalloc(size_t count, size_t size, int flags)
-{
-    (void)flags;
-    if (array_error) return NULL;
-    ++arrays;
-    return calloc(count, size);
-}
-static void kfree(void *ptr)
-{
-    if (ptr) {
-        assert(arrays-- == 1);
-        free(ptr);
-    }
-}
-static int get_user_pages_fast(unsigned long start, int count, int flags,
-                               struct page **result)
-{
-    (void)start; (void)count; (void)flags;
-    for (int i = 0; i < acquired; ++i) {
-        result[i] = &pages[duplicate ? 0 : i];
-        ++result[i]->held;
-    }
-    return acquired;
-}
-static void put_page(struct page *page) { assert(page->held-- > 0); }
-static void set_page_dirty_lock(struct page *page) { ++page->dirty; }
-static void flush_dcache_page(struct page *page) { assert(page->held); ++flushes; }
-static struct scatterlist *sg_next(struct scatterlist *sg) { return sg + 1; }
-static void sg_set_page(struct scatterlist *sg, struct page *page,
-                        unsigned int size, unsigned int offset)
-{
-    assert(size && offset + size <= PAGE_SIZE);
-    sg->page = page;
-}
-""" + cleanup + "\n" + prepare + r"""
-int main(void)
-{
-    struct xdma_io_cb request = { .buf = (void *)0x1000, .len = PAGE_SIZE * 2 };
-    const int expected[] = { -ENOMEM, -ENOMEM, -EFAULT, -EFAULT, -EFAULT, -EFAULT, 0 };
-    for (unsigned int i = 0; i < sizeof(expected) / sizeof(expected[0]); ++i) {
-        sg_error = i == 0;
-        array_error = i == 1;
-        acquired = i == 2 ? -EFAULT : i == 3 ? 0 : i == 4 ? 1 : 2;
-        duplicate = i == 5;
-        assert(char_sgdma_map_user_buf_to_sgl(&request, false) == expected[i]);
-        if (expected[i] == 0) {
-            assert(request.pages_nr == 2 && flushes == 2);
-            char_sgdma_unmap_user_buf(&request, false);
-            assert(pages[0].dirty == 1 && pages[1].dirty == 1);
-        }
-        assert(!request.pages && !request.pages_nr && !request.sgt.sgl);
-        char_sgdma_unmap_user_buf(&request, false);
-        assert(!tables && !arrays && !pages[0].held && !pages[1].held);
-    }
-    request.len = 0;
-    assert(char_sgdma_map_user_buf_to_sgl(&request, true) == -EINVAL);
-    request.buf = (void *)0x1001;
-    request.len = ULONG_MAX;
-    assert(char_sgdma_map_user_buf_to_sgl(&request, true) == -EINVAL);
-    return 0;
+#define PAGE_SIZE (1UL<<PAGE_SHIFT)
+#define XDMA_SYNC_MAX_BYTES (4U*1024U*1024U)
+#define offset_in_page(p) ((uintptr_t)(p)&(PAGE_SIZE-1))
+#define check_add_overflow(a,b,p) __builtin_add_overflow((a),(b),(p))
+#define min_t(t,a,b) ((t)(a)<(t)(b)?(t)(a):(t)(b))
+struct page { unsigned char data[PAGE_SIZE]; };
+struct scatterlist { struct page *page; unsigned int length,offset; };
+struct sg_table { struct scatterlist *sgl; unsigned int nents,orig_nents; };
+struct xdma_io_cb { void *buf;size_t len;struct sg_table sgt;struct page **pages;unsigned int pages_nr; };
+static bool table_fail,array_fail;
+static unsigned int page_attempt,fail_page,copy_in_attempt,fail_copy_in,copy_out_attempt,fail_copy_out;
+static unsigned int pages_live,tables_live,arrays_live,maps;
+static int sg_alloc_table(struct sg_table *t,int count,int flags)
+{ (void)flags;if(table_fail)return -ENOMEM;t->sgl=calloc(count,sizeof(*t->sgl));assert(t->sgl);t->nents=t->orig_nents=count;++tables_live;return 0; }
+static void sg_free_table(struct sg_table *t)
+{ if(t->sgl){assert(tables_live);--tables_live;free(t->sgl);} }
+static void *kcalloc(size_t count,size_t size,int flags)
+{ (void)flags;if(array_fail)return NULL;++arrays_live;return calloc(count,size); }
+static void kfree(void *p) { if(p){assert(arrays_live);--arrays_live;free(p);} }
+static struct page *alloc_page(int flags)
+{ assert(flags&__GFP_ZERO);++page_attempt;if(page_attempt==fail_page)return NULL;
+ struct page *p=calloc(1,sizeof(*p));assert(p);++pages_live;return p; }
+static void __free_page(struct page *p) { assert(p && pages_live);--pages_live;free(p); }
+static struct scatterlist *sg_next(struct scatterlist *p) { return p+1; }
+static void sg_set_page(struct scatterlist *s,struct page *p,unsigned int n,unsigned int offset)
+{ s->page=p;s->length=n;s->offset=offset; }
+static void *kmap_local_page(struct page *p) { ++maps;return p->data; }
+static void kunmap_local(void *p) { assert(p && maps);--maps; }
+static unsigned long copy_from_user(void *to,const void *from,size_t n)
+{ ++copy_in_attempt;if(copy_in_attempt==fail_copy_in){memcpy(to,from,n/2);return n-n/2;}memcpy(to,from,n);return 0; }
+static unsigned long copy_to_user(void *to,const void *from,size_t n)
+{ ++copy_out_attempt;if(copy_out_attempt==fail_copy_out){memcpy(to,from,n/2);return n-n/2;}memcpy(to,from,n);return 0; }
+""" + cleanup + prepare + copyout + r"""
+int main(void) {
+ void *allocation=NULL;assert(!posix_memalign(&allocation,PAGE_SIZE,3*PAGE_SIZE));
+ unsigned char *user=(unsigned char*)allocation+7;
+ const size_t length=PAGE_SIZE+17;
+ struct xdma_io_cb request={.buf=user,.len=length};
+ for(int scenario=0;scenario<7;scenario++) {
+  table_fail=scenario==0;array_fail=scenario==1;
+  fail_page=scenario==2?1:scenario==3?2:0;
+  fail_copy_in=scenario==4?1:scenario==5?2:0;
+  page_attempt=copy_in_attempt=0;memset(user,0x5a,length);
+  int result=char_sgdma_alloc_dma_buf(&request,true);
+  int expected=scenario<4?-ENOMEM:scenario<6?-EFAULT:0;
+  assert(result==expected && !maps);
+  if(!result) {
+   assert(request.pages_nr==2 && pages_live==2);
+   assert(request.sgt.sgl[0].offset==7 && request.sgt.sgl[0].length==PAGE_SIZE-7);
+   assert(request.sgt.sgl[1].offset==0 && request.sgt.sgl[1].length==24);
+   memset(user,0xa5,length);
+   assert(request.pages[0]->data[7]==0x5a && request.pages[1]->data[23]==0x5a);
+   assert(!char_sgdma_copy_dma_buf(&request,length-12));
+   for(size_t i=0;i<length;i++)assert(user[i]==(i<length-12?0x5a:0xa5));
+   assert(char_sgdma_copy_dma_buf(&request,length+1)==-EIO);
+   copy_out_attempt=0;fail_copy_out=2;
+   assert(char_sgdma_copy_dma_buf(&request,length)==-EFAULT && !maps);
+   char_sgdma_free_dma_buf(&request);
+  }
+  assert(!pages_live && !tables_live && !arrays_live && !request.pages && !request.pages_nr && !request.sgt.sgl);
+  char_sgdma_free_dma_buf(&request);
+ }
+ fail_page=fail_copy_in=fail_copy_out=0;page_attempt=0;
+ request.len=XDMA_SYNC_MAX_BYTES;
+ assert(!char_sgdma_alloc_dma_buf(&request,false));
+ assert(request.pages_nr==XDMA_SYNC_MAX_BYTES/PAGE_SIZE+1);
+ assert(request.pages[0]->data[7]==0 && request.pages[request.pages_nr-1]->data[6]==0);
+ char_sgdma_free_dma_buf(&request);
+ request.len=XDMA_SYNC_MAX_BYTES+1ULL;
+ assert(char_sgdma_alloc_dma_buf(&request,false)==-EMSGSIZE);
+ request.len=0;assert(char_sgdma_alloc_dma_buf(&request,false)==-EINVAL);
+ assert(!pages_live && !tables_live && !arrays_live && !maps);
+ free(allocation);return 0;
 }
 """)
-
-
 
     def test_partial_probe_unwind(self):
         probe = function("libxdma.c", "xdma_device_open")
@@ -301,6 +468,7 @@ int main(void)
 #include <assert.h>
 #include <errno.h>
 #include <limits.h>
+#define XDMA_SYNC_MAX_DESCRIPTORS 4096U
 #define XDMA_DESC_BLEN_MAX ((1U << 28) - 1)
 """ + check + "\n" + count + r"""
 int main(void)
@@ -331,7 +499,7 @@ int main(void)
         self.assertLess(quiesce.index("irq_teardown"), quiesce.index("completion_service_lock"))
         self.assertLess(quiesce.index("irq_teardown"), quiesce.index("cancel_work_sync"))
         self.assertLess(online.index("recovery_required"), online.index("irq_setup"))
-        self.assertLess(online.index("irq_setup"), online.index("xdma_device_flag_clear"))
+        self.assertLess(online.index("irq_setup"), online.index("xdma_device_clear_offline"))
         self.assertLess(submit.index("spin_lock_irqsave"), submit.index("XDEV_FLAG_OFFLINE"))
 
     def test_irq_rearm_decision(self):
@@ -543,7 +711,9 @@ int main(void)
         bars = function("libxdma.c", "map_bars")
         self.assertIn("min_t(resource_size_t, INT_MAX", ctrl)
         self.assertLess(mmap.index("vma->vm_pgoff >"), mmap.index("vma->vm_pgoff <<"))
-        self.assertLess(mmap.index("check_add_overflow"), mmap.index("io_remap_pfn_range"))
+        self.assertLess(mmap.index("check_add_overflow"),
+                        mmap.index("xdma_cdev_track_bar_mapping"))
+        self.assertNotIn("io_remap_pfn_range", mmap)
         self.assertIn("rv < (int)XDMA_BAR_SIZE || !is_config_bar", bars)
 
 
@@ -565,11 +735,21 @@ typedef uint32_t u32;
 #define dbg_init(...) ((void)0)
 enum stage { WORKER, LIST, ENABLE, REGIONS, BARS, MASK, ENGINE0, ENGINE1,
              VECTORS, IRQ, READY };
-struct pci_dev { int unused; };
+struct pci_dev { int dev; };
+#define pr_err(...) ((void)0)
+#define dev_err(...) ((void)0)
+static bool strict_completion;
+static int strict_result;
+static int xdma_require_strict_ordering(struct pci_dev *p)
+{
+    (void)p;
+    return strict_result;
+}
+static bool xdma_binding_is_quarantined(struct pci_dev *p) { (void)p; return false; }
 struct xdma_dev {
     const char *mod_name;
     int user_max, h2c_channel_max, c2h_channel_max, got_regions, engines;
-    int regions_in_use;
+    int regions_in_use, msi_enabled;
     void *completion_task, *completion_wq;
 };
 static enum stage fault;
@@ -670,6 +850,13 @@ int main(void)
         kfree(device);
         assert(!owns);
     }
+    strict_completion = true;
+    strict_result = -EIO;
+    assert(!xdma_device_open("xdma", &pdev, &user, &h2c, &c2h));
+    assert(!owns);
+    strict_result = 0;
+    assert(!xdma_device_open("xdma", &pdev, &user, &h2c, &c2h));
+    assert(!owns); /* vector setup did not establish MSI */
     return 0;
 }
 """)
@@ -750,6 +937,7 @@ int main(void)
 #include <stdint.h>
 typedef uint64_t u64;
 typedef uint64_t dma_addr_t;
+#define XDMA_SYNC_MAX_DESCRIPTORS 4096U
 struct scatterlist { dma_addr_t addr; unsigned int len; };
 struct sg_table { struct scatterlist *sgl; unsigned int nents; };
 struct sw_desc { dma_addr_t addr; unsigned int len; };
@@ -792,6 +980,11 @@ int main(void)
     assert(request.sdesc[3].addr == 0x800000 && request.sdesc[3].len == 4096);
     sg[0].len = UINT_MAX;
     sg[1].len = 1;
+    assert(xdma_init_request(&table, 0) == NULL);
+    assert(alloc_calls == 2);
+    desc_blen_max = 1;
+    table.nents = 1;
+    sg[0].len = XDMA_SYNC_MAX_DESCRIPTORS + 1;
     assert(xdma_init_request(&table, 0) == NULL);
     assert(alloc_calls == 2);
     return 0;

@@ -116,22 +116,15 @@ int xdma_user_isr_register(void *dev_hndl, unsigned int mask,
 int xdma_user_isr_enable(void *dev_hndl, unsigned int mask);
 int xdma_user_isr_disable(void *dev_hndl, unsigned int mask);
 
-/*
- * xdma_xfer_submit - submit data for dma operation (for both read and write)
- *	This is a blocking call
- * @channel: channle number (< channel_max)
- *	== channel_max means libxdma can pick any channel available:q
-
- * @dir: DMA_FROM/TO_DEVICE
- * @offset: offset into the DDR/BRAM memory to read from or write to
- * @sg_tbl: the scatter-gather list of data buffers
- * @timeout: timeout in mili-seconds, *currently ignored
- * return # of bytes transfered or
- *	 < 0 in case of error
- * TODO: exact error code will be defined later
+/* Internal, non-exported synchronous API.  owner must be heap allocated and
+ * contain a bounded SG table with private driver-owned DMA pages.  Normal terminal
+ * completion/unpublished rollback leaves ownership with the caller.  If
+ * owner->quarantined is set, the library owns the entire request permanently.
+ * Published failures return a negative error even after prior chunks completed.
  */
+struct xdma_io_cb;
 ssize_t xdma_xfer_submit(void *dev_hndl, int channel, bool write, u64 ep_addr,
-			struct sg_table *sgt, bool dma_mapped, int timeout_ms);
+			struct xdma_io_cb *owner, int timeout_ms);
 
 ssize_t xdma_xfer_submit_nowait(void *cb_hndl, void *dev_hndl, int channel, bool write, u64 ep_addr,
 			struct sg_table *sgt, bool dma_mapped, int timeout_ms);

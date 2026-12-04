@@ -74,7 +74,7 @@ EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_TIMEOUT = 0, 1, 2, 3
 ALLOWED_COMMANDS = frozenset([
     "audio_codec", "audio_gain", "audio_samplerate", "audio_start", "audio_stop", "audio_stream_channels",
     "audio_stream_samples", "audio_stream_sample_type", "iq_start", "iq_stop", "saturn_display", "saturn_display_ack",
-    "saturn_ping", "session_open",
+    "saturn_ping", "saturn_rx_trace", "session_open",
 ])
 # The radio's own state, as the owner publishes it. A receive-only session may not move any of it.
 # processing_mode is deliberately absent: the Bridge derives it from client demand (drain-only with no receiver, audio with one), so it moves

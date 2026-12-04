@@ -1,0 +1,68 @@
+{
+  "schema": "saturn-browser-notice-provenance-v1",
+  "scope": "Retained upstream notices for the identified recovered assets; no redistribution approval or license compatibility determination",
+  "assets": [
+    {
+      "path": "update_manager/templates/assets/vendor/chart.js",
+      "sha256": "48444a82d4edcb5bec0f1965faacdde18d9c17db3063d042abada2f705c9f54a",
+      "bytes": 208522
+    },
+    {
+      "path": "update_manager/templates/assets/vendor/ansi_up.min.js",
+      "sha256": "df73431b33aaf65b3faedce5c9f0e9f2438a7f53a40ffa41986aa83aaed29a21",
+      "bytes": 13919
+    },
+    {
+      "path": "update_manager/templates/assets/vendor/tailwind.js",
+      "sha256": "176e894661aa9cdc9a5cba6c720044cbbf7b8bd80d1c9a142a7c24b1b6c50d15",
+      "bytes": 407279
+    },
+    {
+      "path": "update_manager/templates/assets/fonts/inter-latin-var.woff2",
+      "sha256": "3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62",
+      "bytes": 48256
+    }
+  ],
+  "notices": [
+    {
+      "file": "Inter-4.001-OFL.txt",
+      "repository": "rsms/inter",
+      "requested_ref": "66647c0bb",
+      "source_path": "LICENSE.txt",
+      "git_blob_sha": "9b2ca37b3ffc77391d8b2ebef4a974ef32bf46ea",
+      "url": "https://github.com/rsms/inter/blob/66647c0bb/LICENSE.txt",
+      "sha256": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a",
+      "bytes": 4380
+    },
+    {
+      "file": "Chart.js-4.5.1-MIT.txt",
+      "repository": "chartjs/Chart.js",
+      "requested_ref": "v4.5.1",
+      "source_path": "LICENSE.md",
+      "git_blob_sha": "f216610fd7edadc57a11668b3ca5b7a400e5b96e",
+      "url": "https://github.com/chartjs/Chart.js/blob/v4.5.1/LICENSE.md",
+      "sha256": "41a84aa2caba645f966a18d9c2056b73e6d3a81d80bc0046bc0011a2634d4cce",
+      "bytes": 1093
+    },
+    {
+      "file": "TailwindCSS-3.4.17-MIT.txt",
+      "repository": "tailwindlabs/tailwindcss",
+      "requested_ref": "v3.4.17",
+      "source_path": "LICENSE",
+      "git_blob_sha": "d6a82290738a9f78946cbcb4594535d6984086dd",
+      "url": "https://github.com/tailwindlabs/tailwindcss/blob/v3.4.17/LICENSE",
+      "sha256": "60e0b68c0f35c078eef3a5d29419d0b03ff84ec1df9c3f9d6e39a519a5ae7985",
+      "bytes": 1071
+    },
+    {
+      "file": "ansi_up-5.2.1-MIT.txt",
+      "repository": "drudru/ansi_up",
+      "requested_ref": "v5.2.1",
+      "source_path": "LICENSE",
+      "git_blob_sha": "6bf63c2437bc02c7f575bc9043399db118dcaafe",
+      "url": "https://github.com/drudru/ansi_up/blob/v5.2.1/LICENSE",
+      "sha256": "9a8428273e4f596eeea6cb0897daafb91b9da6c558a2cb55b6b68432941e6ece",
+      "bytes": 1073
+    }
+  ]
+}

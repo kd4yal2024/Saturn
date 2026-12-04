@@ -20,6 +20,7 @@
 #define pr_fmt(fmt)     KBUILD_MODNAME ":%s: " fmt, __func__
 
 #include <linux/err.h>
+#include <linux/refcount.h>
 
 #include "xdma_cdev.h"
 
@@ -50,6 +51,369 @@ static const char * const devnode_names[] = {
 	XDMA_NODE_NAME "%d_bypass_c2h_%d",
 	XDMA_NODE_NAME "%d_bypass",
 };
+
+/* fops_put() may run after the VFS drops the final cdev reference.  Keep
+ * these tables in module storage, not in the cdev's dynamically freed parent.
+ */
+static struct file_operations guarded_fops[ARRAY_SIZE(devnode_names)];
+static bool guarded_fops_ready[ARRAY_SIZE(devnode_names)];
+static DEFINE_MUTEX(guarded_fops_lock);
+
+/* The PCI remove callback may run while a process retains a character file
+ * or BAR VMA.  The cdev parent pins the wrapper; a separate xdev reference
+ * pins CPU state.  The access gate drains callbacks before register teardown.
+ */
+static int xcdev_enter(struct xdma_cdev *xcdev)
+{
+	struct xdma_pci_dev *xpdev = xcdev->xpdev;
+
+	down_read(&xpdev->access_lock);
+	if (!smp_load_acquire(&xpdev->interfaces_ready) ||
+	    (xpdev->xdev && (READ_ONCE(xpdev->xdev->flags) & XDEV_FLAG_QUARANTINED))) {
+		up_read(&xpdev->access_lock);
+		return -ENODEV;
+	}
+	return 0;
+}
+
+/* copy_user in an admitted file operation may fault this same BAR VMA.
+ * A blocking recursive read can wait behind remove's writer, which is itself
+ * waiting for that outer operation.  Fault admission must never wait.
+ */
+static int xcdev_enter_fault(struct xdma_cdev *xcdev)
+{
+	struct xdma_pci_dev *xpdev = xcdev->xpdev;
+
+	if (!down_read_trylock(&xpdev->access_lock))
+		return -ENODEV;
+	if (!smp_load_acquire(&xpdev->interfaces_ready) ||
+	    (xpdev->xdev && (READ_ONCE(xpdev->xdev->flags) & XDEV_FLAG_QUARANTINED))) {
+		up_read(&xpdev->access_lock);
+		return -ENODEV;
+	}
+	return 0;
+}
+
+static void xcdev_leave(struct xdma_cdev *xcdev)
+{
+	up_read(&xcdev->xpdev->access_lock);
+}
+
+struct xdma_bar_mapping {
+	struct list_head entry;
+	struct xdma_pci_dev *xpdev;
+	struct xdma_cdev *xcdev;
+	struct address_space *mapping;
+	struct inode *inode;
+	unsigned long first_pfn;
+	pgoff_t first_pgoff;
+	unsigned long page_count;
+	refcount_t refs;
+	bool revoked;
+};
+
+static void xdma_bar_vma_open(struct vm_area_struct *vma)
+{
+	struct xdma_bar_mapping *mapping = vma->vm_private_data;
+
+	refcount_inc(&mapping->refs);
+}
+
+static void xdma_bar_vma_close(struct vm_area_struct *vma)
+{
+	struct xdma_bar_mapping *mapping = vma->vm_private_data;
+	struct xdma_pci_dev *xpdev = mapping->xpdev;
+	bool release;
+
+	mutex_lock(&xpdev->mappings_lock);
+	release = refcount_dec_and_test(&mapping->refs);
+	if (release)
+		list_del(&mapping->entry);
+	mutex_unlock(&xpdev->mappings_lock);
+	if (release) {
+		iput(mapping->inode);
+		kfree(mapping);
+	}
+}
+
+static vm_fault_t xdma_bar_vma_fault(struct vm_fault *vmf)
+{
+	struct vm_area_struct *vma = vmf->vma;
+	struct xdma_bar_mapping *mapping = vma->vm_private_data;
+	pgoff_t offset;
+	vm_fault_t rv;
+
+	if (vmf->pgoff < mapping->first_pgoff)
+		return VM_FAULT_SIGBUS;
+	offset = vmf->pgoff - mapping->first_pgoff;
+	if (offset >= mapping->page_count || xcdev_enter_fault(mapping->xcdev))
+		return VM_FAULT_SIGBUS;
+	/* Faults run after VFS has published the VMA in the file mapping.
+	 * Therefore every installed PFN is covered by removal's revocation.
+	 * Eager insertion in mmap can escape a concurrent unmap_mapping_range
+	 * before that publication, even when the mmap callback is gated.
+	 */
+	rv = vmf_insert_pfn(vma, vmf->address, mapping->first_pfn + offset);
+	xcdev_leave(mapping->xcdev);
+	return rv;
+}
+
+static const struct vm_operations_struct xdma_bar_vm_ops = {
+	.open = xdma_bar_vma_open,
+	.close = xdma_bar_vma_close,
+	.fault = xdma_bar_vma_fault,
+};
+
+int xdma_cdev_track_bar_mapping(struct file *file, struct vm_area_struct *vma,
+				u64 phys)
+{
+	struct xdma_cdev *xcdev = file->private_data;
+	struct xdma_bar_mapping *mapping;
+	unsigned long pages = (vma->vm_end - vma->vm_start) >> PAGE_SHIFT;
+	u64 first_pfn = phys >> PAGE_SHIFT;
+
+	/* vmf_insert_pfn requires a non-COW PFNMAP.  Shared BAR mappings used
+	 * by the device ABI remain supported; private writable aliases do not.
+	 */
+	if ((vma->vm_flags & (VM_SHARED | VM_MAYWRITE)) == VM_MAYWRITE ||
+	    !pages || first_pfn > ULONG_MAX || pages - 1 > ULONG_MAX - first_pfn)
+		return -EINVAL;
+	if (WARN_ON(vma->vm_ops || vma->vm_private_data))
+		return -EINVAL;
+	mapping = kzalloc(sizeof(*mapping), GFP_KERNEL);
+	if (!mapping)
+		return -ENOMEM;
+	mapping->inode = igrab(file->f_mapping->host);
+	if (!mapping->inode) {
+		kfree(mapping);
+		return -ENODEV;
+	}
+	mapping->xpdev = xcdev->xpdev;
+	mapping->xcdev = xcdev;
+	mapping->mapping = file->f_mapping;
+	mapping->first_pfn = first_pfn;
+	mapping->first_pgoff = vma->vm_pgoff;
+	mapping->page_count = pages;
+	refcount_set(&mapping->refs, 1);
+	mutex_lock(&xcdev->xpdev->mappings_lock);
+	list_add_tail(&mapping->entry, &xcdev->xpdev->mappings);
+	mutex_unlock(&xcdev->xpdev->mappings_lock);
+	vma->vm_private_data = mapping;
+	vma->vm_ops = &xdma_bar_vm_ops;
+	return 0;
+}
+
+static int guarded_open(struct inode *inode, struct file *file)
+{
+	struct xdma_cdev *xcdev = container_of(inode->i_cdev,
+					      struct xdma_cdev, cdev);
+	int rv = xcdev_enter(xcdev);
+
+	if (rv)
+		return rv;
+	rv = xcdev->backend_fops->open(inode, file);
+	xcdev_leave(xcdev);
+	return rv;
+}
+
+static int guarded_release(struct inode *inode, struct file *file)
+{
+	struct xdma_cdev *xcdev = file->private_data;
+	int rv = 0;
+
+	down_read(&xcdev->xpdev->access_lock);
+	/* These backends only clear per-engine open state.  Teardown already
+	 * owns that state once admission closes; do not touch destroyed engines.
+	 */
+	if (smp_load_acquire(&xcdev->xpdev->interfaces_ready) &&
+	    xcdev->backend_fops->release)
+		rv = xcdev->backend_fops->release(inode, file);
+	file->private_data = NULL;
+	xcdev_leave(xcdev);
+	return rv;
+}
+
+static ssize_t guarded_read(struct file *file, char __user *buf,
+			    size_t count, loff_t *pos)
+{
+	struct xdma_cdev *xcdev = file->private_data;
+	ssize_t rv = xcdev_enter(xcdev);
+
+	if (rv)
+		return rv;
+	rv = xcdev->backend_fops->read(file, buf, count, pos);
+	xcdev_leave(xcdev);
+	return rv;
+}
+
+static ssize_t guarded_write(struct file *file, const char __user *buf,
+			     size_t count, loff_t *pos)
+{
+	struct xdma_cdev *xcdev = file->private_data;
+	ssize_t rv = xcdev_enter(xcdev);
+
+	if (rv)
+		return rv;
+	rv = xcdev->backend_fops->write(file, buf, count, pos);
+	xcdev_leave(xcdev);
+	return rv;
+}
+
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0)
+static ssize_t guarded_read_iter(struct kiocb *iocb, struct iov_iter *iter)
+{
+	struct xdma_cdev *xcdev = iocb->ki_filp->private_data;
+	ssize_t rv = xcdev_enter(xcdev);
+
+	if (rv)
+		return rv;
+	rv = xcdev->backend_fops->read_iter(iocb, iter);
+	xcdev_leave(xcdev);
+	return rv;
+}
+
+static ssize_t guarded_write_iter(struct kiocb *iocb, struct iov_iter *iter)
+{
+	struct xdma_cdev *xcdev = iocb->ki_filp->private_data;
+	ssize_t rv = xcdev_enter(xcdev);
+
+	if (rv)
+		return rv;
+	rv = xcdev->backend_fops->write_iter(iocb, iter);
+	xcdev_leave(xcdev);
+	return rv;
+}
+#endif
+
+static long guarded_ioctl(struct file *file, unsigned int cmd,
+			  unsigned long arg)
+{
+	struct xdma_cdev *xcdev = file->private_data;
+	long rv = xcdev_enter(xcdev);
+
+	if (rv)
+		return rv;
+	rv = xcdev->backend_fops->unlocked_ioctl(file, cmd, arg);
+	xcdev_leave(xcdev);
+	return rv;
+}
+
+static loff_t guarded_llseek(struct file *file, loff_t off, int whence)
+{
+	struct xdma_cdev *xcdev = file->private_data;
+	loff_t rv = xcdev_enter(xcdev);
+
+	if (rv)
+		return rv;
+	rv = xcdev->backend_fops->llseek(file, off, whence);
+	xcdev_leave(xcdev);
+	return rv;
+}
+
+static __poll_t guarded_poll(struct file *file, poll_table *wait)
+{
+	struct xdma_cdev *xcdev = file->private_data;
+	__poll_t mask;
+
+	if (xcdev_enter(xcdev))
+		return EPOLLERR | EPOLLHUP;
+	mask = xcdev->backend_fops->poll ?
+		xcdev->backend_fops->poll(file, wait) : DEFAULT_POLLMASK;
+	xcdev_leave(xcdev);
+	return mask;
+}
+
+static int guarded_mmap(struct file *file, struct vm_area_struct *vma)
+{
+	struct xdma_cdev *xcdev = file->private_data;
+	int rv = xcdev_enter(xcdev);
+
+	if (rv)
+		return rv;
+	rv = xcdev->backend_fops->mmap(file, vma);
+	xcdev_leave(xcdev);
+	return rv;
+}
+
+static void xcdev_guard_operations(struct xdma_cdev *xcdev, enum cdev_type type)
+{
+	const struct file_operations *ops = xcdev->cdev.ops;
+	struct file_operations *guard = &guarded_fops[type];
+
+	xcdev->backend_fops = ops;
+	mutex_lock(&guarded_fops_lock);
+	if (guarded_fops_ready[type])
+		goto ready;
+	*guard = *ops;
+	guard->open = guarded_open;
+	guard->release = guarded_release;
+	if (ops->read)
+		guard->read = guarded_read;
+	if (ops->write)
+		guard->write = guarded_write;
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0)
+	if (ops->read_iter)
+		guard->read_iter = guarded_read_iter;
+	if (ops->write_iter)
+		guard->write_iter = guarded_write_iter;
+#endif
+	if (ops->unlocked_ioctl)
+		guard->unlocked_ioctl = guarded_ioctl;
+	if (ops->llseek)
+		guard->llseek = guarded_llseek;
+	guard->poll = guarded_poll;
+	if (ops->mmap)
+		guard->mmap = guarded_mmap;
+	guarded_fops_ready[type] = true;
+ready:
+	xcdev->cdev.ops = guard;
+	mutex_unlock(&guarded_fops_lock);
+}
+
+/* Return with the writer held until the caller has torn down the device. */
+void xpdev_stop_access(struct xdma_pci_dev *xpdev)
+{
+	struct xdma_bar_mapping *mapping;
+	struct address_space *space;
+	struct inode *inode;
+	int i;
+
+	smp_store_release(&xpdev->interfaces_ready, false);
+	if (xpdev->xdev)
+		for (i = 0; i < MAX_USER_IRQ; i++)
+			wake_up_interruptible_all(&xpdev->xdev->user_irq[i].events_wq);
+
+	/* Existing synchronous DMA operations keep their own completion path.
+	 * This wait must not be replaced by a stop-bit sample or CPU work drain.
+	 */
+	down_write(&xpdev->access_lock);
+	for (;;) {
+		mutex_lock(&xpdev->mappings_lock);
+		if (list_empty(&xpdev->mappings)) {
+			mutex_unlock(&xpdev->mappings_lock);
+			break;
+		}
+		mapping = list_first_entry(&xpdev->mappings,
+					   struct xdma_bar_mapping, entry);
+		if (mapping->revoked) {
+			mutex_unlock(&xpdev->mappings_lock);
+			break;
+		}
+		mapping->revoked = true;
+		list_move_tail(&mapping->entry, &xpdev->mappings);
+		inode = mapping->inode;
+		space = mapping->mapping;
+		ihold(inode);
+		mutex_unlock(&xpdev->mappings_lock);
+
+		/* Never hold mappings_lock across MM's i_mmap locking or inode
+		 * release: VMA close may need the same lock.  The extra inode
+		 * reference keeps the address_space alive if the last VMA closes.
+		 */
+		unmap_mapping_range(space, 0, 0, 1);
+		iput(inode);
+	}
+}
 
 #ifdef __XDMA_SYSFS__
 ssize_t xdma_dev_instance_show(struct device *dev,
@@ -311,6 +675,7 @@ static int create_xcdev(struct xdma_pci_dev *xpdev, struct xdma_cdev *xcdev,
 		return -EINVAL;
 	}
 	xcdev->cdevno = MKDEV(xpdev->major, minor);
+	xcdev_guard_operations(xcdev, type);
 	xcdev->cdev.owner = THIS_MODULE;
 	rv = config_kobject(xcdev, type);
 	if (rv < 0)

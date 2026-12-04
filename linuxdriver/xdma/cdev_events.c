@@ -53,13 +53,16 @@ static ssize_t char_events_read(struct file *file, char __user *buf,
 	 * or a signal arrived
 	 */
 	rv = wait_event_interruptible(user_irq->events_wq,
-			user_irq->events_irq != 0);
+			READ_ONCE(user_irq->events_irq) != 0 ||
+			!smp_load_acquire(&xcdev->xpdev->interfaces_ready));
 	if (rv)
 		dbg_sg("wait_event_interruptible=%d\n", rv);
 
 	/* wait_event_interruptible() was interrupted by a signal */
 	if (rv == -ERESTARTSYS)
 		return -ERESTARTSYS;
+	if (!smp_load_acquire(&xcdev->xpdev->interfaces_ready))
+		return -ENODEV;
 
 	/* atomically decide which events are passed to the user */
 	spin_lock_irqsave(&user_irq->events_lock, flags);
@@ -69,7 +72,7 @@ static ssize_t char_events_read(struct file *file, char __user *buf,
 
 	rv = copy_to_user(buf, &events_user, 4);
 	if (rv)
-		dbg_sg("Copy to user failed but continuing\n");
+		return -EFAULT;
 
 	return 4;
 }
@@ -84,14 +87,16 @@ static unsigned int char_events_poll(struct file *file, poll_table *wait)
 
 	rv = xcdev_check(__func__, xcdev, 0);
 	if (rv < 0)
-		return rv;
+		return POLLERR | POLLHUP;
 	user_irq = xcdev->user_irq;
 	if (!user_irq) {
 		pr_info("xcdev 0x%p, user_irq NULL.\n", xcdev);
-		return -EINVAL;
+		return POLLERR | POLLHUP;
 	}
 
 	poll_wait(file, &user_irq->events_wq,  wait);
+	if (!smp_load_acquire(&xcdev->xpdev->interfaces_ready))
+		return POLLERR | POLLHUP;
 
 	spin_lock_irqsave(&user_irq->events_lock, flags);
 	if (user_irq->events_irq)

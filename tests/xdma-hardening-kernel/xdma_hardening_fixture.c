@@ -2,6 +2,7 @@
 /* Source-coupled tests. This module registers no devices and owns no MMIO. */
 #include <linux/completion.h>
 #include <linux/kernel.h>
+#include <linux/highmem.h>
 #include <linux/kthread.h>
 #include <linux/module.h>
 #include <linux/overflow.h>
@@ -28,15 +29,14 @@ static void channel_interrupts_enable(struct xdma_dev *xdev, u32 mask)
 enum page_fault {
 	FAIL_TABLE,
 	FAIL_ARRAY,
-	FAIL_GUP,
-	PIN_ZERO,
-	PIN_ONE,
-	PIN_TWO,
+	FAIL_PAGE_ZERO,
+	FAIL_PAGE_ONE,
+	ALLOCATE_TWO,
 };
 
 static enum page_fault inject;
-static struct page *test_pages[2];
-static int dirty;
+static unsigned int page_attempt;
+static unsigned int pages_live;
 
 static int fixture_sg_alloc(struct sg_table *table, unsigned int count, gfp_t gfp)
 {
@@ -52,74 +52,61 @@ static void *fixture_calloc(size_t count, size_t size, gfp_t gfp)
 	return kcalloc(count, size, gfp);
 }
 
-static int fixture_gup(unsigned long start, int count, unsigned int flags,
-		       struct page **pinned)
+static struct page *fixture_alloc_page(gfp_t gfp)
 {
-	int i, result;
+	struct page *page;
+	unsigned int attempt = page_attempt++;
 
-	if (inject == FAIL_GUP)
-		return -EFAULT;
-	result = inject - PIN_ZERO;
-	for (i = 0; i < result; ++i) {
-		get_page(test_pages[i]);
-		pinned[i] = test_pages[i];
-	}
-	return result;
+	if ((inject == FAIL_PAGE_ZERO && !attempt) ||
+	    (inject == FAIL_PAGE_ONE && attempt == 1))
+		return NULL;
+	page = alloc_page(gfp);
+	if (page)
+		pages_live++;
+	return page;
 }
 
-static void fixture_dirty_page(struct page *page)
+static void fixture_free_page(struct page *page)
 {
-	dirty++;
+	pages_live--;
+	__free_page(page);
 }
 
 #define sg_alloc_table fixture_sg_alloc
 #undef kcalloc
 #define kcalloc fixture_calloc
-#define get_user_pages_fast fixture_gup
-#define set_page_dirty_lock fixture_dirty_page
-#define flush_dcache_page(page) do { } while (0)
+#undef alloc_page
+#define alloc_page fixture_alloc_page
+#undef __free_page
+#define __free_page fixture_free_page
 #include "pages.inc"
-#undef flush_dcache_page
-#undef set_page_dirty_lock
-#undef get_user_pages_fast
+#undef __free_page
+#undef alloc_page
 #undef kcalloc
 #undef sg_alloc_table
 
 static int check_pages(void)
 {
-	static const int expected[] = { -ENOMEM, -ENOMEM, -EFAULT, -EFAULT, -EFAULT, 0 };
+	static const int expected[] = { -ENOMEM, -ENOMEM, -ENOMEM, -ENOMEM, 0 };
 	struct xdma_io_cb cb = { .buf = (void __user *)PAGE_SIZE, .len = 2 * PAGE_SIZE };
-	int result = -ENOMEM;
-	int i;
 
-	for (i = 0; i < ARRAY_SIZE(test_pages); i++) {
-		test_pages[i] = alloc_page(GFP_KERNEL);
-		if (!test_pages[i])
-			goto out;
+	for (inject = FAIL_TABLE; inject <= ALLOCATE_TWO; inject++) {
+		page_attempt = 0;
+		if (char_sgdma_alloc_dma_buf(&cb, false) != expected[inject])
+			goto fail;
+		if (inject == ALLOCATE_TWO) {
+			if (cb.pages_nr != 2 || pages_live != 2)
+				goto fail;
+			char_sgdma_free_dma_buf(&cb);
+		}
+		if (cb.pages || cb.pages_nr || cb.sgt.sgl || pages_live)
+			goto fail;
+		char_sgdma_free_dma_buf(&cb);
 	}
-
-	result = -EINVAL;
-	for (inject = FAIL_TABLE; inject <= PIN_TWO; inject++) {
-		if (char_sgdma_map_user_buf_to_sgl(&cb, false) != expected[inject])
-			goto release;
-		if (inject == PIN_TWO)
-			char_sgdma_unmap_user_buf(&cb, false);
-		if (cb.pages || cb.pages_nr || cb.sgt.sgl)
-			goto release;
-		char_sgdma_unmap_user_buf(&cb, false);
-		if (page_ref_count(test_pages[0]) != 1 ||
-		    page_ref_count(test_pages[1]) != 1)
-			goto release;
-	}
-	result = dirty == 2 ? 0 : -EINVAL;
-release:
-	char_sgdma_unmap_user_buf(&cb, false);
-out:
-	for (i = 0; i < ARRAY_SIZE(test_pages); i++) {
-		if (test_pages[i])
-			__free_page(test_pages[i]);
-	}
-	return result;
+	return 0;
+fail:
+	char_sgdma_free_dma_buf(&cb);
+	return -EINVAL;
 }
 
 struct race {
@@ -324,6 +311,78 @@ out:
 	return result;
 }
 
+static unsigned int eop_stops, eop_wakes;
+
+/* Model notifications using the real kernel types without any MMIO. */
+static int engine_service_shutdown(struct xdma_engine *engine)
+{
+	lockdep_assert_held(&engine->lock);
+	eop_stops++;
+	return 0;
+}
+
+static struct xdma_transfer *engine_transfer_completion(
+	struct xdma_engine *engine, struct xdma_transfer *transfer)
+{
+	lockdep_assert_held(&engine->lock);
+	eop_wakes++;
+	return transfer;
+}
+
+static void engine_status_dump(struct xdma_engine *engine)
+{
+	lockdep_assert_held(&engine->lock);
+}
+
+static int engine_err_handle(struct xdma_engine *engine,
+			     struct xdma_transfer *transfer, u32 desc_completed)
+{
+	lockdep_assert_held(&engine->lock);
+	WRITE_ONCE(transfer->state, TRANSFER_STATE_FAILED);
+	return -EIO;
+}
+
+#include "eop.inc"
+
+static int check_streaming_eop(struct xdma_engine *engine)
+{
+	struct xdma_result results[4] = { };
+	struct xdma_transfer transfer = {
+		.desc_num = ARRAY_SIZE(results),
+		.res_virt = results,
+		.state = TRANSFER_STATE_SUBMITTED,
+	};
+	u32 counts[] = {1, 1, 2, 2};
+	unsigned long flags;
+	int i, result = -EINVAL;
+
+	spin_lock_irqsave(&engine->lock, flags);
+	INIT_LIST_HEAD(&engine->transfer_list);
+	list_add_tail(&transfer.entry, &engine->transfer_list);
+	engine->dir = DMA_FROM_DEVICE;
+	engine->streaming = 1;
+	engine->eop_flush = 1;
+	engine->desc_dequeued = 7;
+	for (i = 0; i < ARRAY_SIZE(counts) - 1; ++i) {
+		if (engine_service_final_transfer(engine, &transfer, &counts[i]) ||
+		    transfer.desc_cmpl != counts[i] ||
+		    transfer.state != TRANSFER_STATE_SUBMITTED ||
+		    engine->desc_dequeued != 7 || eop_stops || eop_wakes ||
+		    list_empty(&engine->transfer_list))
+			goto out;
+	}
+
+	results[1].status = RX_STATUS_EOP;
+	if (engine_service_final_transfer(engine, &transfer, &counts[i]) == &transfer &&
+	    transfer.desc_cmpl == 2 && engine->desc_dequeued == 9 &&
+	    transfer.state == TRANSFER_STATE_COMPLETED &&
+	    eop_stops == 1 && eop_wakes == 1 && list_empty(&engine->transfer_list))
+		result = 0;
+out:
+	spin_unlock_irqrestore(&engine->lock, flags);
+	return result;
+}
+
 static int __init hardening_fixture_init(void)
 {
 	struct xdma_dev *xdev;
@@ -338,11 +397,13 @@ static int __init hardening_fixture_init(void)
 		result = check_races(xdev);
 	if (!result)
 		result = check_ring(&xdev->engine_c2h[0]);
+	if (!result)
+		result = check_streaming_eop(&xdev->engine_c2h[0]);
 	kfree(xdev);
 	if (result)
 		pr_err("XDMA_HARDENING_FIXTURE_FAIL result=%d\n", result);
 	else
-		pr_info("XDMA_HARDENING_FIXTURE_PASS page_cases=6 rearm_cases=64 worker_cases=64 ring=pass\n");
+		pr_info("XDMA_HARDENING_FIXTURE_PASS page_cases=6 rearm_cases=64 worker_cases=64 ring=pass streaming_eop=pass\n");
 
 	return result;
 }

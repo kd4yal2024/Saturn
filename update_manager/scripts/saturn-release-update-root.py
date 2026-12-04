@@ -113,19 +113,27 @@ def trim(value: str) -> str:
 
 
 def read_config(path: str, root_required: bool) -> dict[str, str]:
-    """key=value lines, read as data. As root the file must be root-owned and not group or world writable, like every root-owned configuration."""
+    """Read key=value data from the exact opened, validated regular file."""
     values: dict[str, str] = {}
-    if not os.path.exists(path):
+    try:
+        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
         return values
-    if root_required:
-        info = os.stat(path)
-        if info.st_uid != 0 or info.st_mode & 0o022:
-            raise Refused("refused", f"{path} is not root-owned or is group/world writable")
-    with open(path, encoding="utf-8") as handle:
-        for line in handle.read().splitlines():
-            match = CONFIG_LINE.match(line.strip()) if line.strip() and not line.lstrip().startswith("#") else None
-            if match:
-                values[match.group(1)] = trim(match.group(2))
+    except OSError as error:
+        raise Refused("refused", f"cannot safely open release policy {path}: {error.strerror}") from error
+    try:
+        with os.fdopen(descriptor, encoding="utf-8") as handle:
+            info = os.fstat(handle.fileno())
+            if not stat.S_ISREG(info.st_mode):
+                raise Refused("refused", f"release policy is not a regular file: {path}")
+            if root_required and (info.st_uid != 0 or info.st_mode & 0o022):
+                raise Refused("refused", f"{path} is not root-owned or is group/world writable")
+            for line in handle.read().splitlines():
+                match = CONFIG_LINE.match(line.strip()) if line.strip() and not line.lstrip().startswith("#") else None
+                if match:
+                    values[match.group(1)] = trim(match.group(2))
+    except (OSError, UnicodeError) as error:
+        raise Refused("refused", f"cannot read release policy {path}: {error}") from error
     return values
 
 
@@ -148,6 +156,8 @@ class Environment:
         self.self_path = movable("SATURN_RELEASE_UPDATE_SELF", os.path.abspath(__file__))
         install = read_config(self.install_config, self.root)
         activate = read_config(self.activate_config, self.root)
+        self.install_policy = dict(install)
+        self.activate_policy = dict(activate)
         self.run_user = install.get("RUN_USER", "pi")
         self.staging_root = install.get("STAGING_ROOT", "/var/lib/saturn-state/release-staging")
         self.releases_root = activate.get("RELEASES_ROOT", install.get("RELEASES_ROOT", "/opt/saturn/releases"))
@@ -494,6 +504,14 @@ def do_run(env: Environment, bundle_arg: str, allow_migration: bool) -> int:
         if shared is None:
             status.write("error", "busy", "Another maintenance operation holds the radio or repository lock; nothing was changed. Try again when it has finished", EXIT_REFUSED, True, release=release)
             return EXIT_REFUSED
+        # Uninstall revokes this policy under the same locks. A process that
+        # passed preflight before waiting must not install from stale consent.
+        activate_policy = read_config(env.activate_config, env.root)
+        if activate_policy.get("ACTIVATION_ENABLED", "0") != "1":
+            raise Refused("refused", "managed updates were disabled while waiting for maintenance locks; nothing was changed")
+        if (activate_policy != env.activate_policy
+                or read_config(env.install_config, env.root) != env.install_policy):
+            raise Refused("refused", "root-owned release policy changed while waiting for maintenance locks; nothing was changed")
         check_restore_transactions(env)           # final: with radio and repository held no restore can start, and none can be left pending from here on
         os.makedirs(env.log_dir, mode=0o750, exist_ok=True)
         log_path = os.path.join(env.log_dir, f"{time.strftime('%Y%m%dT%H%M%S')}-{commit[:12]}.log")
@@ -620,7 +638,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--allow-legacy-migration", action="store_true")
     parser.add_argument("bundle", nargs="?")
     args = parser.parse_args(argv)
-    env = Environment()
+    try:
+        env = Environment()
+    except Refused as refusal:
+        print(f"[saturn-release-update] REFUSED ({refusal.phase}): {refusal.message}", file=sys.stderr)
+        return EXIT_REFUSED
     if args.finish is not None:
         if args.bundle or args.activator_rc is None:
             parser.error("--finish takes a context file and --activator-rc, nothing else")

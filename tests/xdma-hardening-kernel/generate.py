@@ -11,9 +11,10 @@ function = runpy.run_path(str(suite))["function"]
 for file, names in {
     "ring": ("libxdma.c", "transfer_desc_reserve", "transfer_desc_release_locked"),
     "irq": ("libxdma.c", "engine_interrupts_rearm"),
+    "eop": ("libxdma.c", "engine_service_final_transfer"),
     "poll": ("xdma_thread.c", "xdma_thread_wake_engine", "xdma_thread_remove_work"),
-    "pages": ("cdev_sgdma.c", "char_sgdma_unmap_user_buf",
-              "char_sgdma_map_user_buf_to_sgl"),
+    "pages": ("cdev_sgdma.c", "char_sgdma_free_dma_buf",
+              "char_sgdma_alloc_dma_buf"),
 }.items():
     source, *functions = names
     (output / f"{file}.inc").write_text(

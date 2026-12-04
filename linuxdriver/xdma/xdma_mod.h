@@ -45,6 +45,7 @@
 #include <linux/version.h>
 #include <linux/uio.h>
 #include <linux/spinlock_types.h>
+#include <linux/rwsem.h>
 
 #include "libxdma.h"
 #include "xdma_thread.h"
@@ -65,6 +66,7 @@ struct xdma_cdev {
 	dev_t cdevno;			/* character device major:minor */
 	bool registered;		/* owns a published cdev */
 	struct cdev cdev;		/* character device embedded struct */
+	const struct file_operations *backend_fops;
 	int bar;			/* PCIe BAR for HW access, if needed */
 	unsigned long base;		/* bar access offset */
 	struct xdma_engine *engine;	/* engine instance, if needed */
@@ -86,6 +88,15 @@ struct xdma_pci_dev {
 
 	struct kobject cdev_lifetime;
 	bool interfaces_ready;
+	spinlock_t fault_lock;
+	bool removing;
+	struct work_struct fault_work;
+	/* Removal closes admission, then drains CPU file operations.  This is
+	 * independent of (and does not certify) hardware DMA retirement.
+	 */
+	struct rw_semaphore access_lock;
+	struct mutex mappings_lock;
+	struct list_head mappings;
 	/* character device structures */
 	struct xdma_cdev ctrl_cdev;
 	struct xdma_cdev sgdma_c2h_cdev[XDMA_CHANNEL_NUM_MAX];

@@ -1,0 +1,480 @@
+{
+  "schema": "saturn-native-case-catalog-v1",
+  "candidate_commit": "46fec30f0992c9611e71248f8fca3be63226159e",
+  "cases": [
+    {
+      "test": "actual_run_inner_continuity_stalls_and_exact_replay_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_live_receive_meter_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_rear_ptt_release_rearm_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_ps_off_mic_and_rear_ptt_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_receive_release_rearm_active_shutdown_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_band_recall_80m_40m_roundtrip_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_wan_spectrum_receive_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "shared_rx_headphones_receive_processed_audio_without_browser_subscription_and_mute_for_tx",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_acquisition_error_restores_and_joins_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_preserves_receive_settings_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_operator_two_tone_policy_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_auto_release_rearm_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_ps_off_two_tone_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_native_keepalive_liveness_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_auto_attenuation_single_auto_and_cancellation",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_sustained_auto_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "direct_startup_pool_with_delayed_initialization",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "direct_startup_failure_never_services_an_unstarted_reader",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_45_second_stimulus_both_backends",
+      "kind": "node",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_measurement_client_both_backends",
+      "kind": "node",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_browser_measurement_both_backends",
+      "kind": "chromium",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_browser_measurement_direct_only",
+      "kind": "chromium",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_browser_timing_both_backends",
+      "kind": "chromium",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_browser_long_measurement_direct_only",
+      "kind": "chromium",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_browser_long_measurement_both_backends",
+      "kind": "chromium",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_correction_monitor_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_acquisition_failure_flushes_receive_settings_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_satp_startup_error_stops_and_joins_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_attachment_error_stops_and_joins",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_production_spawn_native_lease_failure_is_joined",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_failed_restoration_cannot_report_clean_or_detach_owner",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_max_attenuation_unclipped_feedback_fits_and_rearms",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "actual_run_inner_min_attenuation_weak_feedback_fits_and_rearms",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_tests.rs",
+      "source_sha256": "b62f2e50de783bdce7a57de6a41b20d787a6e7391638d1490c360227f6316b8d"
+    },
+    {
+      "test": "correction_display_native_fit_matches_getpsdisp_and_skips_contention",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/correction_monitor.rs",
+      "source_sha256": "0804920490e4ed5b9d56f0cbecf545e3d104de0de3de3a5dc13797a32d2bdd28"
+    },
+    {
+      "test": "benchmark_ddc_parser",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/xdma_rx.rs",
+      "source_sha256": "3f2c7486ff1e27eb04673e9e9ac4d0277852e78f2979ea0c3d5889cc6c8c7de9"
+    },
+    {
+      "test": "recent_iq_window_from_full_history",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/rx_continuity.rs",
+      "source_sha256": "d9ccf9f19983834a3acf9a7ad4b87da23c20684cf777556f18b3f340ba046aaf"
+    },
+    {
+      "test": "actual_run_inner_satp_pair_renew_and_source_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/shared_backend_satp_tests.rs",
+      "source_sha256": "9aed77abd7a918600c29bb6ea60da261d4c862dcac698b8871b6d19794532bb0"
+    },
+    {
+      "test": "two_tone_websocket_dispatch_native_owner_and_h2c_complete_without_mic",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/xdma_backend.rs",
+      "source_sha256": "b82c264e658369b92ce9accd590e4d383ab41592fa4cfebea8e88636da9659f5"
+    },
+    {
+      "test": "actual_receiver_idle_and_restart_profile",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/satp.rs",
+      "source_sha256": "85cbf074c6cc6eea2f4696aec357130e1396cd2bbdc582000d7a2e4d341ddddf"
+    },
+    {
+      "test": "rx_and_legacy_tx_close_advance_and_observe_completed_native_flush",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/wdsp.rs",
+      "source_sha256": "4ea724734c9a6e0ca420194a50a816ff6ec74f770cdbc21e973bfffdc3f1d4a0"
+    },
+    {
+      "test": "native_rx_reconnect_after_idle_keeps_producing_audio",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/wdsp.rs",
+      "source_sha256": "4ea724734c9a6e0ca420194a50a816ff6ec74f770cdbc21e973bfffdc3f1d4a0"
+    },
+    {
+      "test": "benchmark_control_state_publication_queue",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/tci/tests.rs",
+      "source_sha256": "b9c79307916e0c85f2fd2b461817471f6ebb04dfe2afbd44eb29d6e358955bb5"
+    },
+    {
+      "test": "loopback_display_fixture",
+      "kind": "display",
+      "source_path": "update_manager/saturn-bridge/src/tci/display_replay.rs",
+      "source_sha256": "be99dbc2935e10522677d2190a89ed656eebc8b1c93bdc0f480ed30eb3398d79"
+    },
+    {
+      "test": "measurement_only_actual_acquisition_owner_native_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/tx_owner_stop/measurement.rs",
+      "source_sha256": "51058f8e01b73e6e00e75a62db3dd9ae78417cc1b6b9eec7c345f8f4ade41cd5"
+    },
+    {
+      "test": "measurement_only_actual_control_handler_native_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/tx_owner_stop/measurement.rs",
+      "source_sha256": "51058f8e01b73e6e00e75a62db3dd9ae78417cc1b6b9eec7c345f8f4ade41cd5"
+    },
+    {
+      "test": "measurement_only_shared_signal_capture_actual_boundaries_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/tx_owner_stop/measurement.rs",
+      "source_sha256": "51058f8e01b73e6e00e75a62db3dd9ae78417cc1b6b9eec7c345f8f4ade41cd5"
+    },
+    {
+      "test": "live_pcm_pressure_real_wdsp_output_and_cleanup_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/tx_owner_stop/live_pcm_pressure.rs",
+      "source_sha256": "ed8db0f1cca1fec9afbce63e8bca5a62a50a77036901686260b1144d3be7e450"
+    },
+    {
+      "test": "freedv_tagged_mic_dispatch_reaches_owner_and_releases",
+      "kind": "codec2",
+      "source_path": "update_manager/saturn-bridge/src/tx_owner_stop/scheduled.rs",
+      "source_sha256": "bdadba199ecaa0b4924630a50333d06b8238ce98081bae44a7ae623e0cd95018"
+    },
+    {
+      "test": "freedv_real_wdsp_output_reaches_completed_xdma",
+      "kind": "codec2",
+      "source_path": "update_manager/saturn-bridge/src/tx_owner_stop/scheduled.rs",
+      "source_sha256": "bdadba199ecaa0b4924630a50333d06b8238ce98081bae44a7ae623e0cd95018"
+    },
+    {
+      "test": "operator_two_tone_real_native_manual_stop_and_cleanup_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/tx_owner_stop/scheduled.rs",
+      "source_sha256": "bdadba199ecaa0b4924630a50333d06b8238ce98081bae44a7ae623e0cd95018"
+    },
+    {
+      "test": "feedback_burst_real_native_owner_keeps_stop_cleanup_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/tx_owner_stop/scheduled.rs",
+      "source_sha256": "bdadba199ecaa0b4924630a50333d06b8238ce98081bae44a7ae623e0cd95018"
+    },
+    {
+      "test": "generated_single_trial_real_native_output_and_cleanup_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/tx_owner_stop/scheduled.rs",
+      "source_sha256": "bdadba199ecaa0b4924630a50333d06b8238ce98081bae44a7ae623e0cd95018"
+    },
+    {
+      "test": "browser_experiment_actual_ingress_native_both_backends",
+      "kind": "browser-speech",
+      "source_path": "update_manager/saturn-bridge/src/tx_owner_stop/scheduled.rs",
+      "source_sha256": "bdadba199ecaa0b4924630a50333d06b8238ce98081bae44a7ae623e0cd95018"
+    },
+    {
+      "test": "browser_cancellation_pcm_lifecycle_both_backends",
+      "kind": "browser-speech",
+      "source_path": "update_manager/saturn-bridge/src/tx_owner_stop/scheduled.rs",
+      "source_sha256": "bdadba199ecaa0b4924630a50333d06b8238ce98081bae44a7ae623e0cd95018"
+    },
+    {
+      "test": "browser_managed_pcm_ui_both_backends",
+      "kind": "browser-ui",
+      "source_path": "update_manager/saturn-bridge/src/tx_owner_stop/scheduled.rs",
+      "source_sha256": "bdadba199ecaa0b4924630a50333d06b8238ce98081bae44a7ae623e0cd95018"
+    },
+    {
+      "test": "browser_experiment_actual_bridge_decoder_corpus",
+      "kind": "browser-corpus",
+      "source_path": "update_manager/saturn-bridge/src/tx_owner_stop/scheduled.rs",
+      "source_sha256": "bdadba199ecaa0b4924630a50333d06b8238ce98081bae44a7ae623e0cd95018"
+    },
+    {
+      "test": "sstv_real_wdsp_owner_delivers_iq_and_cleans_up",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/tx_owner_stop/scheduled.rs",
+      "source_sha256": "bdadba199ecaa0b4924630a50333d06b8238ce98081bae44a7ae623e0cd95018"
+    },
+    {
+      "test": "production_combined_listener_pcm_acquisition_matched_native_release_rearm",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/tx_thread/production_tests.rs",
+      "source_sha256": "5bd6b7e277d01e5c24418386408375ebf5d7146b1f7ee41948c5c92c1bdb10b4"
+    },
+    {
+      "test": "matched_production_startup_single_owner_and_completed_shutdown_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/tx_thread/production_owner.rs",
+      "source_sha256": "05d54dcdcc8fe769d984d752eb50d025e90c164a74bfca0afeb18d7691920268"
+    },
+    {
+      "test": "matched_production_generated_only_single_owner_and_shutdown_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/tx_thread/production_owner.rs",
+      "source_sha256": "05d54dcdcc8fe769d984d752eb50d025e90c164a74bfca0afeb18d7691920268"
+    },
+    {
+      "test": "matched_production_idle_owner_profile_both_backends",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/tx_thread/production_owner.rs",
+      "source_sha256": "05d54dcdcc8fe769d984d752eb50d025e90c164a74bfca0afeb18d7691920268"
+    },
+    {
+      "test": "codec2_700d_loopback_through_saturn_rate_conversion",
+      "kind": "codec2",
+      "source_path": "update_manager/saturn-bridge/src/tx_thread/freedv.rs",
+      "source_sha256": "f5b1c48e2da73ec7fafedab1cc5c91e6ba64175231bb7e6088bc9a175c130dce"
+    },
+    {
+      "test": "retained_feedback_collection_scaling_real_native",
+      "kind": "retained-pairs",
+      "source_path": "update_manager/saturn-bridge/src/wdsp/ps_native_retained_review.rs",
+      "source_sha256": "12a0e1948460f0fa6bc35be587232716bc4421126c4233d4e6de9c2a9dfe0a53"
+    },
+    {
+      "test": "retained_review_balanced_postgen_with_full_native",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/wdsp/ps_native_retained_review.rs",
+      "source_sha256": "12a0e1948460f0fa6bc35be587232716bc4421126c4233d4e6de9c2a9dfe0a53"
+    },
+    {
+      "test": "retained_balanced_g2_20261019_native_fit_review",
+      "kind": "retained-balanced",
+      "source_path": "update_manager/saturn-bridge/src/wdsp/ps_native_retained_review.rs",
+      "source_sha256": "12a0e1948460f0fa6bc35be587232716bc4421126c4233d4e6de9c2a9dfe0a53"
+    },
+    {
+      "test": "retained_balanced_g2_20261022_single_candidate_review",
+      "kind": "retained-oct22",
+      "source_path": "update_manager/saturn-bridge/src/wdsp/ps_native_retained_review.rs",
+      "source_sha256": "12a0e1948460f0fa6bc35be587232716bc4421126c4233d4e6de9c2a9dfe0a53"
+    },
+    {
+      "test": "retained_balanced_g2_20261022_feedback_admission_review",
+      "kind": "retained-oct22",
+      "source_path": "update_manager/saturn-bridge/src/wdsp/ps_native_retained_review.rs",
+      "source_sha256": "12a0e1948460f0fa6bc35be587232716bc4421126c4233d4e6de9c2a9dfe0a53"
+    },
+    {
+      "test": "native_single_and_auto_retain_only_a_quiescent_curve_and_flush_audio_history",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/wdsp/ps_native_retained_review.rs",
+      "source_sha256": "12a0e1948460f0fa6bc35be587232716bc4421126c4233d4e6de9c2a9dfe0a53"
+    },
+    {
+      "test": "full_native_bypass_keeps_normal_mic_gain_and_measurement_remains_explicit",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/wdsp/ps_native.rs",
+      "source_sha256": "088c2fb505f653f46183428c01e3547678038cfa056f5bcd358791b8359b1991"
+    },
+    {
+      "test": "full_native_timing_contract_routes_signed_delay_and_scales_reference",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/wdsp/ps_native.rs",
+      "source_sha256": "088c2fb505f653f46183428c01e3547678038cfa056f5bcd358791b8359b1991"
+    },
+    {
+      "test": "full_native_timing_probe_reaches_iq_with_fitting_disabled",
+      "kind": "timing",
+      "source_path": "update_manager/saturn-bridge/src/wdsp/ps_native.rs",
+      "source_sha256": "088c2fb505f653f46183428c01e3547678038cfa056f5bcd358791b8359b1991"
+    },
+    {
+      "test": "full_native_measurement_gain_is_unity_and_cleanup_restores_normal_profile",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/wdsp/ps_native.rs",
+      "source_sha256": "088c2fb505f653f46183428c01e3547678038cfa056f5bcd358791b8359b1991"
+    },
+    {
+      "test": "full_native_generated_trial_unity_preserves_single_fit_and_restores_profile",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/wdsp/ps_native.rs",
+      "source_sha256": "088c2fb505f653f46183428c01e3547678038cfa056f5bcd358791b8359b1991"
+    },
+    {
+      "test": "full_native_two_tone_and_am_silent_carrier_have_actual_iq",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/wdsp/ps_native.rs",
+      "source_sha256": "088c2fb505f653f46183428c01e3547678038cfa056f5bcd358791b8359b1991"
+    },
+    {
+      "test": "generated_pcm_tones_survive_final_h2c_packing_usb_and_lsb",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/xdma_tx_radio/tx_spectrum_review.rs",
+      "source_sha256": "b6d94e5a56437b848d0d3b23cc1a4f902b94341ac6d25d742530ded91d479499"
+    },
+    {
+      "test": "native_postgen_tones_have_correct_sideband_on_startup_and_mode_changes",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/xdma_tx_radio/tx_spectrum_review.rs",
+      "source_sha256": "b6d94e5a56437b848d0d3b23cc1a4f902b94341ac6d25d742530ded91d479499"
+    },
+    {
+      "test": "diagnostic_taps_follow_real_wdsp_and_completed_backend_output",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/xdma_tx_radio/tx_spectrum_review.rs",
+      "source_sha256": "b6d94e5a56437b848d0d3b23cc1a4f902b94341ac6d25d742530ded91d479499"
+    },
+    {
+      "test": "robot36_roundtrips_and_playback_waits_for_key",
+      "kind": "release",
+      "source_path": "update_manager/saturn-bridge/src/tx_thread/sstv.rs",
+      "source_sha256": "1b6ba561018d7d201e90b4f271a2835662c6e367fbc0edf53815f793761238ba"
+    },
+    {
+      "test": "nnr_models_follow_quality_and_voice_cw_mode",
+      "kind": "native",
+      "source_path": "update_manager/saturn-bridge/src/wdsp.rs",
+      "source_sha256": "4ea724734c9a6e0ca420194a50a816ff6ec74f770cdbc21e973bfffdc3f1d4a0"
+    }
+  ]
+}

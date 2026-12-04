@@ -178,7 +178,8 @@ impl OutboundMessage {
 pub(crate) struct RxMediaStamp {
     epoch: Arc<AtomicU64>,
     id: u64,
-    timing: Option<crate::rx_audio_trace::Anchor>,
+    pub(crate) timing: Option<crate::rx_audio_trace::Anchor>,
+    pub(crate) scope: crate::rx_audio_trace::ClientScope,
 }
 
 impl RxMediaStamp {
@@ -188,6 +189,7 @@ impl RxMediaStamp {
             epoch,
             id,
             timing: None,
+            scope: crate::rx_audio_trace::ClientScope::default(),
         }
     }
 
@@ -205,7 +207,7 @@ impl RxMediaStamp {
         incident: bool,
     ) {
         if let Some(anchor) = &self.timing {
-            anchor.trace.record(
+            anchor.trace.record_scoped(
                 stage,
                 Instant::now(),
                 elapsed,
@@ -213,6 +215,7 @@ impl RxMediaStamp {
                 anchor.iq_position,
                 detail,
                 incident,
+                self.scope,
             );
         }
     }
@@ -631,6 +634,10 @@ pub(crate) struct OutboundQueues {
     pub(crate) queued_bytes: usize,
     pub(crate) audio_queued_frames: usize,
     pub(crate) audio_sequence: u32,
+    audio_generation: u64,
+    audio_codec: &'static str,
+    audio_format: (u32, u32),
+    latest_audio_stamp: Option<RxMediaStamp>,
     pub(crate) writer_started: bool,
     pub(crate) spectrum_credit: SpectrumCredit,
 }
@@ -649,6 +656,10 @@ impl Default for OutboundQueues {
             queued_bytes: 0,
             audio_queued_frames: 0,
             audio_sequence: 0,
+            audio_generation: 1,
+            audio_codec: "",
+            audio_format: (0, 0),
+            latest_audio_stamp: None,
             writer_started: false,
             spectrum_credit: SpectrumCredit::default(),
         }
@@ -657,6 +668,7 @@ impl Default for OutboundQueues {
 
 #[derive(Debug)]
 pub(crate) struct ClientOutbound {
+    client_id: AtomicU64,
     pub(crate) queues: Mutex<OutboundQueues>,
     pub(crate) stats: ClientSchedulerStats,
     full_rate_iq_stats: Arc<FullRateIqTransportStats>,
@@ -697,11 +709,33 @@ impl ClientOutbound {
         spectrum_stats: Arc<SpectrumTransportStats>,
     ) -> Arc<Self> {
         Arc::new(Self {
+            client_id: AtomicU64::new(0),
             queues: Mutex::new(OutboundQueues::default()),
             stats: ClientSchedulerStats::default(),
             full_rate_iq_stats,
             spectrum_stats,
         })
+    }
+
+    pub(crate) fn set_client_id(&self, id: u64) {
+        let _ = self
+            .client_id
+            .compare_exchange(0, id, Ordering::AcqRel, Ordering::Acquire);
+    }
+
+    pub(crate) fn diagnostic_stamp(&self) -> Option<RxMediaStamp> {
+        self.queues
+            .try_lock()
+            .ok()?
+            .latest_audio_stamp
+            .clone()
+            .filter(RxMediaStamp::current)
+    }
+
+    pub(crate) fn advance_audio_capture_generation(&self) {
+        let mut queues = self.queues.lock_unpoisoned();
+        queues.audio_generation = queues.audio_generation.wrapping_add(1).max(1);
+        queues.latest_audio_stamp = None;
     }
 
     pub(crate) fn mark_writer_started(&self) {
@@ -710,6 +744,8 @@ impl ClientOutbound {
 
     pub(crate) fn clear_audio(&self) {
         let mut queues = self.queues.lock_unpoisoned();
+        queues.audio_generation = queues.audio_generation.wrapping_add(1).max(1);
+        queues.latest_audio_stamp = None;
         let dropped = queues.audio.len() as u64;
         let bytes = queues
             .audio
@@ -730,11 +766,44 @@ impl ClientOutbound {
 
     pub(crate) fn enqueue_rx(&self, message: OutboundMessage, stamp: Option<RxMediaStamp>) -> u64 {
         let mut message = message;
+        let mut stamp = stamp;
         let class = message.class();
         let mut dropped = 0;
         let mut queues = self.queues.lock_unpoisoned();
 
         if class == OutboundClass::Audio {
+            let codec = if matches!(message, OutboundMessage::OpusAudioFrame { .. }) {
+                "opus"
+            } else {
+                "pcm"
+            };
+            let format = match &message {
+                OutboundMessage::AudioFrame {
+                    sample_rate,
+                    channels,
+                    ..
+                }
+                | OutboundMessage::OpusAudioFrame {
+                    sample_rate,
+                    channels,
+                    ..
+                } => (*sample_rate, *channels),
+                _ => (0, 0),
+            };
+            if queues.audio_codec != codec || queues.audio_format != format {
+                queues.audio_codec = codec;
+                queues.audio_format = format;
+                queues.audio_generation = queues.audio_generation.wrapping_add(1).max(1);
+            }
+            if let Some(stamp) = &mut stamp {
+                stamp.scope = crate::rx_audio_trace::ClientScope {
+                    client_id: self.client_id.load(Ordering::Acquire),
+                    codec_generation: queues.audio_generation,
+                    owner_epoch: stamp.id,
+                    codec,
+                };
+            }
+            queues.latest_audio_stamp = stamp.as_ref().filter(|s| s.timing.is_some()).cloned();
             queues.audio_sequence = queues.audio_sequence.wrapping_add(1).max(1);
             message = message.with_audio_sequence(queues.audio_sequence);
             if let Some(stamp) = &stamp {

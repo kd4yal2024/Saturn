@@ -1,0 +1,68 @@
+{
+  "schema": "saturn-build-profile-v1",
+  "jobs": 2,
+  "command_timeout_seconds": 3600,
+  "rust_bin": null,
+  "expected_cargo_version": null,
+  "node": null,
+  "expected_node_version": null,
+  "npm": null,
+  "expected_npm_version": null,
+  "manager_vendor_directory": null,
+  "manager_vendor_tree_sha256": null,
+  "npm_cache_directory": null,
+  "npm_cache_tree_sha256": null,
+  "aarch64": {
+    "sysroot": null,
+    "linker": null,
+    "ar": null
+  },
+  "kernel": {
+    "build_directory": null,
+    "input_manifest": null,
+    "input_manifest_sha256": null,
+    "expected_release": "6.18.50+rpt-rpi-v8",
+    "cross_compile": null,
+    "expected_compiler_version": null
+  },
+  "chromium": null,
+  "expected_chromium_version": null,
+  "expected_experiment_chrome_version": null,
+  "experiment_python": null,
+  "expected_experiment_python_version": null,
+  "fixtures": {
+    "codec2": {
+      "directory": null,
+      "tree_sha256": null
+    },
+    "retained-pairs": {
+      "directory": null,
+      "tree_sha256": null
+    },
+    "retained-balanced": {
+      "directory": null,
+      "tree_sha256": null
+    },
+    "retained-oct22": {
+      "directory": null,
+      "tree_sha256": null
+    },
+    "speech": {
+      "directory": null,
+      "tree_sha256": null,
+      "wav": null
+    },
+    "python-packages": {
+      "directory": null,
+      "tree_sha256": null
+    },
+    "esbuild-modules": {
+      "directory": null,
+      "tree_sha256": null
+    },
+    "opus": {
+      "directory": null,
+      "tree_sha256": null
+    }
+  }
+}

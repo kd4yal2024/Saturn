@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Actual template + shipped IIFE, isolated Chromium profile, no network/RF.
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -17,7 +17,10 @@ const timingOnly = process.argv.includes('--timing-only');
 assert(!timingOnly || replayUrl, 'timing action requires the isolated offline fixture');
 assert([500, 45000].includes(measurementDuration), 'explicit short or long offline replay duration only');
 assert(measurementDuration === 500 || replayUrl, 'long action requires the offline fixture');
-const output = mkdtempSync(join(tmpdir(), 'saturn-ps-tab-browser-'));
+const evidenceRoot = process.env.SATURN_PS_BROWSER_EVIDENCE || tmpdir();
+mkdirSync(evidenceRoot, { recursive: true });
+const output = mkdtempSync(join(evidenceRoot, 'saturn-ps-tab-browser-'));
+const profile = mkdtempSync(join(tmpdir(), 'saturn-ps-chrome-'));
 const source = readFileSync(resolve(root, '../templates/saturn-remote-next.html'), 'utf8');
 const bundle = readFileSync(join(root, 'dist/saturn-remote-next.js'), 'utf8');
 const tag = /<script\s+src="\/remote-assets\/remote-next\.js[^"]*"[\s\S]*?<\/script>/;
@@ -27,7 +30,7 @@ writeFileSync(page, source.replace(tag, `<script>${bundle.replaceAll('</script',
 const chrome = spawn(process.env.CHROMIUM || 'google-chrome', ['--headless=new', '--no-sandbox',
   '--disable-dev-shm-usage', '--no-first-run', '--disable-background-networking', '--disable-extensions',
   '--disable-sync', '--mute-audio', '--allow-file-access-from-files', '--remote-debugging-pipe',
-  `--user-data-dir=${join(output, 'profile')}`, 'about:blank'],
+  `--user-data-dir=${profile}`, 'about:blank'],
 { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] });
 let sequence = 0, buffer = '', stderr = '';
 const pending = new Map();
@@ -178,6 +181,34 @@ try {
           && document.getElementById('setup-ps-stimulus').textContent.includes('two-tone IMD unavailable')
           && !document.getElementById('setup-ps-stimulus').textContent.includes('capability not advertised')`, 'Host timing capability');
       }
+      // The RX tuning exercise intentionally leaves the VFO away from the
+      // fixture's measurement frequency. An earlier 7.200 MHz command or
+      // an optimistic local display cannot stand in for a fresh host commit.
+      const settled = await evaluate(`({
+        frequency: document.getElementById('tx-zone-frequency').textContent,
+        transaction: document.getElementById('managed-pcm-transaction').textContent,
+        commandCount: window.__psOffline.commands.length
+      })`);
+      assert(!settled.frequency.includes('7.200.000'), 'RX exercise must leave a stale measurement VFO');
+      assert.match(settled.transaction, /0 pending$/);
+      assert(await evaluate(`document.getElementById('setup-ps-measurement-limits').textContent.includes('7.200000 MHz')`),
+        'Host must advertise the fixture measurement frequency');
+      await evaluate(`(() => {
+        window.openFrequencyEntry('7.2');
+        document.querySelector('#freq-entry-overlay [data-freq-unit="mhz"]').click();
+      })()`);
+      await until(`(() => {
+        const transaction = document.getElementById('managed-pcm-transaction').textContent;
+        const retune = window.__psOffline.commands.slice(${settled.commandCount})
+          .some(command => command.split(';').includes('vfo:0,0,7200000'));
+        return retune
+          && document.getElementById('tx-zone-frequency').textContent.includes('7.200.000')
+          && transaction !== ${JSON.stringify(settled.transaction)}
+          && /^Settings \\d+: applied; configuration \\d+ · 0 pending$/.test(transaction)
+          && document.getElementById('managed-pcm-status').textContent.startsWith('ready:');
+      })()`, 'New 7.200 MHz browser and host tuning commit');
+      assert(!(await evaluate(`window.__psOffline.commands.some(c => /saturn_ps_measurement:0,start|trx:0,true/.test(c))`)),
+        'No measurement or keying before the fresh tune commit');
       await evaluate(`document.getElementById('control-tab-ps').click(); document.getElementById('tx-arm-btn').click();
         document.getElementById('setup-ps-duration-ms').value='${measurementDuration}';
         document.getElementById('setup-ps-attended').checked=true;
@@ -188,7 +219,8 @@ try {
         limits: document.getElementById('setup-ps-measurement-limits').textContent,
         attended: document.getElementById('setup-ps-attended').checked,
         duration: document.getElementById('setup-ps-duration-ms').value,
-        status: document.getElementById('managed-pcm-status').textContent})`), null, 2));
+        status: document.getElementById('managed-pcm-status').textContent,
+        transaction: document.getElementById('managed-pcm-transaction').textContent})`), null, 2));
       await evaluate(`document.getElementById('setup-ps-measure').click()`);
       const toneStarted = Date.now();
       await until(`document.getElementById('setup-ps-measurement-result').textContent.includes('Saved on Bridge:')`, 'Measurement cleanup/export', measurementDuration + 15000);

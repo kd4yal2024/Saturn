@@ -29,6 +29,7 @@ pub(crate) mod ps_authorization;
 pub(crate) mod ps_ingress_fixture;
 #[cfg(feature = "offline-puresignal-owner-adapters")]
 pub(crate) use crate::tx_thread::ps_media;
+mod rx_capture;
 mod rx_codec;
 mod session_pair;
 

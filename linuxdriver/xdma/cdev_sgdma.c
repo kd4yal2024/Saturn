@@ -32,6 +32,7 @@
 #include <linux/uio.h>
 #endif
 #include <linux/overflow.h>
+#include <linux/highmem.h>
 #include "libxdma_api.h"
 #include "xdma_cdev.h"
 #include "cdev_sgdma.h"
@@ -47,7 +48,7 @@ module_param(c2h_timeout, uint, 0644);
 MODULE_PARM_DESC(c2h_timeout, "C2H sgdma timeout in seconds, default is 10 sec.");
 
 extern struct kmem_cache *cdev_cache;
-static void char_sgdma_unmap_user_buf(struct xdma_io_cb *cb, bool write);
+static void char_sgdma_free_dma_buf(struct xdma_io_cb *cb);
 
 static void cdev_async_io_release(struct cdev_async_io *caio)
 {
@@ -93,7 +94,7 @@ static void async_io_handler(unsigned long  cb_hndl, int err)
 				cb->write ? h2c_timeout * 1000 :
 					    c2h_timeout * 1000);
 
-	char_sgdma_unmap_user_buf(cb, cb->write);
+	char_sgdma_free_dma_buf(cb);
 
 	spin_lock(&caio->lock);
 	if (false != caio->cancel)
@@ -232,105 +233,102 @@ static int check_transfer_align(struct xdma_engine *engine,
  * inspired by vhost_scsi_map_to_sgl()
  * Returns the number of scatterlist entries used or -errno on error.
  */
-static void char_sgdma_unmap_user_buf(struct xdma_io_cb *cb, bool write)
+static void char_sgdma_free_dma_buf(struct xdma_io_cb *cb)
 {
 	unsigned int i;
 
 	sg_free_table(&cb->sgt);
 	memset(&cb->sgt, 0, sizeof(cb->sgt));
-
-	for (i = 0; i < cb->pages_nr; i++) {
-		if (!write)
-			set_page_dirty_lock(cb->pages[i]);
-		put_page(cb->pages[i]);
-	}
-
+	for (i = 0; i < cb->pages_nr; i++)
+		__free_page(cb->pages[i]);
 	kfree(cb->pages);
 	cb->pages = NULL;
 	cb->pages_nr = 0;
 }
 
-static int char_sgdma_map_user_buf_to_sgl(struct xdma_io_cb *cb, bool write)
+static int char_sgdma_alloc_dma_buf(struct xdma_io_cb *cb, bool write)
 {
 	struct sg_table *sgt = &cb->sgt;
 	unsigned long len = cb->len;
-	void __user *buf = cb->buf;
+	char __user *buf = cb->buf;
 	struct scatterlist *sg;
 	unsigned long span;
 	int pages_nr;
-	int i;
-	int rv;
-	int gup_write = write ? 0 : FOLL_WRITE;
+	int i, rv;
 
+	if (len > XDMA_SYNC_MAX_BYTES)
+		return -EMSGSIZE;
 	if (!len || check_add_overflow(len, offset_in_page(buf), &span) ||
 	    ((span - 1) >> PAGE_SHIFT) >= INT_MAX)
 		return -EINVAL;
 	pages_nr = ((span - 1) >> PAGE_SHIFT) + 1;
-
 	if (sg_alloc_table(sgt, pages_nr, GFP_KERNEL)) {
 		memset(sgt, 0, sizeof(*sgt));
-		pr_err("sgl OOM.\n");
 		return -ENOMEM;
 	}
-
-	cb->pages = kcalloc(pages_nr, sizeof(struct page *), GFP_KERNEL);
+	cb->pages = kcalloc(pages_nr, sizeof(*cb->pages), GFP_KERNEL);
 	if (!cb->pages) {
-		pr_err("pages OOM.\n");
 		rv = -ENOMEM;
 		goto err_out;
-	}
-
-	rv = get_user_pages_fast((unsigned long)buf, pages_nr, gup_write,
-				cb->pages);
-	/* No pages were pinned */
-	if (rv < 0) {
-		pr_err("unable to pin down %u user pages, %d.\n",
-			pages_nr, rv);
-		goto err_out;
-	}
-	/* Record every acquired reference before any further failure. */
-	cb->pages_nr = rv;
-	if (rv != pages_nr) {
-		pr_err("unable to pin down all %u user pages, %d.\n",
-			pages_nr, rv);
-		rv = -EFAULT;
-		goto err_out;
-	}
-
-	for (i = 1; i < pages_nr; i++) {
-		if (cb->pages[i - 1] == cb->pages[i]) {
-			pr_err("duplicate pages, %d, %d.\n",
-				i - 1, i);
-			rv = -EFAULT;
-			goto err_out;
-		}
 	}
 
 	sg = sgt->sgl;
 	for (i = 0; i < pages_nr; i++, sg = sg_next(sg)) {
 		unsigned int offset = offset_in_page(buf);
-		unsigned int nbytes =
-			min_t(unsigned int, PAGE_SIZE - offset, len);
+		unsigned int nbytes = min_t(unsigned int, PAGE_SIZE - offset, len);
+		struct page *page = alloc_page(GFP_KERNEL | __GFP_ZERO);
 
-		flush_dcache_page(cb->pages[i]);
-		sg_set_page(sg, cb->pages[i], nbytes, offset);
+		if (!page) {
+			rv = -ENOMEM;
+			goto err_out;
+		}
+		cb->pages[cb->pages_nr++] = page;
+		/* Match the already-validated user's within-page alignment.  The
+		 * hardware sees private pages, never a live userspace allocation.
+		 */
+		sg_set_page(sg, page, nbytes, offset);
+		if (write) {
+			void *addr = kmap_local_page(page);
+			unsigned long missing = copy_from_user(addr + offset, buf, nbytes);
 
+			kunmap_local(addr);
+			if (missing) {
+				rv = -EFAULT;
+				goto err_out;
+			}
+		}
 		buf += nbytes;
 		len -= nbytes;
 	}
-
-	if (len) {
-		pr_err("Invalid user buffer length. Cannot map to sgl\n");
-		rv = -EINVAL;
-		goto err_out;
-	}
 	return 0;
-
 err_out:
-	/* No DMA was submitted, so none of these pages needs dirtying. */
-	char_sgdma_unmap_user_buf(cb, true);
-
+	char_sgdma_free_dma_buf(cb);
 	return rv;
+}
+
+/* Called only after a normal completed count and dma_unmap_sg.  A faulted
+ * request never copies from its quarantined private DMA storage to userspace.
+ */
+static int char_sgdma_copy_dma_buf(struct xdma_io_cb *cb, size_t count)
+{
+	char __user *buf = cb->buf;
+	unsigned int i;
+
+	if (count > cb->len)
+		return -EIO;
+	for (i = 0; count && i < cb->pages_nr; i++) {
+		unsigned int offset = offset_in_page(buf);
+		size_t bytes = min_t(size_t, PAGE_SIZE - offset, count);
+		void *addr = kmap_local_page(cb->pages[i]);
+		unsigned long missing = copy_to_user(buf, addr + offset, bytes);
+
+		kunmap_local(addr);
+		if (missing)
+			return -EFAULT;
+		buf += bytes;
+		count -= bytes;
+	}
+	return count ? -EIO : 0;
 }
 
 static ssize_t char_sgdma_read_write(struct file *file, const char __user *buf,
@@ -341,7 +339,7 @@ static ssize_t char_sgdma_read_write(struct file *file, const char __user *buf,
 	struct xdma_cdev *xcdev = (struct xdma_cdev *)file->private_data;
 	struct xdma_dev *xdev;
 	struct xdma_engine *engine;
-	struct xdma_io_cb cb;
+	struct xdma_io_cb *cb;
 	u64 started_ns = 0;
 	u64 mapped_ns = 0;
 	u64 submitted_ns = 0;
@@ -368,37 +366,65 @@ static ssize_t char_sgdma_read_write(struct file *file, const char __user *buf,
 	if (!count)
 		return 0;
 
+	if (count > XDMA_SYNC_MAX_BYTES)
+		return -EMSGSIZE;
+	rv = mutex_lock_interruptible(&engine->user_io_lock);
+	if (rv)
+		return rv;
+	if ((READ_ONCE(xdev->flags) & XDEV_FLAG_OFFLINE) ||
+	    READ_ONCE(engine->xdma_perf)) {
+		res = -EBUSY;
+		goto unlock;
+	}
 	rv = check_transfer_align(engine, buf, count, *pos, 1);
 	if (rv) {
 		pr_info("Invalid transfer alignment detected\n");
-		return rv;
+		res = rv;
+		goto unlock;
 	}
 
-	memset(&cb, 0, sizeof(struct xdma_io_cb));
-	cb.buf = (char __user *)buf;
-	cb.len = count;
-	cb.ep_addr = (u64)*pos;
-	cb.write = write;
+	cb = kzalloc(sizeof(*cb), GFP_KERNEL);
+	if (!cb) {
+		res = -ENOMEM;
+		goto unlock;
+	}
+	cb->buf = (char __user *)buf;
+	cb->len = count;
+	cb->ep_addr = (u64)*pos;
+	cb->write = write;
 	if (warn_ns)
 		started_ns = ktime_get_ns();
-	rv = char_sgdma_map_user_buf_to_sgl(&cb, write);
-	if (rv < 0)
-		return rv;
+	rv = char_sgdma_alloc_dma_buf(cb, write);
+	if (rv < 0) {
+		kfree(cb);
+		res = rv;
+		goto unlock;
+	}
 	if (warn_ns)
 		mapped_ns = ktime_get_ns();
 
-	res = xdma_xfer_submit(xdev, engine->channel, write, *pos, &cb.sgt,
-				0, write ? h2c_timeout * 1000 :
+	res = xdma_xfer_submit(xdev, engine->channel, write, *pos, cb, write ? h2c_timeout * 1000 :
 					   c2h_timeout * 1000);
 	if (warn_ns)
 		submitted_ns = ktime_get_ns();
 
-	char_sgdma_unmap_user_buf(&cb, write);
+	/* A quarantined owner remains reachable from engine->quarantined_req.
+	 * Do not unmap, free, copy out, or report a successful partial request.
+	 */
+	if (!cb->quarantined) {
+		if (!write && res > 0) {
+			rv = char_sgdma_copy_dma_buf(cb, res);
+			if (rv)
+				res = rv;
+		}
+		char_sgdma_free_dma_buf(cb);
+		kfree(cb);
+	}
 	if (warn_ns) {
 		completed_ns = ktime_get_ns();
 		if (completed_ns - started_ns >= warn_ns)
 			pr_warn_ratelimited(
-				"%s channel %d %zu-byte transfer latency %llu us (pin_sg=%llu us submit_wait=%llu us cleanup=%llu us) result=%zd\n",
+				"%s channel %d %zu-byte transfer latency %llu us (private_pages=%llu us submit_wait=%llu us cleanup=%llu us) result=%zd\n",
 				engine->name, engine->channel, count,
 				(unsigned long long)((completed_ns - started_ns) / 1000),
 				(unsigned long long)((mapped_ns - started_ns) / 1000),
@@ -407,6 +433,8 @@ static ssize_t char_sgdma_read_write(struct file *file, const char __user *buf,
 				res);
 	}
 
+unlock:
+	mutex_unlock(&engine->user_io_lock);
 	return res;
 }
 
@@ -488,7 +516,7 @@ static ssize_t __maybe_unused cdev_aio_write(struct kiocb *iocb, const struct io
 			goto submit_error;
 		}
 
-		rv = char_sgdma_map_user_buf_to_sgl(&caio->cb[i], true);
+		rv = char_sgdma_alloc_dma_buf(&caio->cb[i], true);
 		if (rv < 0)
 			goto submit_error;
 
@@ -497,8 +525,7 @@ static ssize_t __maybe_unused cdev_aio_write(struct kiocb *iocb, const struct io
 					caio->cb[i].ep_addr, &caio->cb[i].sgt,
 					0, h2c_timeout * 1000);
 		if (rv != -EIOCBQUEUED) {
-			char_sgdma_unmap_user_buf(&caio->cb[i],
-						caio->cb[i].write);
+			char_sgdma_free_dma_buf(&caio->cb[i]);
 			goto submit_error;
 		}
 
@@ -590,7 +617,7 @@ static ssize_t __maybe_unused cdev_aio_read(struct kiocb *iocb, const struct iov
 			goto submit_error;
 		}
 
-		rv = char_sgdma_map_user_buf_to_sgl(&caio->cb[i], false);
+		rv = char_sgdma_alloc_dma_buf(&caio->cb[i], false);
 		if (rv < 0)
 			goto submit_error;
 
@@ -599,8 +626,7 @@ static ssize_t __maybe_unused cdev_aio_read(struct kiocb *iocb, const struct iov
 					caio->cb[i].ep_addr, &caio->cb[i].sgt,
 					0, c2h_timeout * 1000);
 		if (rv != -EIOCBQUEUED) {
-			char_sgdma_unmap_user_buf(&caio->cb[i],
-						caio->cb[i].write);
+			char_sgdma_free_dma_buf(&caio->cb[i]);
 			goto submit_error;
 		}
 
@@ -682,11 +708,14 @@ static int ioctl_do_perf_start(struct xdma_engine *engine, unsigned long arg)
 		return -ENOMEM;
 
 	mutex_lock(&engine->perf_lock);
+	mutex_lock(&engine->user_io_lock);
 	mutex_lock(&engine->desc_lock);
 	spin_lock_irqsave(&engine->lock, flags);
-	if (engine->xdma_perf) {
+	if (engine->xdma_perf || engine->dma_refs_held ||
+	    (READ_ONCE(xdev->flags) & XDEV_FLAG_OFFLINE)) {
 		spin_unlock_irqrestore(&engine->lock, flags);
 		mutex_unlock(&engine->desc_lock);
+		mutex_unlock(&engine->user_io_lock);
 		mutex_unlock(&engine->perf_lock);
 		kfree(perf);
 		dbg_perf("Performance measurement is already running\n");
@@ -695,6 +724,9 @@ static int ioctl_do_perf_start(struct xdma_engine *engine, unsigned long arg)
 	engine->xdma_perf = perf;
 	spin_unlock_irqrestore(&engine->lock, flags);
 
+	rv = xdma_dma_owner_get(engine);
+	if (rv)
+		goto err_free_perf;
 	enable_perf(engine);
 	dbg_perf("transfer_size = %d\n", perf->transfer_size);
 	/* initialize wait queue */
@@ -707,16 +739,26 @@ static int ioctl_do_perf_start(struct xdma_engine *engine, unsigned long arg)
 	if (rv < 0)
 		goto err_free_perf;
 	mutex_unlock(&engine->desc_lock);
+	mutex_unlock(&engine->user_io_lock);
 	mutex_unlock(&engine->perf_lock);
 	return rv;
 
 err_free_perf:
+	if (READ_ONCE(xdev->flags) & XDEV_FLAG_QUARANTINED) {
+		/* The binding owns any published cyclic resources indefinitely. */
+		mutex_unlock(&engine->desc_lock);
+		mutex_unlock(&engine->user_io_lock);
+		mutex_unlock(&engine->perf_lock);
+		return rv;
+	}
+	xdma_dma_owner_put(engine);
 	pr_err("Failed to start dma performance, err %d\n", rv);
 	spin_lock_irqsave(&engine->lock, flags);
 	if (engine->xdma_perf == perf)
 		engine->xdma_perf = NULL;
 	spin_unlock_irqrestore(&engine->lock, flags);
 	mutex_unlock(&engine->desc_lock);
+	mutex_unlock(&engine->user_io_lock);
 	mutex_unlock(&engine->perf_lock);
 	kfree(perf);
 	return rv;
@@ -724,60 +766,32 @@ err_free_perf:
 
 static int ioctl_do_perf_stop(struct xdma_engine *engine, unsigned long arg)
 {
-	struct xdma_transfer *transfer = NULL;
+	struct xdma_transfer *transfer;
 	struct xdma_performance_ioctl result;
-	struct xdma_performance_ioctl *perf;
 	unsigned long flags;
 	int rv;
 
-	if (!engine) {
-		pr_err("Invalid DMA engine\n");
+	if (!engine)
 		return -EINVAL;
-	}
-
-	dbg_perf("IOCTL_XDMA_PERF_STOP\n");
-
 	mutex_lock(&engine->perf_lock);
 	spin_lock_irqsave(&engine->lock, flags);
-	perf = engine->xdma_perf;
-	if (!perf) {
+	if (!engine->xdma_perf) {
 		spin_unlock_irqrestore(&engine->lock, flags);
 		mutex_unlock(&engine->perf_lock);
-		dbg_perf("No measurement in progress\n");
 		return -EINVAL;
 	}
-
-	/* stop measurement */
-	transfer = engine_cyclic_stop(engine);
-	if (!transfer) {
-		spin_unlock_irqrestore(&engine->lock, flags);
-		mutex_unlock(&engine->perf_lock);
-		pr_err("Failed to stop cyclic transfer\n");
-		return -EINVAL;
-	}
-	dbg_perf("Waiting for measurement to stop\n");
-
 	get_perf_stats(engine);
-	result = *perf;
-	engine->xdma_perf = NULL;
+	result = *engine->xdma_perf;
+	transfer = engine_cyclic_stop(engine);
 	spin_unlock_irqrestore(&engine->lock, flags);
 
-	rv = copy_to_user((void __user *)arg, &result,
-			sizeof(struct xdma_performance_ioctl));
-	if (rv) {
-		dbg_perf("Error copying result to user\n");
-		rv = -EFAULT;
-		goto cleanup_perf;
-	}
-
-	rv = 0;
-
-cleanup_perf:
-	kfree(transfer);
-	kfree(perf);
+	/* STOP is a request, not proof that prefetched DMA has retired.  Keep
+	 * the cyclic transfer, buffer, control object and ownership references.
+	 */
+	xdma_device_quarantine(engine->xdev, -EIO);
+	rv = copy_to_user((void __user *)arg, &result, sizeof(result));
 	mutex_unlock(&engine->perf_lock);
-
-	return rv;
+	return rv ? -EFAULT : (transfer ? -EIO : -EINVAL);
 }
 
 static int ioctl_do_perf_get(struct xdma_engine *engine, unsigned long arg)

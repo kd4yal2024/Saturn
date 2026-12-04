@@ -363,6 +363,67 @@ fi
 [[ ! -e "$CURRENT_LINK" && ! -L "$CURRENT_LINK" ]]
 [[ ! -e "$TRANSACTION_FILE" ]]
 
+# A process may have read enabled policy before uninstall acquires the lock.
+# Change it exactly at flock, using only the isolated command-fixture PATH.
+# Every policy setting is bound, including the identity of the acquired lock.
+export SATURN_TEST_REAL_FLOCK="$(command -v flock)"
+cat >"$FAKE_BIN/flock" <<'EOF'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+sed -i "s|^${SATURN_TEST_POLICY_KEY}=.*|${SATURN_TEST_POLICY_KEY}=\"${SATURN_TEST_POLICY_VALUE}\"|" "$SATURN_RELEASE_ACTIVATE_CONFIG"
+exec "$SATURN_TEST_REAL_FLOCK" "$@"
+EOF
+chmod 0755 "$FAKE_BIN/flock"
+exec 8>"$TMP_ROOT/other-activation.lock"
+"$SATURN_TEST_REAL_FLOCK" -n 8
+for SATURN_TEST_POLICY_KEY in ACTIVATION_ENABLED LOCK_FILE SYSTEMD_ROOT CURRENT_LINK; do
+  write_config 1
+  export SATURN_TEST_POLICY_KEY
+  case "$SATURN_TEST_POLICY_KEY" in
+    ACTIVATION_ENABLED) export SATURN_TEST_POLICY_VALUE=0 ;;
+    LOCK_FILE) export SATURN_TEST_POLICY_VALUE="$TMP_ROOT/other-activation.lock" ;;
+    *) export SATURN_TEST_POLICY_VALUE="$TMP_ROOT/changed-path" ;;
+  esac
+  : >"$SYSTEMCTL_LOG"
+  if "$ACTIVATOR" "$NEW_COMMIT" >"$TMP_ROOT/revoked-policy.log" 2>&1; then
+    printf 'changed activation policy unexpectedly allowed activation: %s\n' "$SATURN_TEST_POLICY_KEY" >&2
+    exit 1
+  fi
+  if ! grep -Fq 'activation policy changed while acquiring the activation lock' "$TMP_ROOT/revoked-policy.log"; then
+    cat "$TMP_ROOT/revoked-policy.log" >&2
+    printf 'activation did not recheck changed policy after taking its lock\n' >&2
+    exit 1
+  fi
+  [[ ! -s "$SYSTEMCTL_LOG" && ! -e "$TRANSACTION_FILE" && ! -L "$CURRENT_LINK" ]]
+done
+exec 8>&-
+rm "$FAKE_BIN/flock"
+unset SATURN_TEST_REAL_FLOCK SATURN_TEST_POLICY_KEY SATURN_TEST_POLICY_VALUE
+
+# Replace the policy after its validated snapshot has been read, before the
+# shell parses it. The parse must consume that snapshot, not reopen a FIFO.
+write_config 1
+export SATURN_TEST_REAL_PYTHON="$REAL_PYTHON"
+cat >"$FAKE_BIN/python3" <<'EOF'
+#!/usr/bin/env bash
+set -Eeuo pipefail
+"$SATURN_TEST_REAL_PYTHON" "$@"
+if [[ "${1:-}" == "-" && "${2:-}" == "$SATURN_RELEASE_ACTIVATE_CONFIG" && "${3:-}" == "snapshot" ]]; then
+  rm -- "$SATURN_RELEASE_ACTIVATE_CONFIG"
+  mkfifo -m 0600 "$SATURN_RELEASE_ACTIVATE_CONFIG"
+fi
+EOF
+chmod 0755 "$FAKE_BIN/python3"
+: >"$SYSTEMCTL_LOG"
+if timeout 5 "$ACTIVATOR" "$NEW_COMMIT" >"$TMP_ROOT/fifo-policy.log" 2>&1; then
+  printf 'FIFO policy replacement unexpectedly allowed activation\n' >&2
+  exit 1
+fi
+grep -Fq 'activation policy must be a regular file' "$TMP_ROOT/fifo-policy.log"
+grep -Fq 'activation policy changed while acquiring the activation lock' "$TMP_ROOT/fifo-policy.log"
+[[ ! -s "$SYSTEMCTL_LOG" && ! -e "$TRANSACTION_FILE" && ! -L "$CURRENT_LINK" ]]
+rm "$FAKE_BIN/python3" "$CONFIG_FILE"
+
 write_config 1
 printf '{"activeProfile":"operator","theme":"dark"}\n' \
   >"$TMP_ROOT/state/remote_settings.json"

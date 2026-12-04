@@ -13,6 +13,7 @@ import {
   rxOpusStalled,
 } from '../src/audio/rx-opus';
 import { audioFramesToMilliseconds, rxAudioArrivalJitterMs } from '../src/audio/rx-telemetry';
+import { RxTraceCapture } from '../src/audio/rx-trace-capture';
 import { parseTciText } from '../src/tci/parser';
 import { decodeAudioFrame } from '../src/transport/rx-frame';
 
@@ -28,6 +29,10 @@ function slice(start: string, end: string): string {
   return template.slice(from, to);
 }
 
+const TRACE_REGION = slice(
+  '    const rxTraceCapture = typeof _next.RxTraceCapture',
+  '    function tickRxTraceCapture() {',
+);
 const CODEC_REGION = slice(
   '    function closeRxOpusDecoder() {',
   '    function updateRxAdaptiveRateTelemetry(telemetry) {',
@@ -180,11 +185,13 @@ function makeHarness(options: { preference?: string } = {}) {
       audioFramesToMilliseconds,
       rxAudioArrivalJitterMs,
       RX_OPUS_FRAME_DURATION_US,
+      RxTraceCapture,
     },
     state,
     rxOpus,
     rxAudioCodecSession,
     rxAudioCodecPreference: options.preference ?? 'auto',
+    pageQueryValue: () => null,
     sendTci: (text: string) => { sent.push(text); },
     logEvent: (message: string) => { logs.push(message); },
     recordOperatorFault: (label: string) => { faults.push(label); },
@@ -215,7 +222,7 @@ function makeHarness(options: { preference?: string } = {}) {
     Map,
   };
   const api = runInNewContext(
-    `${CODEC_REGION}\n${INGEST_REGION}\n` +
+    `${TRACE_REGION}\n${CODEC_REGION}\n${INGEST_REGION}\n` +
       '({ requestRxAudioCodec, handleRxAudioCodecEcho, rxAudioCodecSnapshot, ' +
       'handleOpusAudioFrame, closeRxOpusDecoder, resetRxAudioCodecTransport })',
     sandbox,
