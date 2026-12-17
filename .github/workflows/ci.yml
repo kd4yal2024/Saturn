@@ -203,6 +203,9 @@ jobs:
             scripts/install-shutdown-waiter-service.sh \
             scripts/shutdown-waiter.sh \
             scripts/fix-LED-power-button.sh \
+            scripts/saturn-xdma-verify.sh \
+            scripts/saturn-xdma-ready.sh \
+            scripts/saturn-xdma-doctor.sh \
             scripts/fix-xdma.sh \
             scripts/install-xdma-dkms.sh \
             provision/cloud-init/provision-saturn.sh \
@@ -257,7 +260,7 @@ jobs:
             tests/test-xdma-phase4-stress.sh \
             tests/test-xdma-realtime-completion.sh \
             tests/test-xdma-dkms-idempotency.sh
-          bash -n \
+          for script in \
             install.sh \
             scripts/install-saturn-appliance.sh \
             scripts/update-p2app.sh \
@@ -268,6 +271,9 @@ jobs:
             scripts/install-shutdown-waiter-service.sh \
             scripts/shutdown-waiter.sh \
             scripts/fix-LED-power-button.sh \
+            scripts/saturn-xdma-verify.sh \
+            scripts/saturn-xdma-ready.sh \
+            scripts/saturn-xdma-doctor.sh \
             scripts/fix-xdma.sh \
             scripts/install-xdma-dkms.sh \
             provision/cloud-init/provision-saturn.sh \
@@ -310,7 +316,9 @@ jobs:
             tests/test-xdma-driver-hardening.sh \
             tests/test-xdma-phase4-stress.sh \
             tests/test-xdma-realtime-completion.sh \
-            tests/test-xdma-dkms-idempotency.sh
+            tests/test-xdma-dkms-idempotency.sh; do
+            bash -n "$script"
+          done
 
       - name: Validate cloud-init configuration
         run: cloud-init schema --config-file provision/cloud-init/user-data.example.yaml
@@ -418,7 +426,9 @@ jobs:
         run: tests/test-saturn-p2-deploy.sh
 
       - name: Test transactional radio backend ownership
-        run: tests/test-saturn-radio-backend-switch.sh
+        run: |
+          python3 -B update_manager/scripts/tests/radio-owner-guard-test.py
+          tests/test-saturn-radio-backend-switch.sh
 
       - name: Test deployment broker policy
         run: tests/test-saturn-go-deploy-broker.sh
@@ -440,6 +450,13 @@ jobs:
 
       - name: Test XDMA driver hardening contract
         run: tests/test-xdma-driver-hardening.sh
+
+      - name: XDMA activation and lifetime regression tests
+        run: |
+          bash tests/test-xdma-telemetry-ui.sh
+          python3 tests/test-xdma-wait-study.py
+          python3 tests/test-xdma-activation.py
+          python3 tests/run-xdma-production-offline.py --sanitize
 
       - name: Test P2 controller lease
         run: make test-controller-lease-asan

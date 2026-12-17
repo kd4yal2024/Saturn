@@ -415,6 +415,64 @@ for failure in stale-pid unknown-status; do
   fi
 done
 
+# Test mode normally skips the owner guard. Use the real dispatch logic with
+# its production checks enabled only after validating the isolated test paths.
+check_guard_dispatch() (
+  reset_fixture 1
+  sed -e '/^  validate_configuration$/a\  TEST_MODE=0' \
+      -e "s|^ISOLATED_PROFILE=.*|ISOLATED_PROFILE=\"\$MOCK_STATE/profile\"|" \
+      "$HELPER" >"$TMP_DIR/bin/broker"
+  HELPER="$TMP_DIR/bin/broker"
+  cat >"$TMP_DIR/bin/saturn-radio-owner-guard.py" <<'EOF'
+#!/usr/bin/env bash
+set -eu
+case "$1" in
+  status) echo guarded-status ;;
+  legacy-check)
+    # A different open file description must be unable to take the lock.
+    if flock -n "$MOCK_STATE/../run/radio.lock" true; then
+      echo 'owner guard ran outside the radio lock' >&2
+      exit 1
+    fi
+    echo legacy-check >>"$MOCK_STATE/guard-calls"
+    exit 74
+    ;;
+  *) exit 1 ;;
+esac
+EOF
+  chmod 0755 "$HELPER" "$TMP_DIR/bin/saturn-radio-owner-guard.py"
+  : >"$TMP_DIR/mock/guard-calls"
+  ln -s missing-profile "$TMP_DIR/mock/profile"
+  [[ "$(run_helper status)" == guarded-status ]]
+  if run_helper switch xdma >"$TMP_DIR/isolated.log" 2>&1; then
+    echo 'switch accepted despite isolated ownership' >&2
+    exit 1
+  fi
+  grep -Fq 'guarded by an isolated ownership profile' "$TMP_DIR/isolated.log"
+  rm "$TMP_DIR/mock/profile"
+  : >"$TMP_DIR/run/transaction.json"
+  if run_helper start p2 >"$TMP_DIR/blocked.log" 2>&1; then
+    echo 'start accepted during unresolved ownership transaction' >&2
+    exit 1
+  fi
+  grep -Fq 'Previous ownership transaction unresolved' "$TMP_DIR/blocked.log"
+  [[ ! -s "$TMP_DIR/mock/guard-calls" ]]
+  rm "$TMP_DIR/run/transaction.json"
+  for owner in p2 xdma; do
+    if run_helper switch "$owner"; then
+      echo "switch to $owner ignored the guard refusal" >&2
+      exit 1
+    else
+      [[ $? == 74 ]]
+    fi
+  done
+  [[ "$(cat "$TMP_DIR/mock/guard-calls")" == $'legacy-check\nlegacy-check' ]]
+  [[ ! -s "$TMP_DIR/mock/calls" && ! -e "$TMP_DIR/run/transaction.json" ]]
+  [[ ! -e "$TMP_DIR/state/radio-backend.json" ]]
+)
+check_guard_dispatch
+
+grep -Fq "\"\$SOURCE_DIR/scripts/saturn-radio-owner-guard.py\"" "$INSTALLER"
 grep -Fq "\"\$SOURCE_DIR/scripts/\$SATURN_RADIO_BACKEND_SWITCH_NAME\"" "$INSTALLER"
 grep -Fq "\${PRIVILEGED_SCRIPTS_DIR}/\${SATURN_RADIO_BACKEND_SWITCH_NAME} status" \
   "$INSTALLER"

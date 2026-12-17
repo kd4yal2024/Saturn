@@ -366,7 +366,8 @@ fi
 # A process may have read enabled policy before uninstall acquires the lock.
 # Change it exactly at flock, using only the isolated command-fixture PATH.
 # Every policy setting is bound, including the identity of the acquired lock.
-export SATURN_TEST_REAL_FLOCK="$(command -v flock)"
+SATURN_TEST_REAL_FLOCK="$(command -v flock)"
+export SATURN_TEST_REAL_FLOCK
 cat >"$FAKE_BIN/flock" <<'EOF'
 #!/usr/bin/env bash
 set -Eeuo pipefail
