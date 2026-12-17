@@ -1,11 +1,7 @@
 #!/usr/bin/env bash
 # fix-xdma.sh
-# Version: 2.5
-# Rebuild & (re)install XDMA kernel module for the running kernel and, when
-# present, pre-stage it for the newest installed kernel. Stop/start
-# p2app.service, verify it's running, and emit a structured XDMA diagnosis.
-# Supports a stage-only kernel mode for post-install hooks that must not touch
-# the live module or service.
+# Direct maintenance only. The broker must have ended acquisition before
+# activation. The stage-only path leaves the loaded module and owners alone.
 # Usage:
 #   sudo bash /home/pi/github/Saturn/scripts/fix-xdma.sh
 #   sudo bash /home/pi/github/Saturn/scripts/fix-xdma.sh --stage-kernel <kernel-release>
@@ -13,14 +9,13 @@
 
 set -euo pipefail
 
-SERVICE_NAME="p2app.service"
+# shellcheck source=scripts/saturn-xdma-verify.sh
+source "$(dirname "${BASH_SOURCE[0]}")/saturn-xdma-verify.sh"
 STAGE_ONLY=0
 TARGET_KERNELS=()
 LOCK_FD=""
 ROLLBACK_DIR=""
-TRANSACTION_ACTIVE=0
-WAS_ACTIVE=0
-XDMA_WAS_LOADED=0
+TRANSACTION_KERNEL=""
 
 RED=$'\033[0;31m'; GRN=$'\033[0;32m'; YLW=$'\033[0;33m'; CYA=$'\033[0;36m'; NC=$'\033[0m'
 info(){ printf "${CYA}[INFO]${NC} %s\n" "$*"; }
@@ -29,12 +24,6 @@ warn(){ printf "${YLW}[WARN]${NC} %s\n" "$*"; }
 die(){
   local rc=1
   printf "${RED}[ERR ] %s${NC}\n" "$*" >&2
-  if (( TRANSACTION_ACTIVE )); then
-    trap - ERR
-    restore_live_module "$(uname -r)"
-    [[ -n "$ROLLBACK_DIR" ]] && rm -rf "$ROLLBACK_DIR"
-    TRANSACTION_ACTIVE=0
-  fi
   exit "$rc"
 }
 have(){ command -v "$1" >/dev/null 2>&1; }
@@ -46,6 +35,7 @@ Usage:
   sudo bash /home/pi/github/Saturn/scripts/fix-xdma.sh --stage-kernel <kernel-release>
 
 Options:
+  Direct activation requires both services inactive and an approved maintenance window.
   --stage-kernel <kernel-release>  Build/install XDMA only for the named kernel
                                    without stopping p2app, unloading xdma, or
                                    touching the live running system.
@@ -246,7 +236,7 @@ build_for_kernel(){
   kbuild="$(build_dir_for_kernel "$krel")"
 
   info "Cleaning previous build for ${krel}…"
-  run_make_as_build_user -C "${kbuild}" M="${driver_dir}" clean || warn "make clean reported issues for ${krel}; continuing"
+  run_make_as_build_user -C "${kbuild}" M="${driver_dir}" clean
 
   info "Building xdma.ko for ${krel}…"
   run_make_as_build_user -C "${kbuild}" M="${driver_dir}" \
@@ -260,18 +250,22 @@ install_built_for_kernel(){
   local krel="$1" driver_dir="$2" kbuild
   kbuild="$(build_dir_for_kernel "$krel")"
 
+  check_direct_target "$krel"
+  snapshot_direct_module "$krel"
   info "Installing module for ${krel}…"
-  run_make -C "${kbuild}" M="${driver_dir}" DEPMOD=/bin/true modules_install
+  run_make -C "${kbuild}" M="${driver_dir}" INSTALL_MOD_DIR=updates DEPMOD=/bin/true modules_install
   normalize_installed_module_owner "${krel}"
 
   info "Running depmod for ${krel}…"
   depmod "${krel}"
+  xdma_verify_selection "$krel" "$driver_dir/xdma.ko" || die "Direct selection verification failed"
 }
 
 build_and_install_for_kernel(){
   local krel="$1" driver_dir="$2" xdma_inc="$3"
   build_for_kernel "$krel" "$driver_dir" "$xdma_inc"
   install_built_for_kernel "$krel" "$driver_dir"
+  commit_direct_module
 }
 
 # Emits logs to STDERR, returns include dir on STDOUT
@@ -321,165 +315,117 @@ run_make_as_build_user(){
 acquire_build_lock(){
   local lock_file="${SATURN_XDMA_BUILD_LOCK:-/var/lock/saturn-xdma-build.lock}"
 
-  if ! have flock; then
-    warn "flock not found; proceeding without an XDMA build lock."
-    return 0
-  fi
-
-  install -d -m 0755 "$(dirname "$lock_file")" 2>/dev/null || true
-  exec {LOCK_FD}> "$lock_file"
-  flock -x "$LOCK_FD"
+  have flock || die "Missing flock"
+  exec {LOCK_FD}>>"$lock_file"
+  flock -w 60 "$LOCK_FD" || die "Another XDMA build holds the lock"
   info "Acquired XDMA build lock: ${lock_file}"
 }
 
-run_xdma_doctor(){
-  local doctor_script="${DOCTOR_SCRIPT:-}"
-  if [[ -z "$doctor_script" ]]; then
-    doctor_script="$(resolve_doctor_script)"
-  fi
-
-  if [[ ! -x "$doctor_script" ]]; then
-    warn "XDMA doctor script not found/executable: ${doctor_script}"
-    return 0
-  fi
-
-  info "Running Saturn XDMA doctor…"
-  "$doctor_script" "$@" || true
-}
-
 normalize_installed_module_owner(){
-  local krel="$1" moddir
-  moddir="$(module_updates_dir_for_kernel "$krel")"
+  local krel="$1" dir module
+  dir="$(module_updates_dir_for_kernel "$krel")"
+  for module in "$dir"/xdma.ko{,.xz,.gz,.zst}; do
+    [[ ! -f "$module" ]] || chown root:root "$module"
+  done
+}
 
-  [[ -d "$moddir" ]] || return 0
-
-  if [[ -f "${moddir}/xdma.ko" ]]; then
-    chown root:root "${moddir}/xdma.ko"
+check_direct_target(){
+  local krel="$1" dir selected
+  xdma_supported_kernel "$krel" || die "Saturn XDMA requires Linux 5.18 or later"
+  dir="$(module_updates_dir_for_kernel "$krel")"
+  selected="$(modinfo -k "$krel" -n xdma 2>/dev/null || true)"
+  if [[ -n "$selected" && ! "$(dirname "$selected")" -ef "$dir" ]]; then
+    die "Another installer owns $selected. Use its update procedure."
   fi
-
-  if [[ -f "${moddir}/xdma.ko.xz" ]]; then
-    chown root:root "${moddir}/xdma.ko.xz"
+  if compgen -G "$dir/dkms/xdma.ko*" >/dev/null || compgen -G "$dir/saturn-direct-trial/xdma.ko*" >/dev/null; then
+    die "Competing trial or DKMS module for $krel. Resolve selection before direct maintenance."
   fi
 }
 
-snapshot_live_module(){
-  local krel="$1" module
+acquire_radio_lock(){
+  local dir=/run/lock/saturn-maintenance mode
+  [[ -d "$dir" && ! -L "$dir" && "$(stat -c %u "$dir")" == 0 && ! -L "$dir/radio.lock" ]] ||
+    die "Cannot verify the broker lock directory"
+  mode="$(stat -c %a "$dir")"
+  (( (8#$mode & 8#022) == 0 )) || die "Unsafe broker lock directory"
+  exec {radio_fd}>>"$dir/radio.lock"
+  flock -w 30 "$radio_fd" || die "Radio maintenance already in progress"
+}
+
+require_inactive_owners(){
+  local service state
+  for service in p2app.service saturn-bridge.service; do
+    state="$(systemctl show -p ActiveState --value "$service")" ||
+      die "Cannot verify $service"
+    [[ "$state" == inactive ]] || die "$service is $state. End acquisition through the broker before direct maintenance."
+  done
+}
+
+snapshot_direct_module(){
+  local krel="$1" dir module
+  dir="$(module_updates_dir_for_kernel "$krel")"
   ROLLBACK_DIR="$(mktemp -d /var/tmp/saturn-xdma-rollback.XXXXXX)"
   chmod 0700 "$ROLLBACK_DIR"
-  while IFS= read -r -d '' module; do
-    cp -a --parents "$module" "$ROLLBACK_DIR"
-  done < <(find "/lib/modules/$krel" -xdev -type f \
-    \( -name 'xdma.ko' -o -name 'xdma.ko.xz' -o -name 'xdma.ko.zst' -o -name 'xdma.ko.gz' \) -print0)
-  if lsmod | awk '{print $1}' | grep -qx xdma; then
-    XDMA_WAS_LOADED=1
-  else
-    XDMA_WAS_LOADED=0
-  fi
-  TRANSACTION_ACTIVE=1
-  info "Saved live XDMA state in ${ROLLBACK_DIR}."
-}
-
-restore_live_module(){
-  local krel="$1"
-  set +e
-  systemctl stop "$SERVICE_NAME" >/dev/null 2>&1 || true
-  modprobe -r xdma >/dev/null 2>&1 || true
-  find "/lib/modules/$krel" -xdev -type f \
-    \( -name 'xdma.ko' -o -name 'xdma.ko.xz' -o -name 'xdma.ko.zst' -o -name 'xdma.ko.gz' \) -delete
-  if [[ -d "$ROLLBACK_DIR/lib" ]]; then
-    cp -a "$ROLLBACK_DIR/lib/." /lib/
-  fi
-  depmod "$krel" >/dev/null 2>&1 || true
-  if (( XDMA_WAS_LOADED )); then
-    modprobe xdma >/dev/null 2>&1 || true
-  fi
-  if (( WAS_ACTIVE )); then
-    systemctl start "$SERVICE_NAME" >/dev/null 2>&1 || true
-  fi
+  for module in "$dir"/xdma.ko{,.xz,.zst,.gz}; do
+    [[ ! -L "$module" ]] || die "Refusing a symlinked direct module"
+    [[ ! -f "$module" ]] || cp -a "$module" "$ROLLBACK_DIR/"
+  done
+  TRANSACTION_KERNEL="$krel"
+  trap rollback_on_error EXIT
+  info "Saved direct XDMA files in $ROLLBACK_DIR"
 }
 
 rollback_on_error(){
-  local rc="$?" krel
-  trap - ERR
-  krel="$(uname -r)"
-  if (( TRANSACTION_ACTIVE )); then
-    warn "XDMA update failed; restoring the previous module and service state."
-    restore_live_module "$krel"
-  fi
-  [[ -n "$ROLLBACK_DIR" ]] && rm -rf "$ROLLBACK_DIR"
+  local rc="$?" dir module
+  trap - EXIT
+  dir="$(module_updates_dir_for_kernel "$TRANSACTION_KERNEL")"
+  warn "Install failed. Preserving the backup in $ROLLBACK_DIR. No service will be started."
+  # Never unload a possibly busy module on a failure path. Restore only the
+  # direct files this transaction owns. Leave other kernels and DKMS intact.
+  for module in "$dir"/xdma.ko{,.xz,.zst,.gz}; do
+    if [[ -f "$ROLLBACK_DIR/${module##*/}" ]]; then
+      cp -af "$ROLLBACK_DIR/${module##*/}" "$module" || warn "Restore failed for $module"
+    else
+      rm -f "$module" || warn "Cleanup failed for $module"
+    fi
+  done
+  depmod "$TRANSACTION_KERNEL" || warn "Could not refresh the module index"
+  warn "Verify the running and selected builds before any further activation."
   exit "$rc"
 }
 
-commit_live_module(){
-  TRANSACTION_ACTIVE=0
-  trap - ERR
-  [[ -n "$ROLLBACK_DIR" ]] && rm -rf "$ROLLBACK_DIR"
+commit_direct_module(){
+  trap - EXIT
+  rm -rf "$ROLLBACK_DIR"
   ROLLBACK_DIR=""
 }
 
-service_exists(){ systemctl list-unit-files --type=service | awk '{print $1}' | grep -qx "$SERVICE_NAME"; }
-service_active(){ systemctl is-active --quiet "$SERVICE_NAME"; }
-
-stop_service_if_running(){
-  if service_exists; then
-    if service_active; then
-      info "Stopping ${SERVICE_NAME}…"
-      WAS_ACTIVE=1
-      systemctl stop "$SERVICE_NAME" || die "Failed to stop ${SERVICE_NAME}"
-    else
-      WAS_ACTIVE=0
-      warn "${SERVICE_NAME} is not active."
-    fi
-  else
-    WAS_ACTIVE=0
-    warn "${SERVICE_NAME} not found. Skipping stop/start."
+activate_direct_module(){
+  local kernel="$1" driver_dir="$2" selected stage
+  acquire_radio_lock
+  require_inactive_owners
+  [[ -x "$DOCTOR_SCRIPT" ]] || die "Missing XDMA doctor"
+  check_direct_target "$kernel"
+  if [[ -d /sys/module/xdma ]]; then
+    selected="$(modinfo -k "$kernel" -n xdma)"
+    xdma_verify_loaded "$selected" || die "Cannot verify the previous module"
+    [[ "$(< /sys/module/xdma/refcnt)" == 0 ]] || die "XDMA has outstanding references"
+    stage="$("$DOCTOR_SCRIPT" --stage-only --skip-service-check)"
+    [[ "$stage" == OK || "$stage" == XDMA_UDEV_SYMLINK_MISSING ]] ||
+      die "Prior XDMA state unresolved ($stage)"
+    modprobe -r xdma || die "XDMA removal failed. Direct module files unchanged."
   fi
-}
-
-start_service_and_verify(){
-  if [[ "${WAS_ACTIVE}" -eq 1 ]]; then
-    info "Starting ${SERVICE_NAME}…"
-    systemctl start "$SERVICE_NAME" || die "Failed to start ${SERVICE_NAME}"
-  else
-    info "Leaving ${SERVICE_NAME} inactive because it was inactive before repair."
-    return 0
-  fi
-
-  if service_exists; then
-    if service_active; then
-      ok "${SERVICE_NAME} is active."
-    else
-      run_xdma_doctor
-      die "${SERVICE_NAME} is not active after start. Check: journalctl -u ${SERVICE_NAME} -n 50 --no-pager"
-    fi
-  fi
-}
-
-unload_xdma_if_loaded(){
-  if lsmod | awk '{print $1}' | grep -qx xdma; then
-    info "Unloading xdma…"
-    if ! modprobe -r xdma; then
-      warn "xdma is still in use by some process. Will continue build; reload attempt may fail."
-    fi
-  fi
-}
-
-reload_xdma_module(){
-  # Always try a fresh reload after install
-  if lsmod | awk '{print $1}' | grep -qx xdma; then
-    info "Unloading xdma for fresh reload…"
-    modprobe -r xdma || warn "Could not unload xdma; another process may be holding /dev/xdma*"
-  fi
-  info "Loading xdma…"
-  if ! modprobe xdma; then
-    run_xdma_doctor --mark-modprobe-failed
-    die "xdma failed to load; see Saturn XDMA doctor output above"
-  fi
-  if lsmod | awk '{print $1}' | grep -qx xdma; then
-    ok "xdma loaded."
-  else
-    die "xdma not present after modprobe."
-  fi
+  [[ ! -d /sys/module/xdma ]] || die "XDMA remains loaded"
+  require_inactive_owners
+  install_built_for_kernel "$kernel" "$driver_dir"
+  require_inactive_owners
+  modprobe xdma || die "XDMA activation failed"
+  xdma_verify_loaded "$driver_dir/xdma.ko" || die "Loaded build identity mismatch"
+  stage="$("$DOCTOR_SCRIPT" --stage-only --skip-service-check)"
+  [[ "$stage" == OK || "$stage" == XDMA_UDEV_SYMLINK_MISSING ]] ||
+    die "XDMA activation unresolved ($stage)"
+  commit_direct_module
+  ok "XDMA activated. Acquisition remains stopped pending broker handoff."
 }
 
 main(){
@@ -510,6 +456,7 @@ main(){
   mapfile -t kernels < <(target_kernels)
   for krel in "${kernels[@]}"; do
     [[ -n "$krel" ]] || continue
+    check_direct_target "$krel"
     ensure_headers "$krel"
   done
 
@@ -533,39 +480,7 @@ main(){
   done
   build_for_kernel "$running_krel" "${driver_dir}" "${xdma_inc}"
 
-  # Snapshot before touching the active module. The ERR trap restores module
-  # files, loaded state, and service state if any later operation fails.
-  snapshot_live_module "$running_krel"
-  trap rollback_on_error ERR
-
-  # 1) Stop service (so it releases /dev/xdma*)
-  WAS_ACTIVE=0
-  stop_service_if_running
-
-  # 2) Try to unload the module now that p2app is stopped
-  unload_xdma_if_loaded
-
-  # 3) Install the already-built running-kernel artifact.
-  install_built_for_kernel "$running_krel" "${driver_dir}"
-
-  # 4) Reload module
-  reload_xdma_module
-
-  # 5) Start service and verify
-  start_service_and_verify
-  commit_live_module
-
-  # 6) Emit structured diagnosis so repair ends with a classified state.
-  run_xdma_doctor
-
-  # Friendly summary
-  modinfo -n xdma 2>/dev/null | xargs -I{} printf "%s%s%s\n" "${CYA}" "Module file: {}" "${NC}" || true
-  local latest_krel
-  latest_krel="$(latest_installed_kernel "$(kernel_flavor "$running_krel")")"
-  if [[ -n "$latest_krel" && "$latest_krel" != "$running_krel" ]]; then
-    ok "XDMA also staged for ${latest_krel}. Reboot to start using that kernel."
-  fi
-  ok "Done: XDMA updated, ${SERVICE_NAME} running."
+  activate_direct_module "$running_krel" "$driver_dir"
 }
 
 main "$@"

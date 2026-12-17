@@ -1104,11 +1104,20 @@ build_and_install_xdma() {
     SATURN_REPO_DIR="$SATURN_REPO_DIR" \
     bash "$install_script"
 
-  install -d -m 0755 /etc/modules-load.d
-  printf 'xdma\n' > /etc/modules-load.d/xdma.conf
+  # shellcheck source=scripts/saturn-xdma-verify.sh
+  source "$SATURN_REPO_DIR/scripts/saturn-xdma-verify.sh"
+  local selected
+  selected="$(modinfo -n xdma)" || die "Cannot resolve the staged XDMA build"
   modprobe xdma
+  xdma_verify_loaded "$selected" || die "XDMA activation requires a controlled module transition"
   udevadm control --reload-rules
   udevadm trigger --subsystem-match=xdma || true
+  if [[ "${SATURN_VERIFY_MODE:-hardware}" == hardware ]]; then
+    SATURN_XDMA_DOCTOR_PATH="$SATURN_REPO_DIR/scripts/saturn-xdma-doctor.sh" \
+      bash "$SATURN_REPO_DIR/scripts/saturn-xdma-ready.sh" || die "XDMA device readiness failed"
+  fi
+  install -d -m 0755 /etc/modules-load.d
+  printf 'xdma\n' > /etc/modules-load.d/xdma.conf
   log "DKMS-managed XDMA module installed, loaded, and configured for boot"
 }
 

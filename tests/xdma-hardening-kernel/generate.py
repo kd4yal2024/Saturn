@@ -9,6 +9,7 @@ output = Path(sys.argv[1])
 suite = Path(__file__).resolve().parents[1] / "test-xdma-hardening-offline.py"
 function = runpy.run_path(str(suite))["function"]
 for file, names in {
+    "state": ("xdma_mod.c", "xdma_state_show"),
     "ring": ("libxdma.c", "transfer_desc_reserve", "transfer_desc_release_locked"),
     "irq": ("libxdma.c", "engine_interrupts_rearm"),
     "eop": ("libxdma.c", "engine_service_final_transfer"),

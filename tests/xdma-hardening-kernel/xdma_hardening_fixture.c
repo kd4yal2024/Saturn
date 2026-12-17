@@ -13,6 +13,51 @@
 
 #include "ring.inc"
 #include "poll.inc"
+#include "state.inc"
+
+static int check_state(struct xdma_dev *xdev)
+{
+	struct xdma_pci_dev *xpdev = kzalloc(sizeof(*xpdev), GFP_KERNEL);
+	struct device *dev = kzalloc(sizeof(*dev), GFP_KERNEL);
+	char *buf = (char *)get_zeroed_page(GFP_KERNEL);
+	static const struct {
+		unsigned int flags;
+		bool ready;
+		const char *state;
+	} cases[] = {
+		{ 0, false, "offline" },
+		{ 0, true, "online" },
+		{ XDEV_FLAG_OFFLINE, true, "offline" },
+		{ XDEV_FLAG_REMOVING, true, "offline" },
+		{ XDEV_FLAG_PCI_FAULT, true, "quarantined" },
+		{ XDEV_FLAG_QUARANTINED | XDEV_FLAG_OFFLINE, false, "quarantined" },
+	};
+	int i, ret = -ENOMEM;
+
+	if (!xpdev || !dev || !buf)
+		goto out;
+	ret = -EINVAL;
+	if (xdma_state_show(dev, NULL, buf) != -ENODEV)
+		goto out;
+	dev_set_drvdata(dev, xpdev);
+	if (xdma_state_show(dev, NULL, buf) != -ENODEV)
+		goto out;
+	xpdev->xdev = xdev;
+	for (i = 0; i < ARRAY_SIZE(cases); i++) {
+		xdev->flags = cases[i].flags;
+		smp_store_release(&xpdev->interfaces_ready, cases[i].ready);
+		if (xdma_state_show(dev, NULL, buf) <= 0 ||
+		    !sysfs_streq(buf, cases[i].state))
+			goto out;
+	}
+	ret = 0;
+out:
+	xdev->flags = 0;
+	free_page((unsigned long)buf);
+	kfree(dev);
+	kfree(xpdev);
+	return ret;
+}
 
 static unsigned int rearmed;
 
@@ -392,7 +437,9 @@ static int __init hardening_fixture_init(void)
 	if (!xdev)
 		return -ENOMEM;
 
-	result = check_pages();
+	result = check_state(xdev);
+	if (!result)
+		result = check_pages();
 	if (!result)
 		result = check_races(xdev);
 	if (!result)
@@ -403,7 +450,7 @@ static int __init hardening_fixture_init(void)
 	if (result)
 		pr_err("XDMA_HARDENING_FIXTURE_FAIL result=%d\n", result);
 	else
-		pr_info("XDMA_HARDENING_FIXTURE_PASS page_cases=6 rearm_cases=64 worker_cases=64 ring=pass streaming_eop=pass\n");
+		pr_info("XDMA_HARDENING_FIXTURE_PASS state_cases=8 page_cases=6 rearm_cases=64 worker_cases=64 ring=pass streaming_eop=pass\n");
 
 	return result;
 }
@@ -414,3 +461,4 @@ static void __exit hardening_fixture_exit(void)
 module_init(hardening_fixture_init);
 module_exit(hardening_fixture_exit);
 MODULE_LICENSE("GPL");
+MODULE_DESCRIPTION("Isolated Saturn XDMA lifecycle tests");

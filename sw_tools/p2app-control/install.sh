@@ -318,6 +318,7 @@ if [[ ! -x "${P2_DEPLOY_LOCAL}" ]]; then
 fi
 
 echo "[*] Installing XDMA support helpers"
+sudo install -D -m 0644 "${REPO_ROOT}/scripts/saturn-xdma-verify.sh" /usr/local/bin/saturn-xdma-verify.sh
 sudo install -D -m 0755 "${XDMA_DOCTOR_LOCAL}" "${XDMA_DOCTOR_INSTALL}"
 sudo install -D -m 0755 "${XDMA_READY_LOCAL}" "${XDMA_READY_INSTALL}"
 sudo install -D -m 0755 "${FIX_XDMA_LOCAL}" "${FIX_XDMA_INSTALL}"

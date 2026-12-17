@@ -40,6 +40,11 @@ MODULE_AUTHOR("Xilinx, Inc.");
 MODULE_DESCRIPTION(DRV_MODULE_DESC);
 MODULE_VERSION(DRV_MODULE_VERSION);
 MODULE_LICENSE("Dual BSD/GPL");
+#ifdef XDMA_HARDENING_OFFLINE
+MODULE_INFO(saturn_xdma, "offline");
+#else
+MODULE_INFO(saturn_xdma, "state-v1");
+#endif
 
 /* SECTION: Module global variables */
 
@@ -374,12 +379,41 @@ static const struct pci_error_handlers xdma_err_handler = {
 #endif
 };
 
+/* The PCI core publishes dev_groups after probe and removes them before
+ * remove_one. Report software admission only. Never consume an IRQ status
+ * register or wait on an in-flight operation from a diagnostic read.
+ */
+static ssize_t xdma_state_show(struct device *dev,
+			       struct device_attribute *attr, char *buf)
+{
+	struct xdma_pci_dev *xpdev = dev_get_drvdata(dev);
+	unsigned int flags;
+
+	if (!xpdev || !xpdev->xdev)
+		return -ENODEV;
+	flags = READ_ONCE(xpdev->xdev->flags);
+	if (flags & (XDEV_FLAG_QUARANTINED | XDEV_FLAG_PCI_FAULT))
+		return sysfs_emit(buf, "quarantined\n");
+	if ((flags & (XDEV_FLAG_OFFLINE | XDEV_FLAG_REMOVING)) ||
+	    !smp_load_acquire(&xpdev->interfaces_ready))
+		return sysfs_emit(buf, "offline\n");
+	return sysfs_emit(buf, "online\n");
+}
+static DEVICE_ATTR_RO(xdma_state);
+
+static struct attribute *xdma_attrs[] = {
+	&dev_attr_xdma_state.attr,
+	NULL,
+};
+ATTRIBUTE_GROUPS(xdma);
+
 static struct pci_driver pci_driver = {
 	.name = DRV_MODULE_NAME,
 	.id_table = pci_ids,
 	.probe = probe_one,
 	.remove = remove_one,
 	.err_handler = &xdma_err_handler,
+	.dev_groups = xdma_groups,
 };
 
 static int xdma_mod_init(void)

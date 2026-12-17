@@ -1,6 +1,10 @@
 CC ?= gcc
+.PHONY: all clean
 
 all: reg_rw userio_rw dma_to_device dma_from_device performance
+
+dma_from_device.o dma_to_device.o: dma_utils.c ../xdma/cdev_sgdma.h
+performance.o: ../xdma/cdev_sgdma.h
 
 dma_to_device: dma_to_device.o
 	$(CC) -lrt -o $@ $< -D_FILE_OFFSET_BITS=64 -D_GNU_SOURCE -D_LARGE_FILE_SOURCE

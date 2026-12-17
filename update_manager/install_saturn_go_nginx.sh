@@ -195,6 +195,7 @@ PRIVILEGED_HELPER_SCRIPTS=(
   "$ADMIN_PASSWORD_HELPER_SRC"
   "$REPO_SOURCE_DIR/scripts/saturn-flash-fpga.sh"
   "$REPO_SOURCE_DIR/scripts/saturn-xdma-doctor.sh"
+  "$REPO_SOURCE_DIR/scripts/saturn-xdma-verify.sh"
   "$REPO_SOURCE_DIR/scripts/saturn-xdma-stage-current.sh"
   "$REPO_SOURCE_DIR/scripts/install-udev-rules-on-current-image.sh"
   "$REPO_SOURCE_DIR/scripts/deskhpsdr-install-deps-on-current-image.sh"
@@ -343,6 +344,9 @@ install_xdma_kernel_postinst_hook() {
   local tmp_hook disabled_hook
 
   info "Installing XDMA kernel postinst helpers..."
+  install -D -m 0644 -o root -g root "$REPO_SOURCE_DIR/scripts/saturn-xdma-verify.sh" /usr/local/bin/saturn-xdma-verify.sh
+  install -D -m 0755 -o root -g root "$REPO_SOURCE_DIR/scripts/saturn-xdma-doctor.sh" /usr/local/bin/saturn-xdma-doctor.sh
+  install -D -m 0755 -o root -g root "$REPO_SOURCE_DIR/scripts/saturn-xdma-ready.sh" /usr/local/bin/saturn-xdma-ready.sh
   install -D -m 0755 -o root -g root "$XDMA_FIX_SCRIPT_SRC" "$XDMA_FIX_SCRIPT_INSTALL"
   install -D -m 0755 -o root -g root "$XDMA_POSTINST_HELPER_SRC" "$XDMA_POSTINST_HELPER_INSTALL"
 

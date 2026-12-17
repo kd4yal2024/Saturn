@@ -175,6 +175,14 @@ service_is_active() {
   systemctl is-active --quiet "$1"
 }
 
+service_is_stopped() {
+  local state pid
+  state="$(systemctl show --property=ActiveState --value "$1")" || return 1
+  [[ "$state" == inactive ]] || return 1
+  pid="$(systemctl show --property=MainPID --value "$1")" || return 1
+  [[ "$pid" == 0 ]]
+}
+
 service_is_enabled() {
   systemctl is-enabled --quiet "$1"
 }
@@ -194,7 +202,7 @@ wait_for_service_state() {
     if [[ "$expected" == "active" ]]; then
       service_is_active "$service" && return 0
     else
-      ! service_is_active "$service" && return 0
+      service_is_stopped "$service" && return 0
     fi
     sleep 1
     elapsed=$((elapsed + 1))
@@ -321,9 +329,11 @@ EOF
     cat >"$temporary" <<'EOF'
 [Unit]
 Conflicts=p2app.service
+After=p2app.service
 
 [Service]
 Environment=SATURN_BRIDGE_RADIO_BACKEND=xdma
+ExecStartPre=/usr/local/bin/saturn-xdma-ready.sh
 EOF
   fi
   chmod 0644 "$temporary"
@@ -458,19 +468,28 @@ rollback() {
   log "Switch failed; restoring the previous backend transaction"
 
   systemctl stop "$BRIDGE_SERVICE" >/dev/null 2>&1 || rollback_failed=1
+  service_is_stopped "$BRIDGE_SERVICE" || rollback_failed=1
+  if (( P2APP_WAS_ACTIVE == 0 )); then
+    systemctl stop "$P2APP_SERVICE" >/dev/null 2>&1 || rollback_failed=1
+    service_is_stopped "$P2APP_SERVICE" || rollback_failed=1
+  fi
+  if (( rollback_failed )); then
+    log "Shutdown unresolved. Retaining transaction and blocking owner restart."
+    return "$original_status"
+  fi
   restore_file_snapshot "$DROPIN_EXISTED" "$ROLLBACK_DIR/bridge-dropin" \
     "$BRIDGE_DROPIN" 0755 || rollback_failed=1
   systemctl daemon-reload >/dev/null 2>&1 || rollback_failed=1
+  if (( rollback_failed )); then
+    log "Service configuration unresolved. Retaining transaction and blocking owner restart."
+    return "$original_status"
+  fi
 
   if (( P2APP_WAS_ACTIVE == 1 )); then
     systemctl start "$P2APP_SERVICE" >/dev/null 2>&1 || rollback_failed=1
-  else
-    systemctl stop "$P2APP_SERVICE" >/dev/null 2>&1 || rollback_failed=1
   fi
-  if (( BRIDGE_WAS_ACTIVE == 1 )); then
+  if (( BRIDGE_WAS_ACTIVE == 1 && rollback_failed == 0 )); then
     systemctl start "$BRIDGE_SERVICE" >/dev/null 2>&1 || rollback_failed=1
-  else
-    systemctl stop "$BRIDGE_SERVICE" >/dev/null 2>&1 || rollback_failed=1
   fi
   restore_service_enablement "$P2APP_SERVICE" "$P2APP_WAS_ENABLED" \
     || rollback_failed=1
@@ -479,10 +498,10 @@ rollback() {
 
   restore_file_snapshot "$STATE_EXISTED" "$ROLLBACK_DIR/state" "$STATE_FILE" \
     0750 || rollback_failed=1
-  remove_transaction_file
   if (( rollback_failed == 1 )); then
     printf '[saturn-radio-backend] ERROR: automatic rollback was incomplete\n' >&2
   else
+    remove_transaction_file
     log "Rollback restored backend '$PREVIOUS_BACKEND'"
   fi
   return "$original_status"
@@ -808,6 +827,9 @@ main() {
   ensure_lock_directory
   exec 9>"$LOCK_FILE"
   flock -w 30 9 || die "timed out waiting for the radio ownership lock"
+  if [[ -e "$TRANSACTION_FILE" ]]; then
+    die "Previous ownership transaction unresolved. Verify the old owner and driver before recovery."
+  fi
   if [[ "$TEST_MODE" != "1" && "$command" != "stop" ]]; then
     "$OWNER_GUARD" legacy-check
   fi

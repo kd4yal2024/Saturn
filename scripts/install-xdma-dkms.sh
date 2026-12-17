@@ -2,6 +2,9 @@
 # Install the Saturn XDMA driver as a DKMS-managed module source.
 
 set -euo pipefail
+export LC_ALL=C
+# shellcheck source=scripts/saturn-xdma-verify.sh
+source "$(dirname "${BASH_SOURCE[0]}")/saturn-xdma-verify.sh"
 
 PACKAGE_NAME="${SATURN_XDMA_DKMS_NAME:-saturn-xdma}"
 PACKAGE_VERSION="${SATURN_XDMA_DKMS_VERSION:-}"
@@ -80,14 +83,23 @@ source_revision(){
     | sha256sum | cut -c1-12
 }
 
+matches_dkms_template(){
+  local path="$1" version="$2"
+  [[ -f "$path" ]] || return 1
+  sed -e "s/^PACKAGE_NAME=.*/PACKAGE_NAME=\"$PACKAGE_NAME\"/" \
+      -e "s/^PACKAGE_VERSION=.*/PACKAGE_VERSION=\"$version\"/" \
+      "$DKMS_TEMPLATE" | cmp -s - "$path"
+}
+
 equivalent_installed_version(){
   local wanted status version installed_root installed_digest
   wanted="$(driver_payload_revision "$DRIVER_DIR" "$INCLUDE_DIR")"
   while IFS= read -r status; do
     [[ "$status" == *", ${TARGET_KERNEL},"* && "$status" == *": installed"* ]] || continue
     version="$(sed -n "s#^${PACKAGE_NAME}/\([^,]*\),.*#\1#p" <<<"$status")"
-    [[ -n "$version" ]] || continue
+    [[ "$version" =~ ^[A-Za-z0-9][A-Za-z0-9._+~-]*$ ]] || continue
     installed_root="/usr/src/${PACKAGE_NAME}-${version}"
+    matches_dkms_template "$installed_root/dkms.conf" "$version" || continue
     [[ -d "$installed_root/xdma" && -d "$installed_root/include" ]] || continue
     installed_digest="$(driver_payload_revision "$installed_root/xdma" "$installed_root/include")"
     if [[ "$installed_digest" == "$wanted" ]]; then
@@ -132,6 +144,10 @@ disable_manual_postinst_hook(){
 install_module_options(){
   [[ -f "$MODULE_OPTIONS_SOURCE" ]] || \
     die "Saturn XDMA module options not found: $MODULE_OPTIONS_SOURCE"
+  if [[ -f "$MODPROBE_CONFIG" ]] && ! cmp -s "$MODULE_OPTIONS_SOURCE" "$MODPROBE_CONFIG"; then
+    warn "Preserving local XDMA options at $MODPROBE_CONFIG. Review them before activation."
+    return 0
+  fi
   run install -d -m 0755 "$(dirname "$MODPROBE_CONFIG")"
   run install -m 0644 "$MODULE_OPTIONS_SOURCE" "$MODPROBE_CONFIG"
   ok "Installed Saturn XDMA module options: $MODPROBE_CONFIG"
@@ -148,12 +164,35 @@ remove_module_options(){
 }
 
 finalize_install(){
+  local version="${1:-$PACKAGE_VERSION}" selected
+  local -a artifacts
+  if (( ! DRY_RUN )); then
+    artifacts=(/var/lib/dkms/"$PACKAGE_NAME/$version/$TARGET_KERNEL/$(uname -m)"/module/xdma.ko{,.xz,.gz,.zst})
+    local artifact found=""
+    for artifact in "${artifacts[@]}"; do
+      [[ -f "$artifact" ]] || continue
+      [[ -z "$found" ]] || die "Multiple DKMS build artifacts for $version and $TARGET_KERNEL"
+      found="$artifact"
+    done
+    [[ -n "$found" ]] || die "Missing DKMS build artifact for $version and $TARGET_KERNEL"
+    selected="$(modinfo -k "$TARGET_KERNEL" -n xdma)" || die "Cannot resolve xdma for $TARGET_KERNEL"
+    [[ "$(dirname "$selected")" -ef "/lib/modules/$TARGET_KERNEL/updates/dkms" ]] ||
+      die "XDMA selection is shadowed by $selected. Review depmod policy before activation."
+    xdma_verify_selection "$TARGET_KERNEL" "$found" || die "DKMS module selection failed verification"
+    if [[ "$TARGET_KERNEL" == "$(uname -r)" && -d /sys/module/xdma ]]; then
+      xdma_verify_loaded "$selected" || warn "The staged build awaits separately controlled activation."
+    fi
+  fi
   install_module_options
+  if (( ! DRY_RUN )); then
+    xdma_verify_plans "$TARGET_KERNEL" "$selected" || die "Installed options conflict with the XDMA load plan"
+  fi
   disable_manual_postinst_hook
-  prune_old_versions
+  prune_old_versions "$version"
 }
 
 uninstall_dkms(){
+  local remaining
   info "Uninstalling DKMS package: ${PACKAGE_NAME}/${PACKAGE_VERSION}"
   if dkms_registered; then
     run dkms remove -m "$PACKAGE_NAME" -v "$PACKAGE_VERSION" --all
@@ -164,8 +203,13 @@ uninstall_dkms(){
   if [[ -d "$SRC_ROOT" || -L "$SRC_ROOT" ]]; then
     run rm -rf "$SRC_ROOT"
   fi
-  remove_module_options
   run depmod "$TARGET_KERNEL"
+  remaining="$(dkms status -m "$PACKAGE_NAME")" || die "Unable to confirm remaining DKMS registrations"
+  if [[ -n "$remaining" ]]; then
+    warn "Keeping module options and hook policy for remaining XDMA registrations"
+    return 0
+  fi
+  remove_module_options
   local disabled_hook="${MANUAL_POSTINST_HOOK}.disabled-by-dkms"
   if [[ ! -e "$MANUAL_POSTINST_HOOK" && -e "$disabled_hook" ]]; then
     run mv "$disabled_hook" "$MANUAL_POSTINST_HOOK"
@@ -175,14 +219,14 @@ uninstall_dkms(){
 }
 
 prune_old_versions(){
-  local status version
+  local status version selected="$1"
   [[ "$PRUNE_OLD" == "1" ]] || return 0
   while IFS= read -r status; do
     version="$(sed -n "s#^${PACKAGE_NAME}/\([^,]*\),.*#\1#p" <<<"$status")"
-    [[ -n "$version" && "$version" != "$PACKAGE_VERSION" ]] || continue
-    warn "Pruning older verified DKMS version: ${PACKAGE_NAME}/${version}"
-    run dkms remove -m "$PACKAGE_NAME" -v "$version" --all
-    [[ -d "/usr/src/${PACKAGE_NAME}-${version}" ]] && run rm -rf "/usr/src/${PACKAGE_NAME}-${version}"
+    [[ -n "$version" && "$version" != "$selected" ]] || continue
+    [[ "$status" == *", ${TARGET_KERNEL},"* ]] || continue
+    warn "Pruning older DKMS version ${PACKAGE_NAME}/${version} for $TARGET_KERNEL"
+    run dkms remove -m "$PACKAGE_NAME" -v "$version" -k "$TARGET_KERNEL"
   done < <(dkms status -m "$PACKAGE_NAME" 2>/dev/null || true)
 }
 
@@ -193,8 +237,8 @@ Usage:
 
 Options:
   --kernel <release>   Build/install for the selected kernel (default: uname -r)
-  --force              Rebuild this version for the selected kernel
-  --uninstall          Remove this DKMS package/version and its /usr/src source
+  --force              Retry an uninstalled build for the selected kernel
+  --uninstall          Remove this package/version across all kernels and its source
   --keep-manual-postinst
                        Keep /etc/kernel/postinst.d/saturn-xdma active after install
   --dry-run            Print actions without changing the system
@@ -276,6 +320,9 @@ if [[ -z "$PACKAGE_VERSION" ]]; then
   SOURCE_REV="$(source_revision)"
   PACKAGE_VERSION="2020.1.8-saturn.${SOURCE_REV}"
 fi
+[[ "$TARGET_KERNEL" =~ ^[0-9][A-Za-z0-9._+-]*$ ]] || die "Invalid target kernel"
+[[ "$PACKAGE_NAME" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ &&
+   "$PACKAGE_VERSION" =~ ^[A-Za-z0-9][A-Za-z0-9._+~-]*$ ]] || die "Invalid DKMS package identity"
 SRC_ROOT="/usr/src/${PACKAGE_NAME}-${PACKAGE_VERSION}"
 SRC_STAGE="${SRC_ROOT}.stage.$$"
 trap '[[ -n "${SRC_STAGE:-}" && -d "${SRC_STAGE:-}" ]] && rm -rf "$SRC_STAGE"' EXIT
@@ -288,7 +335,14 @@ if [[ "$PRINT_SOURCE_VERSION" -eq 1 ]]; then
   printf '%s\n' "$PACKAGE_VERSION"
   exit 0
 fi
+if (( ! UNINSTALL )); then
+  xdma_supported_kernel "$TARGET_KERNEL" || die "Saturn XDMA requires Linux 5.18 or later"
+fi
 command -v dkms >/dev/null 2>&1 || die "dkms is not installed. Install the dkms package first."
+if (( ! DRY_RUN )); then
+  exec {lock_fd}>"${SATURN_XDMA_BUILD_LOCK:-/var/lock/saturn-xdma-build.lock}"
+  flock -w 60 "$lock_fd" || die "Another XDMA build holds the lock"
+fi
 
 info "Repo root: $REPO_ROOT"
 info "DKMS package: ${PACKAGE_NAME}/${PACKAGE_VERSION}"
@@ -300,14 +354,27 @@ if [[ "$UNINSTALL" -eq 1 ]]; then
   exit 0
 fi
 
+if (( ! DRY_RUN )); then
+  [[ -f "$MODULE_OPTIONS_SOURCE" ]] || die "Missing Saturn module options"
+  current="$(modinfo -k "$TARGET_KERNEL" -n xdma 2>/dev/null || true)"
+  if [[ -n "$current" && ! "$(dirname "$current")" -ef "/lib/modules/$TARGET_KERNEL/updates/dkms" ]]; then
+    die "Existing non-DKMS selection $current requires an explicit migration. Preserve its rollback files."
+  fi
+fi
+
 if equivalent_version="$(equivalent_installed_version)" \
     && [[ "$equivalent_version" != "$PACKAGE_VERSION" ]]; then
   ok "Equivalent XDMA source is already installed for ${TARGET_KERNEL}: ${PACKAGE_NAME}/${equivalent_version}"
-  finalize_install
+  finalize_install "$equivalent_version"
   exit 0
 fi
 
 if dkms_registered; then
+  matches_dkms_template "$SRC_ROOT/dkms.conf" "$PACKAGE_VERSION" ||
+    die "Registered XDMA build recipe differs. Use a new package version."
+  [[ -d "$SRC_ROOT/xdma" && -d "$SRC_ROOT/include" &&
+     "$(driver_payload_revision "$SRC_ROOT/xdma" "$SRC_ROOT/include")" == "$(driver_payload_revision "$DRIVER_DIR" "$INCLUDE_DIR")" ]] ||
+    die "Registered XDMA source differs from the requested payload. Use a new package version."
   if [[ "$FORCE" -eq 1 ]]; then
     if dkms status -m "$PACKAGE_NAME" -v "$PACKAGE_VERSION" -k "$TARGET_KERNEL" 2>/dev/null | grep -q 'installed'; then
       die "Refusing to remove an installed module before a replacement is healthy; use a new source-derived version"

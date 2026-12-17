@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# shellcheck source=scripts/saturn-xdma-verify.sh
+source "$(dirname "${BASH_SOURCE[0]}")/saturn-xdma-verify.sh"
+
 SATURN_XDMA_VENDOR="${SATURN_XDMA_VENDOR:-0x10ee}"
 SATURN_XDMA_DEVICE="${SATURN_XDMA_DEVICE:-0x7024}"
 SATURN_XDMA_MODULE="${SATURN_XDMA_MODULE:-xdma}"
@@ -68,7 +71,8 @@ maybe_reexec_via_systemd_run() {
   command -v systemd-run >/dev/null 2>&1 || return 0
   systemd-run --help 2>&1 | grep -q -- '--pipe' || return 0
 
-  local unit="saturn-xdma-doctor-$(date +%Y%m%d%H%M%S)-$$"
+  local unit
+  unit="saturn-xdma-doctor-$(date +%Y%m%d%H%M%S)-$$"
   exec systemd-run --quiet --wait --collect --pipe --service-type=exec \
     --unit "$unit" \
     --setenv=SATURN_XDMA_TRANSIENT_MARKER=1 \
@@ -103,6 +107,7 @@ P2APP_STATUS_FILE="${TMP_DIR}/p2app-status.txt"
 
 MODPROBE_ATTEMPTED=0
 MODPROBE_EXIT_CODE=0
+PLAN_ERROR=""
 
 collect_matching_endpoints() {
   ENDPOINT_PATHS=()
@@ -131,27 +136,8 @@ collect_matching_endpoints() {
   done
 }
 
-find_module_path_on_disk() {
-  local modules_root="/lib/modules/${RUNNING_KERNEL}"
-  local candidate=""
-
-  [[ -d "$modules_root" ]] || return 0
-
-  while IFS= read -r candidate; do
-    printf '%s' "$candidate"
-    return 0
-  done < <(
-    find "$modules_root" -type f \
-      \( -name "${SATURN_XDMA_MODULE}.ko" -o -name "${SATURN_XDMA_MODULE}.ko.xz" \) \
-      -print 2>/dev/null | sort | head -n1
-  )
-}
-
 detect_module_state() {
   MODULE_PATH="$(modinfo -k "$RUNNING_KERNEL" -n "$SATURN_XDMA_MODULE" 2>/dev/null || true)"
-  if [[ -z "$MODULE_PATH" || ! -e "$MODULE_PATH" ]]; then
-    MODULE_PATH="$(find_module_path_on_disk)"
-  fi
   if [[ -n "$MODULE_PATH" && -e "$MODULE_PATH" ]]; then
     MODULE_INSTALLED_FOR_KERNEL=1
   else
@@ -167,18 +153,36 @@ detect_module_state() {
 
 detect_binding_state() {
   BOUND_TO_XDMA=0
-  local driver_name
-  for driver_name in "${ENDPOINT_DRIVERS[@]:-}"; do
-    if [[ "$driver_name" == "$SATURN_XDMA_MODULE" ]]; then
-      BOUND_TO_XDMA=1
-      break
-    fi
-  done
+  DRIVER_STATE=unknown
+  CHANNEL_ERROR=""
+  RUNNING_ID="$(xdma_loaded_id 2>/dev/null || true)"
+  SELECTED_ID=""
+  if (( MODULE_INSTALLED_FOR_KERNEL )); then
+    SELECTED_ID="$(xdma_build_id "$MODULE_PATH" 2>/dev/null || true)"
+  fi
+  (( ${#ENDPOINT_PATHS[@]} == 1 )) || return 0
+  local endpoint="${ENDPOINT_PATHS[0]}"
+  [[ "$endpoint/driver/module" -ef "/sys/module/$SATURN_XDMA_MODULE" ]] || return 0
+  BOUND_TO_XDMA=1
+  if [[ -e "$endpoint/xdma_state" ]]; then
+    DRIVER_STATE="$(cat "$endpoint/xdma_state" 2>/dev/null || echo unreadable)"
+  elif [[ -n "$MODULE_PATH" && "$(modinfo -F saturn_xdma "$MODULE_PATH" 2>/dev/null)" == state-v1 ]]; then
+    DRIVER_STATE=missing
+  fi
+  if ! CHANNEL_ERROR="$(xdma_verify_channels "$endpoint" "$SATURN_XDMA_DEVICE_NODE")"; then
+    CHANNEL_ERROR="${CHANNEL_ERROR:-Unable to verify the DMA channel devices}"
+  fi
 }
 
 try_load_module_if_requested() {
   : >"$MODPROBE_OUTPUT_FILE"
 
+  if (( MODULE_INSTALLED_FOR_KERNEL )); then
+    if ! xdma_verify_plans "$RUNNING_KERNEL" "$MODULE_PATH" >"$MODPROBE_OUTPUT_FILE" 2>&1; then
+      PLAN_ERROR="Module name, PCI alias or options conflict with the selected XDMA build."
+      return 0
+    fi
+  fi
   if [[ "$TRY_MODPROBE" -ne 1 ]]; then
     return 0
   fi
@@ -186,7 +190,7 @@ try_load_module_if_requested() {
     printf 'Not root; skipping modprobe attempt.\n' >"$MODPROBE_OUTPUT_FILE"
     return 0
   fi
-  if [[ "$MODULE_LOADED" -eq 1 || "$MODULE_INSTALLED_FOR_KERNEL" -ne 1 || "${#ENDPOINT_PATHS[@]}" -eq 0 ]]; then
+  if [[ "$MODULE_LOADED" -eq 1 || "$MODULE_INSTALLED_FOR_KERNEL" -ne 1 || "${#ENDPOINT_PATHS[@]}" -ne 1 ]]; then
     return 0
   fi
   if ! have modprobe; then
@@ -280,6 +284,15 @@ determine_stage() {
   if [[ "${#ENDPOINT_PATHS[@]}" -eq 0 ]]; then
     STAGE="PCIE_ENDPOINT_MISSING"
     STAGE_SUMMARY="No Saturn FPGA PCIe endpoint (10ee:7024) is visible. This is upstream of XDMA."
+  elif (( ${#ENDPOINT_PATHS[@]} > 1 )); then
+    STAGE="XDMA_ENDPOINT_AMBIGUOUS"
+    STAGE_SUMMARY="Multiple Saturn endpoints match the acquisition profile."
+  elif [[ "$DRIVER_STATE" == quarantined ]]; then
+    STAGE="XDMA_QUARANTINED"
+    STAGE_SUMMARY="The driver fenced this binding. Keep acquisition stopped pending verified recovery."
+  elif [[ -n "$PLAN_ERROR" ]]; then
+    STAGE="XDMA_LOAD_PLAN_INVALID"
+    STAGE_SUMMARY="$PLAN_ERROR"
   elif [[ "$MARK_MODPROBE_FAILED" -eq 1 && "$MODULE_LOADED" -ne 1 ]]; then
     STAGE="XDMA_MODPROBE_FAILED"
     STAGE_SUMMARY="A prior modprobe attempt failed and xdma is still not loaded."
@@ -295,9 +308,18 @@ determine_stage() {
   elif [[ "$BOUND_TO_XDMA" -ne 1 ]]; then
     STAGE="XDMA_NOT_BOUND"
     STAGE_SUMMARY="The Saturn PCIe endpoint is present, but it is not bound to the xdma driver."
-  elif [[ ! -e "$SATURN_XDMA_DEVICE_NODE" ]]; then
+  elif [[ "$DRIVER_STATE" != online && "$DRIVER_STATE" != unknown ]]; then
+    STAGE="XDMA_OFFLINE"
+    STAGE_SUMMARY="XDMA admission state is $DRIVER_STATE."
+  elif [[ -n "$SELECTED_ID" && -n "$RUNNING_ID" && "$RUNNING_ID" != "$SELECTED_ID" ]]; then
+    STAGE="XDMA_BUILD_MISMATCH"
+    STAGE_SUMMARY="Loaded and selected module build IDs differ."
+  elif [[ "$DRIVER_STATE" == online && ( -z "$SELECTED_ID" || -z "$RUNNING_ID" ) ]]; then
+    STAGE="XDMA_BUILD_UNVERIFIED"
+    STAGE_SUMMARY="The running and selected XDMA builds could not be verified."
+  elif [[ -n "$CHANNEL_ERROR" ]]; then
     STAGE="XDMA_DEVNODE_MISSING"
-    STAGE_SUMMARY="xdma is bound, but ${SATURN_XDMA_DEVICE_NODE} is missing."
+    STAGE_SUMMARY="$CHANNEL_ERROR"
   elif [[ ! -e "$SATURN_XDMA_UDEV_NODE" ]]; then
     STAGE="XDMA_UDEV_SYMLINK_MISSING"
     STAGE_SUMMARY="The kernel-created XDMA node exists, but the friendly udev symlink is missing."
@@ -324,6 +346,7 @@ print_human_output() {
   printf 'Saturn XDMA Doctor\n'
   printf 'stage=%s\n' "$STAGE"
   printf 'summary=%s\n' "$STAGE_SUMMARY"
+  printf 'driver_state=%s\nloaded_build_id=%s\nselected_build_id=%s\n' "$DRIVER_STATE" "$RUNNING_ID" "$SELECTED_ID"
   if [[ -n "$ADVISORY" ]]; then
     printf 'advisory=%s\n' "$ADVISORY"
     printf 'advisory_summary=%s\n' "$ADVISORY_SUMMARY"
@@ -414,6 +437,7 @@ print_json_output() {
   ENDPOINT_DRIVERS_TEXT="$(printf '%s\n' "${ENDPOINT_DRIVERS[@]:-}")"
 
   export STAGE STAGE_SUMMARY ADVISORY ADVISORY_SUMMARY RUNNING_KERNEL MODULE_PATH SERVICE_ACTIVE_STATE SERVICE_SUB_STATE
+  export DRIVER_STATE RUNNING_ID SELECTED_ID CHANNEL_ERROR
   export SATURN_XDMA_DEVICE_NODE SATURN_XDMA_UDEV_NODE SATURN_XDMA_SERVICE
   export SATURN_XDMA_POSTINST_HOOK SATURN_XDMA_POSTINST_HELPER
   export endpoint_present_text module_installed_text module_loaded_text bound_to_xdma_text
@@ -451,6 +475,10 @@ data = {
     "endpoint_drivers": read_lines_from_env("ENDPOINT_DRIVERS_TEXT"),
     "module_installed_for_kernel": os.environ.get("module_installed_text") == "true",
     "module_path": os.environ.get("MODULE_PATH", ""),
+    "driver_state": os.environ["DRIVER_STATE"],
+    "loaded_build_id": os.environ["RUNNING_ID"] or None,
+    "selected_build_id": os.environ["SELECTED_ID"] or None,
+    "channel_error": os.environ["CHANNEL_ERROR"] or None,
     "module_loaded": os.environ.get("module_loaded_text") == "true",
     "bound_to_xdma": os.environ.get("bound_to_xdma_text") == "true",
     "devnode_path": os.environ.get("SATURN_XDMA_DEVICE_NODE", ""),
@@ -489,9 +517,13 @@ try_load_module_if_requested
 collect_matching_endpoints
 detect_module_state
 detect_binding_state
-detect_service_state
-detect_postinst_state
-collect_supporting_output
+if (( ! STAGE_ONLY || ! SKIP_SERVICE_CHECK )); then
+  detect_service_state
+fi
+if (( ! STAGE_ONLY )); then
+  detect_postinst_state
+  collect_supporting_output
+fi
 determine_stage
 determine_advisory
 

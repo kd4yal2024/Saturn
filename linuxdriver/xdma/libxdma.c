@@ -551,10 +551,13 @@ static void engine_status_dump(struct xdma_engine *engine)
 
 /**
  * engine_status_read() - read status of SG DMA engine (optionally reset)
+ * @engine: engine whose status will be sampled
+ * @clear: use the read-clear status register
+ * @dump: log the engine registers and decoded status
  *
  * Stores status in engine->status.
  *
- * @return error value on failure, 0 otherwise
+ * Return: error value on failure, 0 otherwise
  */
 static int engine_status_read(struct xdma_engine *engine, bool clear, bool dump)
 {
@@ -587,6 +590,7 @@ static int engine_status_read(struct xdma_engine *engine, bool clear, bool dump)
 
 /**
  * xdma_engine_stop() - stop an SG DMA engine
+ * @engine: engine to signal
  *
  */
 static int xdma_engine_stop(struct xdma_engine *engine)
@@ -682,7 +686,9 @@ static void engine_start_mode_config(struct xdma_engine *engine)
 }
 
 /**
- * xdma_get_next_adj()
+ * xdma_get_next_adj() - compute the descriptor adjacency field
+ * @remaining: number of remaining descriptors
+ * @next_lo: low address bits of the next descriptor
  *
  * Get the number for adjacent descriptors to set in a descriptor, based on the
  * remaining number of descriptors and the lower bits of the address of the
@@ -712,6 +718,7 @@ static u32 xdma_get_next_adj(unsigned int remaining, u32 next_lo)
 
 /**
  * engine_start() - start an idle engine with its first transfer on queue
+ * @engine: engine with its spinlock held
  *
  * The engine will run and process all transfers that are queued using
  * transfer_queue() and thus have their descriptor lists chained.
@@ -818,12 +825,8 @@ static struct xdma_transfer *engine_start(struct xdma_engine *engine)
 }
 
 /**
- * engine_service() - service an SG DMA engine
- *
- * must be called with engine->lock already acquired
- *
- * @engine pointer to struct xdma_engine
- *
+ * engine_service_shutdown() - deassert RUN and wake shutdown waiters
+ * @engine: engine with its spinlock held
  */
 static int engine_service_shutdown(struct xdma_engine *engine)
 {
@@ -1074,11 +1077,8 @@ static int engine_service_resume(struct xdma_engine *engine)
 
 /**
  * engine_service() - service an SG DMA engine
- *
- * must be called with engine->lock already acquired
- *
- * @engine pointer to struct xdma_engine
- *
+ * @engine: engine with its spinlock held
+ * @desc_writeback: polling writeback value, or zero for interrupt service
  */
 static int engine_service(struct xdma_engine *engine, int desc_writeback)
 {
@@ -2888,9 +2888,8 @@ static int engine_destroy(struct xdma_dev *xdev, struct xdma_engine *engine)
 }
 
 /**
- *engine_cyclic_stop() - stop a cyclic transfer running on an SG DMA engine
- *
- *engine->lock must be taken
+ * engine_cyclic_stop() - stop a cyclic transfer running on an SG DMA engine
+ * @engine: engine with its spinlock held
  */
 struct xdma_transfer *engine_cyclic_stop(struct xdma_engine *engine)
 {

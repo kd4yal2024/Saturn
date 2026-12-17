@@ -44,7 +44,18 @@ case "${1:-}" in
     ;;
   show)
     if [[ "${2:-}" == "--property=MainPID" ]]; then
-      printf '424242\n'
+      if [[ -f "$(service_state "$4")" || -f "$MOCK_STATE/stale-pid" ]]; then
+        printf '424242\n'
+      else
+        printf '0\n'
+      fi
+    elif [[ "${2:-}" == "--property=ActiveState" ]]; then
+      [[ ! -f "$MOCK_STATE/unknown-status" ]] || exit 1
+      if [[ -f "$(service_state "$4")" ]]; then
+        echo active
+      else
+        echo inactive
+      fi
     else
       printf 'SATURN_BRIDGE_RADIO_BACKEND=%s\n' "$(backend_from_dropin)"
     fi
@@ -246,6 +257,8 @@ grep -Fq 'Environment=SATURN_BRIDGE_RADIO_BACKEND=xdma' \
   "$TMP_DIR/systemd/saturn-bridge.service.d/20-radio-backend.conf"
 grep -Fq 'Conflicts=p2app.service' \
   "$TMP_DIR/systemd/saturn-bridge.service.d/20-radio-backend.conf"
+grep -Fq 'ExecStartPre=/usr/local/bin/saturn-xdma-ready.sh' \
+  "$TMP_DIR/systemd/saturn-bridge.service.d/20-radio-backend.conf"
 [[ ! -f "$TMP_DIR/mock/p2app.service.active" ]]
 [[ -f "$TMP_DIR/mock/saturn-bridge.service.active" ]]
 [[ ! -f "$TMP_DIR/mock/p2app.service.enabled" ]]
@@ -384,6 +397,23 @@ cmp "$TMP_DIR/original-state" "$TMP_DIR/state/radio-backend.json"
 [[ -f "$TMP_DIR/mock/p2app.service.active" ]]
 [[ ! -f "$TMP_DIR/mock/saturn-bridge.service.active" ]]
 [[ ! -e "$TMP_DIR/run/transaction.json" ]]
+
+# Never start another owner when systemd cannot confirm the old reader exited.
+for failure in stale-pid unknown-status; do
+  reset_fixture 1
+  run_helper switch xdma >/dev/null
+  : >"$TMP_DIR/mock/calls"
+  : >"$TMP_DIR/mock/$failure"
+  if run_helper switch p2 >"$TMP_DIR/$failure.log" 2>&1; then
+    printf 'unresolved shutdown accepted: %s\n' "$failure" >&2
+    exit 1
+  fi
+  [[ -f "$TMP_DIR/run/transaction.json" ]]
+  if run_helper start p2 >>"$TMP_DIR/$failure.log" 2>&1 || grep -q '^start ' "$TMP_DIR/mock/calls"; then
+    printf 'restart permitted during unresolved shutdown: %s\n' "$failure" >&2
+    exit 1
+  fi
+done
 
 grep -Fq "\"\$SOURCE_DIR/scripts/\$SATURN_RADIO_BACKEND_SWITCH_NAME\"" "$INSTALLER"
 grep -Fq "\${PRIVILEGED_SCRIPTS_DIR}/\${SATURN_RADIO_BACKEND_SWITCH_NAME} status" \

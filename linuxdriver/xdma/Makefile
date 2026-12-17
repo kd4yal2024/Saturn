@@ -8,7 +8,9 @@ ifneq ($(xvc_bar_offset),)
 	XVC_FLAGS += -D__XVC_BAR_OFFSET__=$(xvc_bar_offset)
 endif
 
-$(warning XVC_FLAGS: $(XVC_FLAGS).)
+ifneq ($(XVC_FLAGS),)
+$(info XVC_FLAGS: $(XVC_FLAGS))
+endif
 
 topdir := $(shell cd $(src)/.. && pwd)
 

@@ -125,25 +125,14 @@ Directory and file description:
 		data transfers to the Xilinx FPGA PCIe endpoint device.
 
 Usage:
-  - Preferred rebuild/update path for current Raspberry Pi OS images:
-        sudo bash /home/pi/github/Saturn/scripts/fix-xdma.sh
+  - Saturn G2 release and maintenance
 
-    This script installs matching headers when needed, rebuilds the driver for
-    the running kernel, and if a newer kernel of the same Raspberry Pi flavor
-    is already installed, also stages XDMA for that next kernel before reboot.
-
-  - DKMS-managed install path:
-        sudo bash /home/pi/github/Saturn/scripts/install-xdma-dkms.sh --force
-
-    This stages the supported xdma/ source plus include/ headers under
-    /usr/src/saturn-xdma-2020.1.8-saturn, registers it with DKMS, and builds
-    xdma.ko for the selected kernel. Use this path for systems where future
-    kernel package installs should trigger standard DKMS rebuilds. A successful
-    DKMS install disables /etc/kernel/postinst.d/saturn-xdma to avoid duplicate
-    manual and DKMS rebuilds on kernel package updates.
-
-    To remove the DKMS package and staged source:
-        sudo bash /home/pi/github/Saturn/scripts/install-xdma-dkms.sh --uninstall
+    See update_manager/docs/XDMA_RELEASE_POLICY.md before staging or
+    activating this candidate. It requires Linux 5.18 or later.
+    scripts/install-xdma-dkms.sh --print-source-version reports the
+    source-derived DKMS identity. Direct repair is for direct installations
+    with acquisition already safely stopped. Never combine the two paths.
+    The upstream examples below are not a Saturn deployment procedure.
 
   - get the kernel headers so the kernel module can compile: 
     (note if this fails you will need to use an older OS release, or rebuild the kernel 
