@@ -1232,13 +1232,142 @@ fn builds_audio_frame_with_expected_header() {
 }
 
 #[test]
-fn shapes_rx_audio_for_wan_transport() {
-    let input = [1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0];
-    let (rate, channels, output) = shape_rx_audio_for_transport(&input, 48_000, 2, 12_000, 1);
-    assert_eq!(rate, 12_000);
-    assert_eq!(channels, 1);
-    assert_eq!(output.len(), 1);
-    assert!((output[0] - 0.5).abs() < 0.001);
+fn wan_pcm_preserves_passband_and_rejects_aliases() {
+    let (front, _commands) = rear_ptt_frontend();
+    let clients = &front.clients;
+    let outbound = clients.lock_unpoisoned()[&7].outbound.clone();
+    set_client_audio_sample_rate(clients, 7, 12_000);
+    set_client_audio_channels(clients, 7, 1);
+    set_client_audio_stream_enabled(clients, 7, true);
+    // Discard one packet for settling. The next three contain a whole
+    // number of cycles, so RMS catches aliases at any output frequency.
+    for hz in [
+        500, 1_000, 3_000, 5_000, 6_250, 7_000, 11_000, 19_000, 23_000,
+    ] {
+        let mut energy = 0.0;
+        for block in 0..4 {
+            let input: Vec<_> = (block * 1024..(block + 1) * 1024)
+                .flat_map(|i| {
+                    let phase = std::f64::consts::TAU * f64::from(i * hz) / 48_000.0;
+                    [0.25 * phase.cos() as f32; 2]
+                })
+                .collect();
+            front.publish_audio_frame(48_000, &input, 0.0);
+            let OutboundMessage::AudioFrame {
+                sample_rate,
+                channels,
+                audio_samples,
+                ..
+            } = outbound.next_message(true).unwrap().message
+            else {
+                panic!("expected PCM")
+            };
+            assert_eq!(
+                (sample_rate, channels, audio_samples.len()),
+                (12_000, 1, 256)
+            );
+            if block != 0 {
+                energy += audio_samples
+                    .iter()
+                    .map(|&v| f64::from(v).powi(2))
+                    .sum::<f64>();
+            }
+        }
+        let db = 10.0 * (energy / (768.0 * 0.25_f64.powi(2) / 2.0)).log10();
+        println!("WAN PCM {hz} Hz input, {db:.5} dB relative output");
+        if hz <= 5_000 {
+            assert!(db.abs() < 0.01, "passband error {db} dB at {hz} Hz");
+        } else {
+            assert!(db < -70.0, "alias {db} dB at {hz} Hz");
+        }
+    }
+}
+
+#[test]
+fn wan_pcm_only_continuing_listener_receives_filter_tail() {
+    let (front, _commands) = rear_ptt_frontend();
+    let clients = &front.clients;
+    let join = |id| {
+        client_with_state(clients, id, false);
+        set_client_audio_sample_rate(clients, id, 12_000);
+        set_client_audio_channels(clients, id, 1);
+        set_client_audio_stream_enabled(clients, id, true);
+        clients.lock_unpoisoned()[&id].outbound.clone()
+    };
+    let take = |client: &ClientOutbound| {
+        let OutboundMessage::AudioFrame { audio_samples, .. } =
+            client.next_message(true).unwrap().message
+        else {
+            panic!("expected PCM")
+        };
+        audio_samples
+    };
+    let continuing = join(10);
+    let restarted = join(11);
+    front.publish_audio_frame(48_000, &[0.25; 2048], 0.0);
+    assert_eq!(take(&continuing), take(&restarted));
+    let joined = join(12);
+    set_client_audio_stream_enabled(clients, 11, false);
+    set_client_audio_stream_enabled(clients, 11, true);
+    front.publish_audio_frame(48_000, &[0.0; 2048], 0.0);
+    assert!(take(&continuing)[0] > 0.24);
+    assert_eq!(take(&joined), vec![0.0; 256]);
+    assert_eq!(take(&restarted), vec![0.0; 256]);
+}
+
+#[test]
+fn wan_pcm_stop_during_conversion_rejects_old_audio_and_history() {
+    let client = ClientOutbound::new();
+    let mut packet = client.take_pcm_packet();
+    let audio_samples =
+        rx_pcm::WanPcm::convert(&mut packet.filter, &[0.25; 2048], 1, false, &None, 0);
+    client.advance_audio_capture_generation();
+    let message = OutboundMessage::AudioFrame {
+        receiver: 0,
+        sample_rate: 12_000,
+        channels: 1,
+        audio_samples,
+        sequence: 0,
+    };
+    assert_eq!(client.enqueue_with_pcm(message, None, Some(packet)), 1);
+    assert!(client.next_message(true).is_none());
+    assert!(client.take_pcm_packet().filter.is_none());
+}
+
+#[test]
+fn wan_pcm_rate_cap_filters_before_gain_and_preserves_packet_count() {
+    let clients = test_client_registry(100);
+    set_client_audio_stream_enabled(&clients, 100, true);
+    let outbound = clients.lock_unpoisoned()[&100].outbound.clone();
+    let packet = [0.5, 0.0].repeat(255);
+    let mut count = 0;
+    for frame in 0..4 {
+        assert_eq!(
+            enqueue_rx_audio_for_clients(
+                &clients, 48_000, &packet, 12_000, 1, false, 6.0, None, None, frame
+            ),
+            0
+        );
+        let OutboundMessage::AudioFrame {
+            sample_rate,
+            channels,
+            audio_samples,
+            sequence,
+            ..
+        } = outbound.next_message(true).unwrap().message
+        else {
+            panic!("expected PCM")
+        };
+        assert_eq!(
+            (sample_rate, channels, sequence),
+            (12_000, 1, frame as u32 + 1)
+        );
+        count += audio_samples.len();
+        if frame >= 2 {
+            assert!(audio_samples.iter().all(|s| (*s - 0.4988).abs() < 0.0001));
+        }
+    }
+    assert_eq!(count, 255);
 }
 
 #[test]
@@ -1282,7 +1411,9 @@ fn mixed_clients_receive_independent_lan_and_wan_audio_shapes() {
 
     let source = vec![0.25; 2_048];
     assert_eq!(
-        enqueue_rx_audio_for_clients(&clients, 48_000, &source, 48_000, 2, false, 0.0, None, None),
+        enqueue_rx_audio_for_clients(
+            &clients, 48_000, &source, 48_000, 2, false, 0.0, None, None, 0
+        ),
         0
     );
 
@@ -1319,7 +1450,7 @@ fn mixed_clients_receive_independent_lan_and_wan_audio_shapes() {
         } => {
             assert_eq!(sample_rate, 48_000);
             assert_eq!(channels, 2);
-            assert_eq!(audio_samples.len(), 2_048);
+            assert_eq!(audio_samples, source);
         }
         _ => panic!("expected LAN audio frame"),
     }
@@ -2244,6 +2375,42 @@ fn buffered_sender_flushes_close_before_reporting_closed() {
     assert_eq!(
         decode_server_wire(ws.into_inner().bytes, 1),
         vec![Message::Close(None)]
+    );
+}
+
+#[test]
+fn blocked_bulk_keeps_opus_ahead_of_retained_iq_without_charging_audio_loss() {
+    let stats = Arc::new(FullRateIqTransportStats::default());
+    let outbound = ClientOutbound::new_with_full_rate_iq_stats(stats.clone());
+    for number in 1..=5 {
+        queued_test_iq(&outbound, number);
+        if number <= 3 {
+            outbound.enqueue(OutboundMessage::OpusAudioFrame {
+                receiver: 0,
+                sample_rate: 48_000,
+                channels: 2,
+                packet: vec![1, 2, 3].into(),
+                sequence: number,
+            });
+        }
+        assert!(outbound.next_message(false).is_none());
+    }
+    let snapshot = stats.snapshot_and_drain_interval();
+    assert_eq!(
+        snapshot.drops_by_reason[IqDropReason::QueueOverflow as usize],
+        1
+    );
+    assert_eq!(outbound.drain_stats().audio_dropped, 0);
+    for _ in 0..3 {
+        assert!(matches!(
+            outbound.next_message(true).unwrap().message,
+            OutboundMessage::OpusAudioFrame { .. }
+        ));
+    }
+    assert_eq!(outbound.full_rate_iq_queue_depth(), 4);
+    assert_eq!(
+        outbound.next_message(true).unwrap().class,
+        OutboundClass::FullRateIq
     );
 }
 
@@ -5637,7 +5804,9 @@ fn mixed_clients_apply_bridge_volume_once_to_pcm_only() {
     // Distinct L/R samples exercise the WBFM stereo transport path too.
     let source = vec![0.25, 0.5, 0.25, 0.5];
     assert_eq!(
-        enqueue_rx_audio_for_clients(&clients, 48_000, &source, 48_000, 2, false, 6.0, None, None),
+        enqueue_rx_audio_for_clients(
+            &clients, 48_000, &source, 48_000, 2, false, 6.0, None, None, 0
+        ),
         0
     );
     let clients = clients.lock_unpoisoned();
@@ -5688,6 +5857,7 @@ fn split_freedv_audio_reaches_only_the_operators_media_lane() {
             0.0,
             Some((201, &decoded)),
             None,
+            0,
         ),
         0
     );

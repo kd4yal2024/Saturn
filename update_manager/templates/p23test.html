@@ -2529,6 +2529,8 @@ function renderXdmaDashboard(xdma){
     : validationResult;
   const link = [pcie.current_link_speed || 'n/a', pcie.current_link_width ? `x${pcie.current_link_width}` : 'width n/a'].join(' ');
   const trialReceiving = backend.guarded_receive_ready === true;
+  const sharedReceiving = backend.shared_receive_ready === true;
+  const receiveReady = trialReceiving || sharedReceiving;
   const managedReceive = operationalSnapshot.tx_owner === 'shared';
   const rxPairs = managedReceive ? operationalSnapshot.shared_host?.rx_iq_pairs : operationalMetrics.iq_pairs;
   const dmaReads = managedReceive ? operationalSnapshot.shared_acquisition?.counters?.dma_reads : operationalMetrics.dma_reads;
@@ -2543,8 +2545,8 @@ function renderXdmaDashboard(xdma){
     metricCard('Completion Thread', `${parameters.completion_kthread_priority ?? 'n/a'}`, `SCHED_FIFO priority | high-priority workqueue ${parameters.completion_wq_highpri ?? 'n/a'}`),
     metricCard('Latency Diagnostics', `${parameters.transfer_latency_warn_us ?? 'n/a'} µs`, 'rate-limited kernel transfer warning threshold'),
     metricCard('Last Validation', String(validationStatus), validation.present ? `age ${formatXdmaAge(validation.age_ms)}` : 'structured probe snapshot not recorded'),
-    metricCard('RX Data Plane', trialReceiving ? 'Receiving' : operationalSnapshot?.status || 'inactive', operational.present ? `${rxPairs ?? 'n/a'} IQ pairs | ${dmaReads ?? 'n/a'} DMA reads | age ${formatXdmaAge(operational.age_ms)}` : 'No operational heartbeat'),
-    metricCard('RF Safety', operationalSnapshot.rf_safe === true ? 'Receive-safe' : operationalMetrics.tx_keyed === true ? 'TX keyed' : 'Unverified', trialReceiving ? 'Host reports TX unkeyed. RF safety is unverified.' : backend.direct_operational ? `TX capable ${operationalMetrics.tx_capable === true ? 'yes' : 'no'} | max ${operationalMetrics.tx_max_watts ?? 'n/a'} W | heartbeat verified` : 'No current RF safety report.'),
+    metricCard('RX Data Plane', receiveReady ? 'Receiving' : backend.direct_operational ? 'Ready' : 'Unverified', operational.present ? `${rxPairs ?? 'n/a'} IQ pairs | ${dmaReads ?? 'n/a'} DMA reads | age ${formatXdmaAge(operational.age_ms)}` : 'No operational heartbeat'),
+    metricCard('RF Safety', operationalMetrics.tx_keyed === true ? 'TX keyed' : backend.direct_operational && operationalSnapshot.rf_safe === true ? 'Receive-safe' : 'Unverified', receiveReady ? 'Host reports TX unkeyed. RF safety is unverified.' : backend.direct_operational ? `TX capable ${operationalMetrics.tx_capable === true ? 'yes' : 'no'} | max ${operationalMetrics.tx_max_watts ?? 'n/a'} W | heartbeat verified` : 'No current RF safety report.'),
   ].join('');
 }
 function buildBridgeDiagSnapshot(){

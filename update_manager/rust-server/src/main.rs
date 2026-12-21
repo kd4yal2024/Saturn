@@ -2339,6 +2339,38 @@ fn guarded_direct_receive_ready(operational: &serde_json::Value, pid: u32) -> bo
         && snapshot["metrics"]["tx_stream"] == false
 }
 
+// This is receive telemetry only. Never promote a shared heartbeat to the
+// legacy RX/TX operational contract or grant guarded trial ownership.
+fn shared_direct_receive_ready(operational: &serde_json::Value, pid: u32, now_ms: u64) -> bool {
+    let snapshot = &operational["snapshot"];
+    let host = &snapshot["shared_host"];
+    pid > 0
+        && guarded_direct_receive_ready(operational, pid)
+        && operational["read_error"].is_null()
+        && snapshot["schema_version"] == 1
+        && snapshot["source"] == "saturn-bridge"
+        && snapshot["status"] == "review-only"
+        && snapshot
+            .get("rf_safe")
+            .is_some_and(serde_json::Value::is_null)
+        && snapshot["rf_qualified"] == false
+        && snapshot["updated_at_ms"]
+            .as_u64()
+            .is_some_and(|t| t <= now_ms.saturating_add(1_000) && now_ms.saturating_sub(t) <= 5_000)
+        && snapshot["metrics"]["source_pin"]
+            .as_str()
+            .is_some_and(|pin| {
+                pin.len() == 64
+                    && pin
+                        .bytes()
+                        .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+            })
+        && host["schema"] == "shared-owner-v1"
+        && host["clean_idle"] == true
+        && host["rx_frames"].as_u64().is_some_and(|n| n >= 4)
+        && host["rx_iq_pairs"].as_u64().is_some_and(|n| n >= 1_024)
+}
+
 fn xdma_bridge_telemetry(
     p2_active: bool,
     p2_service_state: &str,
@@ -2396,9 +2428,21 @@ fn xdma_bridge_telemetry(
         && module_loaded
         && required_devices_ready
         && bridge_main_pid.is_some_and(|pid| guarded_direct_receive_ready(&operational, pid));
+    let collected_at_ms = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|value| value.as_millis() as u64)
+        .unwrap_or(0);
+    let shared_receive_ready = guard_status.is_none()
+        && direct_requested
+        && !p2_active
+        && p2_service_state.trim() == "inactive"
+        && module_loaded
+        && required_devices_ready
+        && bridge_main_pid
+            .is_some_and(|pid| shared_direct_receive_ready(&operational, pid, collected_at_ms));
     let active_backend = if p2_active {
         Some("p2")
-    } else if direct_operational || guarded_owner {
+    } else if direct_operational || guarded_owner || shared_receive_ready {
         Some("xdma")
     } else {
         None
@@ -2411,6 +2455,8 @@ fn xdma_bridge_telemetry(
         "trial-awaiting-receive"
     } else if guard_status.is_some() {
         "guarded"
+    } else if shared_receive_ready {
+        "shared-receiving"
     } else if direct_operational {
         "active"
     } else if module_loaded && required_devices_ready {
@@ -2422,6 +2468,9 @@ fn xdma_bridge_telemetry(
         "inactive" => "Direct XDMA is idle because p2app.service owns the FPGA.",
         "active" => {
             "Direct XDMA owns the FPGA and is publishing a fresh RX/TX data-plane heartbeat."
+        }
+        "shared-receiving" => {
+            "Shared XDMA receive heartbeat is current. Physical RF state is unverified."
         }
         "trial-receiving" => {
             "The guarded Direct Bridge owns XDMA and is publishing a fresh receive-only heartbeat."
@@ -2448,10 +2497,7 @@ fn xdma_bridge_telemetry(
 
     serde_json::json!({
         "schema_version": 1,
-        "collected_at_ms": SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|value| value.as_millis() as u64)
-            .unwrap_or(0),
+        "collected_at_ms": collected_at_ms,
         "backend": {
             "requested": requested_backend,
             "active": active_backend,
@@ -2459,6 +2505,7 @@ fn xdma_bridge_telemetry(
             "direct_state": direct_state,
             "direct_operational": direct_operational,
             "guarded_receive_ready": guarded_receive_ready,
+            "shared_receive_ready": shared_receive_ready,
             "implementation_phase": 7,
             "message": direct_message,
         },
@@ -2773,7 +2820,7 @@ async fn get_bridge_diag(State(state): State<AppState>) -> Response {
         &p2_active,
         &environment,
         guard_status.as_ref(),
-        main_pid,
+        main_pid.filter(|_| active_ok && active.trim() == "active"),
         invocation.trim(),
     );
 
@@ -5499,9 +5546,9 @@ mod tests {
         append_script_run_log_line, begin_script_run_log, bind_addr_is_loopback,
         bridge_perf_file_telemetry, disk_imaging_disabled, environment_value,
         guarded_direct_operator, guarded_direct_receive_ready, parse_xdma_interrupts_text,
-        satp_config_json, script_deadline_seconds, script_run_log_slot, systemd_environment_value,
-        with_request_limit, xdma_operational_is_ready, APPLIANCE_POWER_HELPER,
-        RADIO_BACKEND_SWITCH_HELPER,
+        satp_config_json, script_deadline_seconds, script_run_log_slot,
+        shared_direct_receive_ready, systemd_environment_value, with_request_limit,
+        xdma_operational_is_ready, APPLIANCE_POWER_HELPER, RADIO_BACKEND_SWITCH_HELPER,
     };
     use axum::{
         body::{Body, Bytes},
@@ -6056,6 +6103,62 @@ mod tests {
         assert!(!xdma_operational_is_ready(false, true, &heartbeat));
         heartbeat["age_ms"] = serde_json::json!(5001);
         assert!(!guarded_direct_receive_ready(&heartbeat, 3518));
+    }
+
+    #[test]
+    fn shared_receive_is_pid_matched_fresh_and_independent_of_tx_readiness() {
+        let heartbeat = serde_json::json!({
+            "present":true, "age_ms":854, "read_error":null, "parse_error":null,
+            "snapshot":{
+                "schema_version":1,"updated_at_ms":9146,"source":"saturn-bridge",
+                "backend":"xdma","tx_owner":"shared","phase":"shared-ready-off",
+                "status":"review-only","rf_qualified":false,"rf_safe":null,
+                "metrics":{"pid":3518,"tx_keyed":false,"tx_stream":false,"source_pin":"a".repeat(64)},
+                "shared_host":{"schema":"shared-owner-v1","receive_ready":true,"clean_idle":true,
+                    "rx_frames":4,"rx_iq_pairs":1024}
+            }
+        });
+        assert!(shared_direct_receive_ready(&heartbeat, 3518, 10_000));
+        assert!(!xdma_operational_is_ready(false, true, &heartbeat));
+        assert!(!shared_direct_receive_ready(&heartbeat, 3519, 10_000));
+        assert!(!shared_direct_receive_ready(&heartbeat, 3518, 14_147));
+        assert!(!shared_direct_receive_ready(&heartbeat, 3518, 8_145));
+        for (field, value) in [
+            ("/age_ms", serde_json::json!(5001)),
+            ("/read_error", serde_json::json!("failed")),
+            ("/parse_error", serde_json::json!("invalid")),
+            ("/snapshot/status", serde_json::json!("ready")),
+            ("/snapshot/phase", serde_json::json!("shared-keyed")),
+            ("/snapshot/backend", serde_json::json!("p2")),
+            (
+                "/snapshot/metrics/source_pin",
+                serde_json::json!("unverified"),
+            ),
+            ("/snapshot/metrics/tx_keyed", serde_json::json!(true)),
+            ("/snapshot/metrics/tx_stream", serde_json::json!(true)),
+            ("/snapshot/rf_qualified", serde_json::json!(true)),
+            ("/snapshot/rf_safe", serde_json::json!(true)),
+            ("/snapshot/shared_host/clean_idle", serde_json::json!(false)),
+            (
+                "/snapshot/shared_host/receive_ready",
+                serde_json::json!(false),
+            ),
+            ("/snapshot/shared_host/rx_frames", serde_json::json!(3)),
+            ("/snapshot/shared_host/rx_iq_pairs", serde_json::json!(1023)),
+        ] {
+            let mut invalid = heartbeat.clone();
+            *invalid.pointer_mut(field).unwrap() = value;
+            assert!(
+                !shared_direct_receive_ready(&invalid, 3518, 10_000),
+                "{field}"
+            );
+        }
+        let mut missing = heartbeat;
+        missing["snapshot"]
+            .as_object_mut()
+            .unwrap()
+            .remove("rf_safe");
+        assert!(!shared_direct_receive_ready(&missing, 3518, 10_000));
     }
 
     #[test]

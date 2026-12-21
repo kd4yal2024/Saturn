@@ -31,6 +31,7 @@ pub(crate) mod ps_ingress_fixture;
 pub(crate) use crate::tx_thread::ps_media;
 mod rx_capture;
 mod rx_codec;
+mod rx_pcm;
 mod session_pair;
 
 #[cfg(test)]
@@ -84,6 +85,7 @@ pub struct TciFrontend {
     // Independent of RX's display clock: suppressed RX publications must not
     // consume TX slots. At most 10 display frames/s, each <= 32 KiB of IQ.
     last_tx_display_frame_at: Mutex<Option<Instant>>,
+    rx_pcm_frame: AtomicU64,
     rx_audio_transport_rate_hz: u32,
     rx_audio_transport_channels: u32,
     _accept_thread: JoinGuard,
@@ -423,6 +425,7 @@ impl TciFrontend {
             display_frame_interval: display_frame_interval_for_limit(config.display_frame_limit_hz),
             last_display_frame_at: Mutex::new(None),
             last_tx_display_frame_at: Mutex::new(None),
+            rx_pcm_frame: AtomicU64::new(0),
             rx_audio_transport_rate_hz: config.rx_audio_transport_rate_hz,
             rx_audio_transport_channels: config.rx_audio_transport_channels.clamp(1, 2),
             _accept_thread: JoinGuard { handle },
@@ -487,6 +490,7 @@ impl TciFrontend {
             .tx_media_priority_active
             .swap(active, Ordering::Relaxed);
         if previous != active {
+            self.break_pcm_continuity();
             self.reset_digital_rx_audio();
         }
         set_rx_opus_tx_priority(active);
@@ -1532,7 +1536,14 @@ impl TciFrontend {
         }
     }
 
+    // Skip a publication number so the next 12 kHz packet starts with a
+    // clean filter even if no audio was published during the discontinuity.
+    pub(crate) fn break_pcm_continuity(&self) {
+        self.rx_pcm_frame.fetch_add(1, Ordering::Relaxed);
+    }
+
     pub fn publish_audio_stopped(&self) {
+        self.break_pcm_continuity();
         self.reset_digital_rx_audio();
         self.send_text("audio_stop:0;".to_string());
     }
@@ -1561,6 +1572,7 @@ impl TciFrontend {
             return;
         }
 
+        let frame = self.rx_pcm_frame.fetch_add(1, Ordering::Relaxed);
         let priority = self.tx_media_priority_active();
         let publish = |digital: Option<(u64, &[f32])>| {
             let drops = enqueue_rx_audio_for_clients(
@@ -1573,6 +1585,7 @@ impl TciFrontend {
                 volume_db,
                 digital,
                 stamp.clone(),
+                frame,
             );
             self.drop_count.fetch_add(drops, Ordering::Relaxed);
         };
@@ -1730,6 +1743,7 @@ fn enqueue_rx_audio_for_clients(
     volume_db: f64,
     digital: Option<(u64, &[f32])>,
     stamp: Option<RxMediaStamp>,
+    frame: u64,
 ) -> u64 {
     let opus = RxOpusTransport::current();
     let targets = {
@@ -1755,19 +1769,23 @@ fn enqueue_rx_audio_for_clients(
                 client_wants_outbound_message(client, &routing_probe, tx_media_priority_active)
             })
             .map(|(id, client)| {
+                let profile = if client.state.rx_audio_codec == RxAudioCodec::Opus {
+                    (48_000, client.state.audio_channels.clamp(1, 2))
+                } else {
+                    effective_rx_audio_transport_profile(
+                        client.state.audio_sample_rate_hz,
+                        client.state.audio_channels,
+                        sample_rate_hz,
+                        rate_cap_hz,
+                        channel_cap,
+                    )
+                };
+                let pcm = (sample_rate_hz == 48_000 && profile.0 == 12_000)
+                    .then(|| client.outbound.take_pcm_packet());
                 (
                     client.outbound.clone(),
-                    if client.state.rx_audio_codec == RxAudioCodec::Opus {
-                        (48_000, client.state.audio_channels.clamp(1, 2))
-                    } else {
-                        effective_rx_audio_transport_profile(
-                            client.state.audio_sample_rate_hz,
-                            client.state.audio_channels,
-                            sample_rate_hz,
-                            rate_cap_hz,
-                            channel_cap,
-                        )
-                    },
+                    profile,
+                    pcm,
                     client.state.rx_audio_gain,
                     client.state.rx_audio_codec,
                     digital_media == Some(*id),
@@ -1786,37 +1804,52 @@ fn enqueue_rx_audio_for_clients(
             audio_samples
         }
     };
-    for (outbound, profile, gain_mode, codec, uses_digital) in targets {
+    for (outbound, profile, mut pcm, gain_mode, codec, uses_digital) in targets {
         if codec == RxAudioCodec::Opus {
             opus_recipients[usize::from(uses_digital)][(profile.1.clamp(1, 2) - 1) as usize]
                 .push(outbound);
             continue;
         }
         let apply_gain = gain_mode == RxAudioGain::Bridge;
-        let message = shaped
-            .entry((profile.0, profile.1, apply_gain, uses_digital))
-            .or_insert_with(|| {
-                let (transport_rate_hz, transport_channels, transport_samples) =
-                    shape_rx_audio_for_transport(
+        let message_for = |mut audio_samples: Vec<f32>| {
+            if apply_gain {
+                apply_rx_volume_to_transport(&mut audio_samples, volume_db);
+            }
+            OutboundMessage::AudioFrame {
+                receiver: 0,
+                sample_rate: profile.0,
+                channels: profile.1,
+                audio_samples,
+                sequence: 0,
+            }
+        };
+        // Filter outside the client registry and writer queue locks.
+        let message = if let Some(packet) = &mut pcm {
+            message_for(rx_pcm::WanPcm::convert(
+                &mut packet.filter,
+                samples_for(uses_digital),
+                profile.1,
+                uses_digital,
+                &stamp,
+                frame,
+            ))
+        } else {
+            // Only stateless conversions can share the per-publication cache.
+            shaped
+                .entry((profile.0, profile.1, apply_gain, uses_digital))
+                .or_insert_with(|| {
+                    let samples = shape_stateless_rx_audio(
                         samples_for(uses_digital),
                         sample_rate_hz,
                         2,
                         profile.0,
                         profile.1,
                     );
-                let mut transport_samples = transport_samples;
-                if apply_gain {
-                    apply_rx_volume_to_transport(&mut transport_samples, volume_db);
-                }
-                OutboundMessage::AudioFrame {
-                    receiver: 0,
-                    sample_rate: transport_rate_hz,
-                    channels: transport_channels,
-                    audio_samples: transport_samples,
-                    sequence: 0,
-                }
-            });
-        drops = drops.saturating_add(outbound.enqueue_rx(message.clone(), stamp.clone()));
+                    message_for(samples)
+                })
+                .clone()
+        };
+        drops = drops.saturating_add(outbound.enqueue_with_pcm(message, stamp.clone(), pcm));
     }
     for (stream, channel_groups) in opus_recipients.into_iter().enumerate() {
         for (index, recipients) in channel_groups.into_iter().enumerate() {
@@ -1831,7 +1864,7 @@ fn enqueue_rx_audio_for_clients(
             };
             let channels = index as u32 + 1;
             let count = recipients.len() as u64;
-            let (_, _, samples) = shape_rx_audio_for_transport(
+            let samples = shape_stateless_rx_audio(
                 samples_for(uses_digital),
                 sample_rate_hz,
                 2,

@@ -635,6 +635,7 @@ pub(crate) struct OutboundQueues {
     pub(crate) audio_queued_frames: usize,
     pub(crate) audio_sequence: u32,
     audio_generation: u64,
+    wan_pcm: Option<Box<rx_pcm::WanPcm>>,
     audio_codec: &'static str,
     audio_format: (u32, u32),
     latest_audio_stamp: Option<RxMediaStamp>,
@@ -657,6 +658,7 @@ impl Default for OutboundQueues {
             audio_queued_frames: 0,
             audio_sequence: 0,
             audio_generation: 1,
+            wan_pcm: None,
             audio_codec: "",
             audio_format: (0, 0),
             latest_audio_stamp: None,
@@ -664,6 +666,13 @@ impl Default for OutboundQueues {
             spectrum_credit: SpectrumCredit::default(),
         }
     }
+}
+
+// The single RX producer owns the filter while shaping this packet. A
+// concurrent stop or codec change invalidates both its state and its output.
+pub(super) struct PcmPacket {
+    generation: u64,
+    pub(super) filter: Option<Box<rx_pcm::WanPcm>>,
 }
 
 #[derive(Debug)]
@@ -734,6 +743,7 @@ impl ClientOutbound {
 
     pub(crate) fn advance_audio_capture_generation(&self) {
         let mut queues = self.queues.lock_unpoisoned();
+        queues.wan_pcm = None;
         queues.audio_generation = queues.audio_generation.wrapping_add(1).max(1);
         queues.latest_audio_stamp = None;
     }
@@ -744,6 +754,7 @@ impl ClientOutbound {
 
     pub(crate) fn clear_audio(&self) {
         let mut queues = self.queues.lock_unpoisoned();
+        queues.wan_pcm = None;
         queues.audio_generation = queues.audio_generation.wrapping_add(1).max(1);
         queues.latest_audio_stamp = None;
         let dropped = queues.audio.len() as u64;
@@ -764,14 +775,44 @@ impl ClientOutbound {
         self.enqueue_rx(message, None)
     }
 
+    pub(super) fn take_pcm_packet(&self) -> PcmPacket {
+        let mut queues = self.queues.lock_unpoisoned();
+        PcmPacket {
+            generation: queues.audio_generation,
+            filter: queues.wan_pcm.take(),
+        }
+    }
+
     pub(crate) fn enqueue_rx(&self, message: OutboundMessage, stamp: Option<RxMediaStamp>) -> u64 {
-        let mut message = message;
-        let mut stamp = stamp;
+        self.enqueue_with_pcm(message, stamp, None)
+    }
+
+    pub(super) fn enqueue_with_pcm(
+        &self,
+        mut message: OutboundMessage,
+        mut stamp: Option<RxMediaStamp>,
+        pcm: Option<PcmPacket>,
+    ) -> u64 {
         let class = message.class();
         let mut dropped = 0;
         let mut queues = self.queues.lock_unpoisoned();
 
         if class == OutboundClass::Audio {
+            if let Some(packet) = pcm {
+                if packet.generation != queues.audio_generation
+                    || stamp.as_ref().is_some_and(|s| !s.current())
+                {
+                    self.stats.record_audio_dropped(1);
+                    return 1;
+                }
+                queues.wan_pcm = packet.filter;
+                if matches!(&message, OutboundMessage::AudioFrame { audio_samples, .. } if audio_samples.is_empty())
+                {
+                    return 0;
+                }
+            } else {
+                queues.wan_pcm = None;
+            }
             let codec = if matches!(message, OutboundMessage::OpusAudioFrame { .. }) {
                 "opus"
             } else {
@@ -1309,24 +1350,29 @@ pub(crate) fn apply_rx_volume_to_transport(samples: &mut [f32], volume_db: f64) 
     }
 }
 
-pub(crate) fn shape_rx_audio_for_transport(
+pub(super) fn shape_stateless_rx_audio(
     samples: &[f32],
     source_rate_hz: u32,
     source_channels: u32,
     target_rate_hz: u32,
     target_channels: u32,
-) -> (u32, u32, Vec<f32>) {
+) -> Vec<f32> {
     let source_channels = usize::try_from(source_channels.clamp(1, 2)).unwrap_or(2);
     let target_channels = usize::try_from(target_channels.clamp(1, 2)).unwrap_or(2);
     let source_rate_hz = source_rate_hz.clamp(8_000, 48_000);
     let target_rate_hz = target_rate_hz.clamp(8_000, source_rate_hz);
+    debug_assert_ne!(
+        (source_rate_hz, target_rate_hz),
+        (48_000, 12_000),
+        "use the streaming PCM decimator"
+    );
     let source_frames = samples.len() / source_channels;
     if source_frames == 0 {
-        return (target_rate_hz, target_channels as u32, Vec::new());
+        return Vec::new();
     }
 
     if source_rate_hz == target_rate_hz && source_channels == target_channels {
-        return (target_rate_hz, target_channels as u32, samples.to_vec());
+        return samples.to_vec();
     }
 
     let target_frames =
@@ -1356,7 +1402,7 @@ pub(crate) fn shape_rx_audio_for_transport(
         }
     }
 
-    (target_rate_hz, target_channels as u32, output)
+    output
 }
 
 pub(crate) fn effective_rx_audio_transport_profile(

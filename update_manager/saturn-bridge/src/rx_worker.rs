@@ -419,6 +419,7 @@ fn run_dsp(
             stamp.trace("dsp_read", frame.input.observed.elapsed(), backlog, false);
         }
         if skipped || frame.input.gap.is_some() {
+            front.break_pcm_continuity();
             let lost = cursor.skipped - skipped_before;
             let start = history.audio_trace.as_ref().map(|_| Instant::now());
             if skipped {

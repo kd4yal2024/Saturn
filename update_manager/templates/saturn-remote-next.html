@@ -17348,12 +17348,15 @@ registerProcessor('saturn-tx-capture', SaturnTxProcessor);
     }
 
     function audioProfileLabel() {
-      const rate = `${Math.round(state.audioSampleRate / 1000)} kHz`;
+      const rate = `${state.audioSampleRate / 1000} kHz`;
       const channels = state.audioChannels === 1 ? "mono" : "stereo";
       const path = state.audioWorkletMode === "sab"
         ? "SAB"
         : (state.audioWorkletMode === "msg" ? "Worklet" : "Legacy");
-      return `PCM F32 ${rate} ${channels} / ${path}`;
+      const codec = rxAudioCodecSession.accepted === "opus" ? "Opus" : "PCM F32";
+      const outputRate = state.audioCtx?.sampleRate;
+      const playback = outputRate ? `PCM F32 ${outputRate / 1000} kHz` : "PCM F32";
+      return `RX ${codec} ${rate} ${channels} / Playback ${playback} / ${path}`;
     }
 
     function browserOutputLatencyMs() {
