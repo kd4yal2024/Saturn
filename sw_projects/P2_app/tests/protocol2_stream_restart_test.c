@@ -1,10 +1,15 @@
 /* Exercise the real ingress loops across RUN=0/reclaim entirely inside one
  * mocked recv wake. No DMA device, real socket, thread or RF is used. */
 #define recvmmsg FixtureReceive
-#define ppoll FixturePoll
 #define open FixtureOpen
 #define close FixtureClose
 #define clock_gettime FixtureClock
+#ifndef TEST_DUC
+#include <poll.h>
+#include <signal.h>
+static int FixturePoll(struct pollfd *, nfds_t, const struct timespec *, const sigset_t *);
+#define ppoll FixturePoll
+#endif
 #ifdef TEST_DUC
 #define pthread_create FixtureCreate
 #define pthread_join FixtureJoin
@@ -37,7 +42,7 @@ static struct sockaddr_in Source;
 static unsigned int Receives, Writes;
 #ifndef TEST_DUC
 static unsigned int Polls;
-static bool ReclaimWhileFull;
+static bool ReclaimWhileQueued;
 #endif
 #ifdef TEST_DUC
 static TDUCFlowContext *Flow;
@@ -88,15 +93,8 @@ uint32_t ReadFIFOMonitorChannel(EDMAStreamSelect Channel, bool *Overflow,
 {
     (void)Channel; *Overflow = *Threshold = *Underflow = false; *Current = 0;
 #ifndef TEST_DUC
-    if(ReclaimWhileFull && Receives == 1)
+    if(ReclaimWhileQueued && Receives == 1)
     {
-        static unsigned int Checks;
-        assert(++Checks < 32);
-        if(Checks == 1)
-        {
-            assert(ControllerLeaseRelease(&Source));
-            assert(ControllerLeaseClaim(&Source));
-        }
         *Current = 1024;
         return 0;
     }
@@ -104,12 +102,19 @@ uint32_t ReadFIFOMonitorChannel(EDMAStreamSelect Channel, bool *Overflow,
     return 1024;
 }
 #ifndef TEST_DUC
-int FixturePoll(struct pollfd *FDs, nfds_t Count, const struct timespec *Timeout,
+static int FixturePoll(struct pollfd *FDs, nfds_t Count, const struct timespec *Timeout,
                 const sigset_t *Mask)
 {
     assert(Count == 1 && FDs[0].events == POLLIN && Mask == NULL);
     assert(Timeout && Timeout->tv_sec == 0 && Timeout->tv_nsec > 0 &&
            Timeout->tv_nsec <= VSPKIDLEPOLLUS * 1000L);
+    if(ReclaimWhileQueued && Receives == 1 && Polls == 3)
+    {
+        assert(ControllerLeaseRelease(&Source));
+        assert(ControllerLeaseClaim(&Source));
+        ReclaimWhileQueued = false;
+        return 0;
+    }
     assert(++Polls <= 4);
     if(Polls == 1)
         return 0;   /* timeout must not enter the blocking socket path */
@@ -167,11 +172,11 @@ int main(void)
 #else
     IncomingSpkrAudio(&Data);
     assert(Polls == 4 && Receives == 2 && Writes == 2 && !atomic_load(&ThreadError));
-    ReclaimWhileFull = true;
+    ReclaimWhileQueued = true;
     Polls = Receives = Writes = 0;
     atomic_store(&ExitRequested, false);
     IncomingSpkrAudio(&Data);
-    assert(Polls == 4 && Writes == 1); /* old frame discarded across lease change */
+    assert(!ReclaimWhileQueued && Polls == 4 && Writes == 1); /* old frame discarded across lease change */
 #endif
     assert(Receives == 2 && !atomic_load(&ThreadError));
     ControllerLeaseClear();

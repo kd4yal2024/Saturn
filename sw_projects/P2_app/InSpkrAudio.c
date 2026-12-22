@@ -52,7 +52,7 @@
 #define VSPKSOFTQUEUEFRAMES 32                      // software reserve to absorb jitter across wakeups
 #define VSPKMAXDMAWRITEFRAMES 12                    // max speaker frames we coalesce into one DMA write
 #define VSTARTUPDELAY 100                           // 100 messages (~100ms) before reporting under or overflows
-#define VSTARTUPGRACEFRAMES 200                     // bypass recv wait for the first ~267ms of each activation while speaker reserve is settling
+#define VSTARTUPGRACEFRAMES 200                     // shorter receive waits during the first ~267 ms of each activation
 #define VSPKPREFILLLOWFRAMES 6                      // re-enter prefill when speaker FIFO reserve drops below this
 #define VSPKPREFILLHIGHFRAMES 16                    // refill toward this reserve before leaving prefill mode
 #define VSPKMAXQUEUEAGEUS 3000U                     // bound speaker latency while still allowing reserve building
@@ -177,12 +177,17 @@ static uint32_t GetSpeakerTargetFrames(unsigned int Current, bool *PrefillActive
 }
 
 static uint32_t GetSpeakerWriteFrames(unsigned int Current, bool *PrefillActive,
-                                      uint32_t QueuedFrames, uint64_t QueueAgeUs)
+                                      uint32_t QueuedFrames, uint64_t QueueAgeUs,
+                                      bool *ImmediateRefill)
 {
     unsigned int CurrentFrames = Current / VMEMWORDSPERFRAME;
     uint32_t TargetFrames = GetSpeakerTargetFrames(Current, PrefillActive);
     uint32_t FramesToWrite = 0;
 
+    // Repeated one-frame writes to an empty FIFO can keep it at zero
+    // reserve. Re-arm only after observing a cushion in hardware.
+    if (CurrentFrames >= VSPKEMERGENCYLOWFRAMES)
+        *ImmediateRefill = true;
     if (QueuedFrames == 0)
         return 0;
 
@@ -192,10 +197,13 @@ static uint32_t GetSpeakerWriteFrames(unsigned int Current, bool *PrefillActive,
             ? (VSPKPREFILLHIGHFRAMES - CurrentFrames)
             : VSPKEMERGENCYQUEUEFRAMES;
 
-        // With no audio left in hardware, even one fresh frame is useful.
-        if ((Current == 0U) || (QueuedFrames >= VSPKEMERGENCYQUEUEFRAMES) ||
-            (QueueAgeUs >= VSPKEMERGENCYMAXQUEUEAGEUS))
+        if ((QueuedFrames >= VSPKEMERGENCYQUEUEFRAMES) || (QueueAgeUs >= VSPKEMERGENCYMAXQUEUEAGEUS))
             FramesToWrite = RefillFrames;
+        else if ((Current == 0U) && *ImmediateRefill)
+        {
+            *ImmediateRefill = false;
+            FramesToWrite = 1U;
+        }
     }
     else if (*PrefillActive)
     {
@@ -248,10 +256,15 @@ static uint64_t SpeakerReceiveDeadlineNs(uint64_t NowNs, uint32_t QueueCount,
 {
     if(QueueCount == 0U)
         return NowNs + VSPKIDLEPOLLUS * 1000ULL;
-    if((FIFOFrames < VSPKEMERGENCYLOWFRAMES) || (StartupGraceCount != 0U) || (OldestNs == 0U))
+    bool Emergency = FIFOFrames < VSPKEMERGENCYLOWFRAMES;
+    if((OldestNs == 0U) || (Emergency && QueueCount >= VSPKEMERGENCYQUEUEFRAMES))
         return NowNs;
-    uint64_t AgeLimitNs = OldestNs + VSPKMAXQUEUEAGEUS * 1000ULL;
-    uint64_t PollLimitNs = NowNs + VSPKMAXRECVWAITUS * 1000ULL;
+    // When one frame is waiting for a batch, let a second packet wake us
+    // instead of spinning on FIFO reads until the age limit expires.
+    uint32_t AgeUs = Emergency ? VSPKEMERGENCYMAXQUEUEAGEUS : VSPKMAXQUEUEAGEUS;
+    uint32_t PollUs = (Emergency || StartupGraceCount) ? VSPKMAXRECVWAITUS / 2U : VSPKMAXRECVWAITUS;
+    uint64_t AgeLimitNs = OldestNs + AgeUs * 1000ULL;
+    uint64_t PollLimitNs = NowNs + PollUs * 1000ULL;
     return AgeLimitNs < PollLimitNs ? AgeLimitNs : PollLimitNs;
 }
 
@@ -311,6 +324,7 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
     unsigned int StartupCount = 0;                          // used to delay reporting of under & overflows
     uint32_t StartupGraceCount = 0;                         // short activation grace that prioritizes refill over waiting for more packets
     bool PrevSDRActive = false;                             // used to detect change of state
+    bool ImmediateRefill = true;
     bool UnderflowActive = false;                           // tracks one continuous starvation episode
     bool PrefillActive = true;                              // maintains a speaker FIFO cushion after startup or underrun
     uint32_t QueueHead = 0;
@@ -434,6 +448,7 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
         {
             StartupCount = VSTARTUPDELAY;
             StartupGraceCount = VSTARTUPGRACEFRAMES;
+            ImmediateRefill = true;
             UnderflowActive = false;
             PrefillActive = true;
             QueueHead = 0;
@@ -530,6 +545,7 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
                     memset(QueueArrivalNs, 0, sizeof(QueueArrivalNs));
                     StartupCount = VSTARTUPDELAY;
                     StartupGraceCount = VSTARTUPGRACEFRAMES;
+                    ImmediateRefill = true;
                     UnderflowActive = false;
                     PrefillActive = true;
                     LastObservedFIFOFrames = 0;
@@ -594,6 +610,7 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
                     P23PerfTelemetryCounterAdd(eP23PerfCounterSpkrStallEvents, 1U);
                 PrefillActive = true;
                 GapMuteActive = true;
+                ImmediateRefill = true;
             }
         }
         P23PerfTelemetryObserveSpeakerQueueDepth(QueueCount);
@@ -668,7 +685,7 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
         if(NewUnderflowEventMonotonicNs != 0U)
             UnderflowEventMonotonicNs = NewUnderflowEventMonotonicNs;
 
-        FramesToWrite = GetSpeakerWriteFrames(Current, &PrefillActive, QueueCount, QueueAgeUs);
+        FramesToWrite = GetSpeakerWriteFrames(Current, &PrefillActive, QueueCount, QueueAgeUs, &ImmediateRefill);
         if(FramesToWrite == 0)
             continue;
 

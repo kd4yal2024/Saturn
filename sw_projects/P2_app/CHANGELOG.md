@@ -9,8 +9,10 @@ This changelog originated under `P3_app` and now follows the converged
 
 - DDC reads can resume at 512 available FIFO words after any burst. The
   existing 8, 16 and 32 KiB catch-up thresholds and UDP framing are unchanged.
-- An empty G2 speaker FIFO can take one fresh frame immediately. A nonempty
-  FIFO still uses the existing batching and queue age limits.
+- The first single frame can refill an empty G2 speaker FIFO immediately.
+  Subsequent single frames follow the emergency age limit while the FIFO
+  rebuilds its reserve. Observing four frames, a new activation or a stream
+  stall re-arms the shortcut. A nonempty FIFO keeps its batching thresholds.
 - During streaming, the speaker thread waits with `ppoll` up to a monotonic
   deadline and drains a ready batch with `MSG_DONTWAIT`. The existing
   `recvmmsg_duration` diagnostics cover the entire wait and receive step.
