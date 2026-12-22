@@ -1,6 +1,7 @@
 /* Exercise the real ingress loops across RUN=0/reclaim entirely inside one
  * mocked recv wake. No DMA device, real socket, thread or RF is used. */
 #define recvmmsg FixtureReceive
+#define ppoll FixturePoll
 #define open FixtureOpen
 #define close FixtureClose
 #define clock_gettime FixtureClock
@@ -17,6 +18,7 @@
 #endif
 #include P2_STREAM_SOURCE
 #undef recvmmsg
+#undef ppoll
 #undef open
 #undef close
 #undef clock_gettime
@@ -33,6 +35,10 @@ uint8_t GlobalFIFOOverflows;
 pthread_mutex_t g_fifo_overflow_mutex = PTHREAD_MUTEX_INITIALIZER;
 static struct sockaddr_in Source;
 static unsigned int Receives, Writes;
+#ifndef TEST_DUC
+static unsigned int Polls;
+static bool ReclaimWhileFull;
+#endif
 #ifdef TEST_DUC
 static TDUCFlowContext *Flow;
 int FixtureCreate(pthread_t *Thread, const pthread_attr_t *Attr,
@@ -52,7 +58,7 @@ int FixtureJoin(pthread_t Thread, void **Result)
 int FixtureOpen(const char *Path, int Flags, ...) { (void)Path; (void)Flags; return 9; }
 int FixtureClose(int FD) { (void)FD; return 0; }
 int FixtureClock(clockid_t Clock, struct timespec *Now)
-{ static long Tick; (void)Clock; Now->tv_sec = 1; Now->tv_nsec = (++Tick) * 1000000L; return 0; }
+{ static long Tick; (void)Clock; Now->tv_sec = 1; Now->tv_nsec = (++Tick) * 100000L; return 0; }
 int GetThreadSocketFD(const struct ThreadSocketData *Data) { (void)Data; return 10; }
 bool CloseThreadSocketIfOwned(const struct ThreadSocketData *Data) { (void)Data; return true; }
 int MakeSocket(struct ThreadSocketData *Data, int ID) { (void)Data; (void)ID; return 0; }
@@ -81,11 +87,47 @@ uint32_t ReadFIFOMonitorChannel(EDMAStreamSelect Channel, bool *Overflow,
                                bool *Threshold, bool *Underflow, unsigned int *Current)
 {
     (void)Channel; *Overflow = *Threshold = *Underflow = false; *Current = 0;
+#ifndef TEST_DUC
+    if(ReclaimWhileFull && Receives == 1)
+    {
+        static unsigned int Checks;
+        assert(++Checks < 32);
+        if(Checks == 1)
+        {
+            assert(ControllerLeaseRelease(&Source));
+            assert(ControllerLeaseClaim(&Source));
+        }
+        *Current = 1024;
+        return 0;
+    }
+#endif
     return 1024;
 }
+#ifndef TEST_DUC
+int FixturePoll(struct pollfd *FDs, nfds_t Count, const struct timespec *Timeout,
+                const sigset_t *Mask)
+{
+    assert(Count == 1 && FDs[0].events == POLLIN && Mask == NULL);
+    assert(Timeout && Timeout->tv_sec == 0 && Timeout->tv_nsec > 0 &&
+           Timeout->tv_nsec <= VSPKIDLEPOLLUS * 1000L);
+    assert(++Polls <= 4);
+    if(Polls == 1)
+        return 0;   /* timeout must not enter the blocking socket path */
+    if(Polls == 2)
+    {
+        errno = EINTR;
+        return -1;
+    }
+    FDs[0].revents = POLLIN;
+    return 1;
+}
+#endif
 int FixtureReceive(int FD, struct mmsghdr *Messages, unsigned int Count, int Flags,
                     struct timespec *Timeout)
 {
+#ifndef TEST_DUC
+    assert(Flags == MSG_DONTWAIT && Timeout == NULL);
+#endif
     (void)FD; (void)Flags; (void)Timeout; assert(++Receives <= 3); assert(Count >= 6);
     if(Receives == 3) { atomic_store(&ExitRequested, true); return 0; }
     unsigned int N = Receives == 1 ? 1 : 6;
@@ -123,7 +165,13 @@ int main(void)
 #ifdef TEST_DUC
     IncomingDUCIQ(&Data);
 #else
-    IncomingSpkrAudio(&Data); assert(Writes == 2);
+    IncomingSpkrAudio(&Data);
+    assert(Polls == 4 && Receives == 2 && Writes == 2 && !atomic_load(&ThreadError));
+    ReclaimWhileFull = true;
+    Polls = Receives = Writes = 0;
+    atomic_store(&ExitRequested, false);
+    IncomingSpkrAudio(&Data);
+    assert(Polls == 4 && Writes == 1); /* old frame discarded across lease change */
 #endif
     assert(Receives == 2 && !atomic_load(&ThreadError));
     ControllerLeaseClear();

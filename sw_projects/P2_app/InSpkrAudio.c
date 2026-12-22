@@ -26,6 +26,7 @@
 #include <string.h>
 #include <pthread.h>
 #include <sched.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <time.h>
 #include <syscall.h>
@@ -239,12 +240,51 @@ static uint32_t GetSpeakerGapSilenceFrames(unsigned int Current, uint32_t FreeFr
     return FramesToWrite;
 }
 
-//
-// listener thread for incoming DDC (speaker) audio packets
-// planned strategy: just DMA spkr data when available; don't copy and DMA a larger amount.
-// if sufficient FIFO data available: DMA that data and transfer it out. 
-// if it turns out to be too inefficient, we'll have to try larger DMA.
-//
+// Monotonic deadline for this iteration. Never extend the oldest queued
+// frame's original budget on a timeout, short batch, or interrupted wait.
+static uint64_t SpeakerReceiveDeadlineNs(uint64_t NowNs, uint32_t QueueCount,
+                                         uint64_t OldestNs, unsigned int FIFOFrames,
+                                         uint32_t StartupGraceCount)
+{
+    if(QueueCount == 0U)
+        return NowNs + VSPKIDLEPOLLUS * 1000ULL;
+    if((FIFOFrames < VSPKEMERGENCYLOWFRAMES) || (StartupGraceCount != 0U) || (OldestNs == 0U))
+        return NowNs;
+    uint64_t AgeLimitNs = OldestNs + VSPKMAXQUEUEAGEUS * 1000ULL;
+    uint64_t PollLimitNs = NowNs + VSPKMAXRECVWAITUS * 1000ULL;
+    return AgeLimitNs < PollLimitNs ? AgeLimitNs : PollLimitNs;
+}
+
+static int ReceiveActiveSpeakerBatch(int FD, struct mmsghdr *Messages,
+                                     unsigned int Count, uint64_t DeadlineNs)
+{
+    struct pollfd Socket = {.fd = FD, .events = POLLIN};
+    uint64_t NowNs = GetMonotonicTimeNs();
+    if((NowNs == 0U) || (NowNs >= DeadlineNs))
+        return 0;
+    uint64_t WaitNs = DeadlineNs - NowNs;
+    struct timespec Timeout = {.tv_sec = 0, .tv_nsec = (long)WaitNs};
+
+    // A socket receive timeout can span several scheduler ticks. Let ppoll
+    // own the wait and never block again when consuming the ready batch.
+    int Ready = ppoll(&Socket, 1, &Timeout, NULL);
+    if(Ready <= 0)
+        return Ready;
+    if(Socket.revents & POLLNVAL)
+    {
+        errno = EBADF;
+        return -1;
+    }
+    return recvmmsg(FD, Messages, Count, MSG_DONTWAIT, NULL);
+}
+
+static bool SpeakerOwnerCurrent(const struct sockaddr_in *Source, uint64_t StreamEpoch)
+{
+    uint64_t Epoch = 0;
+    return atomic_load(&SDRActive) && !atomic_load(&ExitRequested) &&
+           ControllerLeaseMatchesEpoch(Source, &Epoch) && (Epoch == StreamEpoch);
+}
+
 void *IncomingSpkrAudio(void *arg)                      // listener thread
 {
     struct ThreadSocketData *ThreadData;                  // socket etc data for this thread
@@ -267,7 +307,6 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
     uint32_t Depth = 0;
     int DMAWritefile_fd = -1;								// DMA read file device
     bool FIFOOverflow, FIFOUnderflow, FIFOOverThreshold;
-    uint32_t RegVal = 0;
     unsigned int Current = 0;                               // current occupied locations in FIFO
     unsigned int StartupCount = 0;                          // used to delay reporting of under & overflows
     uint32_t StartupGraceCount = 0;                         // short activation grace that prioritizes refill over waiting for more packets
@@ -281,14 +320,12 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
     uint32_t WriteBytes = 0;
     unsigned int LastObservedFIFOFrames = VSPKPREFILLHIGHFRAMES;
     uint64_t QueueAgeUs = 0;
-    uint64_t RemainingAgeUs = 0;
     uint64_t LastPacketNs = 0;
     uint64_t NowNs = 0;
     bool GapMuteActive = false;
     TP2SequenceTracker SequenceTracker = {0};
     uint64_t StreamEpoch = 0;
-    struct timespec ReceiveTimeout;
-    struct timespec *ReceiveTimeoutPtr = NULL;
+    struct sockaddr_in StreamSource = {0};
     struct sched_param SchedulingParameters = {0};
     uint64_t PreviousLoopStartNs = 0;
     uint64_t LoopStartNs = 0;
@@ -428,60 +465,33 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
         if(QueueCount < VSPKSOFTQUEUEFRAMES)
         {
             unsigned int ReceiveGoal = VSPKSOFTQUEUEFRAMES - QueueCount;
-            int ReceiveFlags = MSG_WAITFORONE;
-
-            LastReceiveDurationNs = 0;
-
+            int SocketFD = atomic_load(&ThreadData->Socketid);
             if(ReceiveGoal > VSPKMAXRECVBATCHFRAMES)
                 ReceiveGoal = VSPKMAXRECVBATCHFRAMES;
-            ReceiveTimeoutPtr = NULL;
-            if(QueueCount != 0)
+
+            LastReceiveDurationNs = 0;
+            Received = 0;
+            if(SDRActiveNow)
             {
-                QueueAgeUs = 0;
-                if(QueueArrivalNs[QueueHead] != 0)
-                    QueueAgeUs = (GetMonotonicTimeNs() - QueueArrivalNs[QueueHead]) / 1000ULL;
-                if((LastObservedFIFOFrames < VSPKEMERGENCYLOWFRAMES) || (StartupGraceCount != 0U))
-                    RemainingAgeUs = 0;
-                else if(QueueAgeUs < VSPKMAXQUEUEAGEUS)
-                    RemainingAgeUs = VSPKMAXQUEUEAGEUS - QueueAgeUs;
-                else
-                    RemainingAgeUs = 0;
-                if(RemainingAgeUs == 0)
-                    Received = 0;
-                else
+                ReceiveStartNs = GetMonotonicTimeNs();
+                uint64_t DeadlineNs = SpeakerReceiveDeadlineNs(ReceiveStartNs, QueueCount,
+                    QueueArrivalNs[QueueHead], LastObservedFIFOFrames, StartupGraceCount);
+                if(DeadlineNs > ReceiveStartNs)
                 {
-                    if(RemainingAgeUs > VSPKMAXRECVWAITUS)
-                        RemainingAgeUs = VSPKMAXRECVWAITUS;
-                    ReceiveTimeout.tv_sec = (time_t)(RemainingAgeUs / 1000000ULL);
-                    ReceiveTimeout.tv_nsec = (long)((RemainingAgeUs % 1000000ULL) * 1000ULL);
-                    ReceiveTimeoutPtr = &ReceiveTimeout;
-                    ReceiveStartNs = GetMonotonicTimeNs();
-                    Received = recvmmsg(atomic_load(&ThreadData->Socketid), DatagramList, ReceiveGoal, ReceiveFlags, ReceiveTimeoutPtr);
+                    Received = ReceiveActiveSpeakerBatch(SocketFD, DatagramList, ReceiveGoal, DeadlineNs);
+                    int ReceiveError = errno;
+                    // Keep the existing telemetry field for total receive-stage time.
                     LastReceiveDurationNs = GetMonotonicElapsedNs(ReceiveStartNs);
-                    if(SDRActiveNow)
-                        P23PerfTelemetryObserveSpeakerReceiveDuration(LastReceiveDurationNs);
+                    P23PerfTelemetryObserveSpeakerReceiveDuration(LastReceiveDurationNs);
+                    errno = ReceiveError;
                 }
             }
-            else if(SDRActiveNow)
-            {
-                ReceiveTimeout.tv_sec = 0;
-                ReceiveTimeout.tv_nsec = (long)(VSPKIDLEPOLLUS * 1000ULL);
-                ReceiveTimeoutPtr = &ReceiveTimeout;
-                ReceiveStartNs = GetMonotonicTimeNs();
-                Received = recvmmsg(atomic_load(&ThreadData->Socketid), DatagramList, ReceiveGoal, ReceiveFlags, ReceiveTimeoutPtr);
-                LastReceiveDurationNs = GetMonotonicElapsedNs(ReceiveStartNs);
-                P23PerfTelemetryObserveSpeakerReceiveDuration(LastReceiveDurationNs);
-            }
             else
-            {
-                ReceiveStartNs = GetMonotonicTimeNs();
-                Received = recvmmsg(atomic_load(&ThreadData->Socketid), DatagramList, ReceiveGoal, ReceiveFlags, NULL);
-                LastReceiveDurationNs = GetMonotonicElapsedNs(ReceiveStartNs);
-            }
+                Received = recvmmsg(SocketFD, DatagramList, ReceiveGoal, MSG_WAITFORONE, NULL);
 
-            if((Received < 0) && (errno != EAGAIN) && (errno != EWOULDBLOCK))
+            if((Received < 0) && (errno != EAGAIN) && (errno != EWOULDBLOCK) && (errno != EINTR))
             {
-                perror("recvfrom fail, Speaker data");
+                perror("receive fail, Speaker data");
                 P23PerfTelemetryCounterAdd(eP23PerfCounterSpkrRecvErrors, 1U);
                 atomic_store(&ThreadError, true);
                 break;
@@ -527,6 +537,7 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
                     GapMuteActive = false;
                     P2SequenceReset(&SequenceTracker);
                     StreamEpoch = PacketEpoch;
+                    StreamSource = SourceAddresses[MsgIndex];
                 }
                 if(QueueCount >= VSPKSOFTQUEUEFRAMES)
                     break;
@@ -540,7 +551,6 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
                 atomic_store(&NewMessageReceived, true);
                 P23PerfTelemetryCounterAdd(eP23PerfCounterSpkrPackets, 1U);
                 P23PerfTelemetryCounterAdd(eP23PerfCounterSpkrBytes, VSPEAKERAUDIOSIZE);
-                RegVal += 1;            //debug
                 PacketArrivalNs = GetMonotonicTimeNs();
                 if(MissingFrames != 0U)
                 {
@@ -613,6 +623,11 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
             if(SilenceFramesToWrite == 0)
                 continue;
 
+            if(!SpeakerOwnerCurrent(&StreamSource, StreamEpoch))
+            {
+                PrevSDRActive = false;
+                continue;
+            }
             WriteBytes = SilenceFramesToWrite * VDMATRANSFERSIZE;
             memset(SpkBasePtr, 0, WriteBytes);
             DMAWriteStartNs = GetMonotonicTimeNs();
@@ -660,6 +675,8 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
         while (((Depth / VMEMWORDSPERFRAME) == 0U) && !atomic_load(&ExitRequested))
         {
             usleep(500);
+            if(!SpeakerOwnerCurrent(&StreamSource, StreamEpoch))
+                break;
             Depth = ReadFIFOMonitorChannel(eSpkCodecDMA, &FIFOOverflow, &FIFOOverThreshold, &FIFOUnderflow, &Current);
             LastObservedFIFOFrames = Current / VMEMWORDSPERFRAME;
             if((StartupCount == 0) && FIFOOverThreshold && UseDebug)
@@ -676,6 +693,12 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
         if(atomic_load(&ExitRequested))
             break;
 
+        // A timeout can return without a new packet to reveal a lease change.
+        if(!SpeakerOwnerCurrent(&StreamSource, StreamEpoch))
+        {
+            PrevSDRActive = false;  // reset the queue on the next iteration
+            continue;
+        }
         if(FramesToWrite > (Depth / VMEMWORDSPERFRAME))
             FramesToWrite = Depth / VMEMWORDSPERFRAME;
         if(UnderflowEventMonotonicNs != 0U)
