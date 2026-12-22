@@ -43,13 +43,25 @@
 #define VALIGNMENT 4096                             // buffer alignment
 #define VBASE 0x1000									              // DMA start at 4K into buffer
 #define VBASE 0x1000                                // offset into I/Q buffer for DMA to start
-#define VDMATRANSFERSIZE 4096                       // read 4K at a time  initially
 
 #define VDDCPACKETSIZE 1444
 #define VIQSAMPLESPERFRAME 238                      // total I/Q samples in one DDC packet
 #define VIQBYTESPERFRAME 6*VIQSAMPLESPERFRAME       // total bytes in one outgoing frame
 #define VMAXSENDMSGS 8                              // batch ready UDP frames into one sendmmsg call
 #define VSTARTUPDELAY 100                           // 100 messages (~100ms) before reporting under or overflows
+
+// Each FIFO word holds eight bytes. A catch-up read must not raise the
+// readiness threshold for the next read. Preserve the strict burst cutoffs.
+static uint32_t GetDDCReadBytes(uint32_t DepthWords)
+{
+    if(DepthWords > 4096U)
+        return 32768U;
+    if(DepthWords > 2048U)
+        return 16384U;
+    if(DepthWords > 1024U)
+        return 8192U;
+    return DepthWords >= 512U ? 4096U : 0U;
+}
 
 static inline void CopyPackedIQSamples(uint8_t* DestPtr, const uint8_t* SrcPtr, uint32_t SampleCount)
 {
@@ -309,7 +321,6 @@ void *OutgoingDDCIQ(void *arg)
 //
 // memory buffers
 //
-    uint32_t DMATransferSize;
     bool InitError = false;                                     // becomes true if we get an initialisation error
     
     uint32_t ResidueBytes;
@@ -351,7 +362,6 @@ void *OutgoingDDCIQ(void *arg)
 // initialise. Create memory buffers and open DMA file devices
 //
     PrevRateWord = 0xFFFFFFFF;                                  // illegal value to forc re-calculation of rates
-    DMATransferSize = VDMATRANSFERSIZE;                         // initial size, but can be changed
     InitError = CreateDynamicMemory();
     //
     // open DMA device driver
@@ -423,7 +433,6 @@ void *OutgoingDDCIQ(void *arg)
         ResetDDCSessionBuffers();
         PrevRateWord = 0xFFFFFFFFU;
         FrameLength = 0U;
-        DMATransferSize = VDMATRANSFERSIZE;
         memset(DDCCounts, 0, sizeof(DDCCounts));
         if(!atomic_load(&SDRActive))
             continue;
@@ -581,9 +590,10 @@ void *OutgoingDDCIQ(void *arg)
 //            if((StartupCount == 0) && FIFOUnderflow)
 //                 printf("RX DDC FIFO Underflowed, depth now = %d\n", Current);
             //		printf("read: depth = %d\n", Depth);
-            while((Depth < (DMATransferSize/8U)) && atomic_load(&SDRActive) && !atomic_load(&ExitRequested))			// 8 bytes per location
+            uint32_t DMATransferSize = GetDDCReadBytes(Depth);
+            while((DMATransferSize == 0U) && atomic_load(&SDRActive) && !atomic_load(&ExitRequested))
             {
-                usleep(500);								// 1ms wait
+                usleep(500);
                 Depth = ReadFIFOMonitorChannel(eRXDDCDMA, &FIFOOverflow, &FIFOOverThreshold, &FIFOUnderflow, &Current);				// read the FIFO Depth register
                 if((StartupCount == 0) && FIFOOverThreshold)
                 {
@@ -596,18 +606,10 @@ void *OutgoingDDCIQ(void *arg)
                 }
 //                if((StartupCount == 0) && FIFOUnderflow)
 //                    printf("RX DDC FIFO Underflowed, depth now = %d\n", Current);
-             }
+                DMATransferSize = GetDDCReadBytes(Depth);
+            }
             if(!atomic_load(&SDRActive) || atomic_load(&ExitRequested))
                 break;
-//            printf("DDC DMA read %d bytes from destination to base\n", DMATransferSize);
-            if(Depth > 4096)
-                DMATransferSize = 32768;
-            else if(Depth > 2048)
-                DMATransferSize = 16384;
-            else if(Depth > 1024)
-                DMATransferSize = 8192;
-            else
-                DMATransferSize = 4096;
 
             if(DMAReadFromFPGA(IQReadfile_fd, DMAHeadPtr, DMATransferSize, VADDRDDCSTREAMREAD) < 0)
             {
