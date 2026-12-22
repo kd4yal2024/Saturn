@@ -191,7 +191,9 @@ static uint32_t GetSpeakerWriteFrames(unsigned int Current, bool *PrefillActive,
             ? (VSPKPREFILLHIGHFRAMES - CurrentFrames)
             : VSPKEMERGENCYQUEUEFRAMES;
 
-        if ((QueuedFrames >= VSPKEMERGENCYQUEUEFRAMES) || (QueueAgeUs >= VSPKEMERGENCYMAXQUEUEAGEUS))
+        // With no audio left in hardware, even one fresh frame is useful.
+        if ((Current == 0U) || (QueuedFrames >= VSPKEMERGENCYQUEUEFRAMES) ||
+            (QueueAgeUs >= VSPKEMERGENCYMAXQUEUEAGEUS))
             FramesToWrite = RefillFrames;
     }
     else if (*PrefillActive)
