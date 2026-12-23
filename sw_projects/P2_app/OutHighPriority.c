@@ -17,6 +17,7 @@
 #include <stdint.h>
 #include "../common/saturntypes.h"
 #include "OutHighPriority.h"
+#include "InSpkrAudio.h"
 #include <errno.h>
 #include <stdlib.h>
 #include <stddef.h>
@@ -314,11 +315,9 @@ void *OutgoingHighPriority(void *arg)
       if(FIFOUnderflow)
         FIFOOverflows |= 0b00000100;
 
-      ReadFIFOMonitorChannel(eSpkCodecDMA, &FIFOOverflow, &FIFOOverThreshold, &FIFOUnderflow, &FIFOCount);				// read the speaker FIFO Depth register
-      SpeakerFIFOSamples = P2ScaleFifoSamples(FIFOCount, 2U, 1U); // 2 samples per FIFO location
-      wr_be_u16(UDPBuffer+37, (uint16_t)SpeakerFIFOSamples);    // speaker samples
-      if(FIFOUnderflow)
-        FIFOOverflows |= 0b00001000;
+      // Only the audio worker reads the clear-on-read speaker flags.
+      SpeakerFIFOSamples = P2SpeakerDepthSamples();
+      wr_be_u16(UDPBuffer+37, (uint16_t)SpeakerFIFOSamples);
 
       pthread_mutex_lock(&g_fifo_overflow_mutex);
       FIFOOverflows |= GlobalFIFOOverflows;                   // copy in any bits set during normal data transfer

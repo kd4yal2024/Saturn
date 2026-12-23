@@ -163,12 +163,48 @@ static void TestJSONContract(void)
     assert(strstr(Buffer, "\"frames_written\": 6") != NULL);
 }
 
+static void TestRecent(void)
+{
+    TP23SpeakerPacingDiagnostics Snapshot;
+    P23PerfTelemetryInit("p2", 52);
+    P23PerfTelemetrySetSpeakerReserve(true, 7);
+    for(uint64_t Id = 1; Id <= P23_SPEAKER_RECENT + 2; ++Id)
+    {
+        P23PerfTelemetrySetSpeakerUnderrunContextWithPacing(
+            2, 0, 9, 3, false, 23000, 7000, 80000, Id, 2);
+        P23PerfTelemetryRecordSpeakerIncident(Id, 5, 6200000, 340000);
+        P23PerfTelemetrySetSpeakerUnderrunRefill(Id, 2, 2);
+        P23PerfTelemetrySetSpeakerUnderrunRefill(Id - 1, 3, 3);
+    }
+    P23PerfTelemetryGetSpeakerPacingDiagnostics(&Snapshot);
+    assert(Snapshot.Reserve.Total == 10);
+    assert(Snapshot.Reserve.Adaptive && Snapshot.Reserve.LowFrames == 7);
+    const TP23SpeakerIncident *E = &Snapshot.Reserve.Recent[1];
+    assert(E->EventNs == 10 && E->Words == 5 && E->DeliveryIntervalUs == 6200);
+    assert(E->PreviousDMAUs == 80 && E->Written == 2 && E->LastPacketAgeUs == 340);
+    char Buffer[8192];
+    FILE *File = tmpfile();
+    assert(File);
+    P23PerfTelemetryWriteSpeakerPacingJSON(File, &Snapshot);
+    rewind(File);
+    size_t Length = fread(Buffer, 1, sizeof(Buffer)-1, File);
+    fclose(File);
+    Buffer[Length] = 0;
+    assert(strstr(Buffer, "\"recent\": [{\"monotonic_timestamp_ns\":3,"));
+    assert(strstr(Buffer, "\"monotonic_timestamp_ns\":10,"));
+    assert(!strstr(Buffer, "\"monotonic_timestamp_ns\":2,"));
+    P23PerfTelemetryInit("p2", 52);
+    P23PerfTelemetryGetSpeakerPacingDiagnostics(&Snapshot);
+    assert(!Snapshot.Reserve.Total && !Snapshot.Reserve.LowFrames);
+}
+
 int main(void)
 {
     TestNormalOperation();
     TestInjectedStallDiscrimination();
     TestInjectedStallsAndIncidentContext();
     TestJSONContract();
+    TestRecent();
     puts("speaker pacing diagnostics tests passed");
     return 0;
 }

@@ -15,8 +15,34 @@
 #define P23_SPEAKER_LOOP_GAP_THRESHOLD_COUNT 4U
 #define P23_SPEAKER_DURATION_THRESHOLD_COUNT 5U
 
+#define P23_SPEAKER_RECENT 8U
 typedef struct
 {
+  uint64_t EventNs;
+  uint64_t DeliveryIntervalUs;
+  uint64_t LastPacketAgeUs;
+  uint64_t LoopGapUs;
+  uint64_t PreviousDMAUs;
+  uint32_t Words;
+  uint32_t Queued;
+  uint32_t QueueAgeUs;
+  uint32_t LowFrames;
+  uint32_t Written;
+  bool GapActive;
+  int32_t CPU;
+} TP23SpeakerIncident;
+
+typedef struct
+{
+  bool Adaptive;
+  uint32_t LowFrames;
+  uint64_t Total;
+  TP23SpeakerIncident Recent[P23_SPEAKER_RECENT];
+} TP23SpeakerReserveSnapshot;
+
+typedef struct
+{
+  TP23SpeakerReserveSnapshot Reserve;
   bool Available;
   uint32_t ThreadTid;
   int32_t ThreadSchedulingPolicy;
@@ -93,6 +119,9 @@ typedef enum
   eP23PerfCounterFIFODucUnder,
   eP23PerfCounterFIFOSpkrUnder,
   eP23PerfCounterADCOverflowEvents,
+  eP23PerfCounterSpkrEarlyRefills,
+  eP23PerfCounterSpkrReserveRaises,
+  eP23PerfCounterSpkrDeliveryOver4ms,
   eP23PerfCounterCount
 } EP23PerfCounterId;
 
@@ -135,6 +164,9 @@ void P23PerfTelemetrySetSpeakerUnderrunContextWithPacing(
   uint32_t QueueFrames, uint32_t FIFOFrames, uint32_t QueueAgeUs, uint8_t Mode,
   bool GapActive, uint64_t LoopGapNs, uint64_t ReceiveDurationNs,
   uint64_t DMAWriteDurationNs, uint64_t EventMonotonicNs, int32_t ThreadCPU);
+void P23PerfTelemetrySetSpeakerReserve(bool Adaptive, uint32_t LowFrames);
+void P23PerfTelemetryRecordSpeakerIncident(uint64_t EventNs, uint32_t Words,
+                                           uint64_t IntervalNs, uint64_t LastPacketAgeNs);
 void P23PerfTelemetrySetSpeakerUnderrunRefill(uint64_t EventMonotonicNs,
                                               uint32_t FramesSelected,
                                               uint32_t FramesWritten);

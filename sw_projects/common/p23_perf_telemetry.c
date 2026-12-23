@@ -57,6 +57,7 @@ typedef struct
   uint32_t SpeakerUnderQueueAgeUs;
   uint8_t SpeakerUnderMode;
   bool SpeakerUnderGapActive;
+  TP23SpeakerReserveSnapshot SpeakerReserve;
   bool SpeakerPacingAvailable;
   uint32_t SpeakerThreadTid;
   int32_t SpeakerThreadSchedulingPolicy;
@@ -155,7 +156,10 @@ static const char *g_counter_names[eP23PerfCounterCount] =
   "fifo_mic_over_events",
   "fifo_duc_under_events",
   "fifo_speaker_under_events",
-  "adc_overflow_events"
+  "adc_overflow_events",
+  "speaker_early_refills",
+  "speaker_reserve_raises",
+  "speaker_delivery_over_4ms"
 };
 
 static pthread_mutex_t g_perf_mutex = PTHREAD_MUTEX_INITIALIZER;
@@ -733,6 +737,37 @@ void P23PerfTelemetrySetSpeakerUnderrunContextWithPacing(
   pthread_mutex_unlock(&g_perf_mutex);
 }
 
+void P23PerfTelemetrySetSpeakerReserve(bool Adaptive, uint32_t LowFrames)
+{
+  pthread_mutex_lock(&g_perf_mutex);
+  g_perf_state.SpeakerReserve.Adaptive = Adaptive;
+  g_perf_state.SpeakerReserve.LowFrames = LowFrames;
+  pthread_mutex_unlock(&g_perf_mutex);
+}
+
+// Rare events only. Do not allocate, format JSON or touch the filesystem on the worker.
+void P23PerfTelemetryRecordSpeakerIncident(uint64_t EventNs, uint32_t Words,
+                                           uint64_t IntervalNs, uint64_t LastPacketAgeNs)
+{
+  pthread_mutex_lock(&g_perf_mutex);
+  TP23SpeakerReserveSnapshot *R = &g_perf_state.SpeakerReserve;
+  if (EventNs && EventNs == g_perf_state.SpeakerLastUnderrunMonotonicNs)
+  {
+    R->Recent[R->Total % P23_SPEAKER_RECENT] = (TP23SpeakerIncident){
+      .EventNs = EventNs, .DeliveryIntervalUs = IntervalNs / 1000U,
+      .LastPacketAgeUs = LastPacketAgeNs / 1000U,
+      .LoopGapUs = g_perf_state.SpeakerLastUnderrunLoopGapNs / 1000U,
+      .PreviousDMAUs = g_perf_state.SpeakerLastUnderrunDMAWriteDurationNs / 1000U,
+      .Words = Words, .Queued = g_perf_state.SpeakerLastUnderrunQueuedFrames,
+      .QueueAgeUs = g_perf_state.SpeakerLastUnderrunQueueAgeUs,
+      .LowFrames = R->LowFrames, .GapActive = g_perf_state.SpeakerUnderGapActive,
+      .CPU = g_perf_state.SpeakerLastUnderrunThreadCPU
+    };
+    ++R->Total;
+  }
+  pthread_mutex_unlock(&g_perf_mutex);
+}
+
 void P23PerfTelemetrySetSpeakerUnderrunRefill(uint64_t EventMonotonicNs,
                                               uint32_t FramesSelected,
                                               uint32_t FramesWritten)
@@ -743,6 +778,13 @@ void P23PerfTelemetrySetSpeakerUnderrunRefill(uint64_t EventMonotonicNs,
   {
     g_perf_state.SpeakerLastUnderrunFramesSelected = FramesSelected;
     g_perf_state.SpeakerLastUnderrunFramesWritten = FramesWritten;
+    TP23SpeakerReserveSnapshot *R = &g_perf_state.SpeakerReserve;
+    if (R->Total)
+    {
+      TP23SpeakerIncident *Last = &R->Recent[(R->Total - 1) % P23_SPEAKER_RECENT];
+      if (Last->EventNs == EventMonotonicNs)
+        Last->Written = FramesWritten;
+    }
   }
   pthread_mutex_unlock(&g_perf_mutex);
 }
@@ -756,6 +798,7 @@ void P23PerfTelemetryGetSpeakerPacingDiagnostics(TP23SpeakerPacingDiagnostics *S
 
   memset(Snapshot, 0, sizeof(*Snapshot));
   pthread_mutex_lock(&g_perf_mutex);
+  Snapshot->Reserve = g_perf_state.SpeakerReserve;
   Snapshot->Available = g_perf_state.SpeakerPacingAvailable;
   Snapshot->ThreadTid = g_perf_state.SpeakerThreadTid;
   Snapshot->ThreadSchedulingPolicy = g_perf_state.SpeakerThreadSchedulingPolicy;
@@ -793,8 +836,29 @@ void P23PerfTelemetryWriteSpeakerPacingJSON(FILE *File,
   if ((File == NULL) || (Snapshot == NULL))
     return;
 
+  fputs("    \"speaker_pacing_diagnostics\": {\n", File);
+  const TP23SpeakerReserveSnapshot *R = &Snapshot->Reserve;
+  if (R->LowFrames)
+  {
+    fprintf(File, "      \"reserve\": {\"adaptive\": %s, \"low_frames\": %u,"
+                  " \"incidents\": %" PRIu64 ", \"recent\": [",
+            R->Adaptive ? "true" : "false", R->LowFrames, R->Total);
+    uint64_t Count = R->Total < P23_SPEAKER_RECENT ? R->Total : P23_SPEAKER_RECENT;
+    for (uint64_t I = 0; I < Count; ++I)
+    {
+      const TP23SpeakerIncident *E = &R->Recent[(R->Total - Count + I) % P23_SPEAKER_RECENT];
+      fprintf(File, "%s{\"monotonic_timestamp_ns\":%" PRIu64 ",\"fifo_words\":%u,"
+                    "\"queued_frames\":%u,\"queue_age_us\":%u,\"low_frames\":%u,"
+                    "\"delivery_interval_us\":%" PRIu64 ",\"last_packet_age_us\":%" PRIu64 ","
+                    "\"loop_gap_us\":%" PRIu64 ",\"previous_dma_us\":%" PRIu64 ","
+                    "\"gap_active\":%s,\"cpu\":%d,\"frames_written\":%u}",
+              I ? "," : "", E->EventNs, E->Words, E->Queued, E->QueueAgeUs, E->LowFrames,
+              E->DeliveryIntervalUs, E->LastPacketAgeUs, E->LoopGapUs, E->PreviousDMAUs,
+              E->GapActive ? "true" : "false", E->CPU, E->Written);
+    }
+    fputs("]},\n", File);
+  }
   fprintf(File,
-          "    \"speaker_pacing_diagnostics\": {\n"
           "      \"available\": %s,\n"
           "      \"lifetime_scope\": \"process\",\n"
           "      \"duration_unit\": \"microseconds\",\n"

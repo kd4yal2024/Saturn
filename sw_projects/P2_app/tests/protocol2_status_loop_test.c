@@ -85,10 +85,11 @@ unsigned int GetAnalogueIn(unsigned int Index) { return Index; }
 unsigned int GetUserIOBits(void) { return 0; }
 bool GetPureSignalEnabled(void) { return false; }
 float GetDieTempC(void) { return 40.; }
+uint32_t P2SpeakerDepthSamples(void) { return 137U; }
 uint32_t ReadFIFOMonitorChannel(EDMAStreamSelect Channel, bool *Over, bool *Threshold,
                               bool *Under, unsigned int *Current)
 {
-    (void)Channel;
+    assert(Channel != eSpkCodecDMA); /* speaker flags clear on read */
     *Over = *Threshold = *Under = false; *Current = 0; return 0;
 }
 void RequestATUTune(bool Requested) { (void)Requested; }
@@ -141,6 +142,7 @@ static void Run(enum Scenario Which, uint64_t Work, const uint64_t Expected[4])
                     (unsigned long long)Sent[Index], (unsigned long long)Expected[Index]);
         assert(Sent[Index] == Expected[Index]);
         assert(rd_be_u16(Packets[Index] + 39) == 1234);
+        assert(rd_be_u16(Packets[Index] + 37) == 137U);
         assert(rd_be_u16(Packets[Index] + 41) == 2345);
         assert(Packets[Index][5] == (Which == ADC_EVENT && Index == 1 ? 1 : 0));
     }

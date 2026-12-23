@@ -28,6 +28,7 @@
 //
 // protocol 2 handler for incoming speaker audio data Packet to SDR
 //
+uint32_t P2SpeakerDepthSamples(void);
 void *IncomingSpkrAudio(void *arg);             // listener thread
 
 

@@ -60,6 +60,11 @@
 #define VSPKIDLEPOLLUS 1000U                        // wake periodically while active so speaker gaps do not hide behind a blocking recv
 #define VSPKSTALLDETECTUS 20000U                    // only treat a prolonged empty receive queue as a true speaker stream stall
 #define VSPKEMERGENCYLOWFRAMES 4                    // treat speaker FIFO below this as an emergency refill case
+// 24,000 FIFO words/s. Reserve one 250 us poll and 250 us for wakeup + DMA.
+#define VSPKEARLYREFILLWORDS 12U
+#define VSPKMAXLOWFRAMES 8U                        // jitter can advance the flush, never defer it
+#define VSPKDECAYNS 125000000ULL                   // shed one extra frame per quiet 125 ms
+#define VSPKADAPTIVEAGEUS 1750U                    // allow a second frame at 750 packets/s
 #define VSPKEMERGENCYQUEUEFRAMES 2                  // minimum frames to flush once speaker FIFO is near empty
 #define VSPKEMERGENCYMAXQUEUEAGEUS 750U             // do not let queued speaker audio age longer in emergency mode
 #define VSPKGAPSILENCELOWFRAMES 4                   // once a stream gap is active, keep at least this many silence frames queued in hardware
@@ -78,10 +83,126 @@ typedef enum
 
 static uint64_t GetMonotonicTimeNs(void);
 
+typedef struct
+{
+    uint32_t LowFrames;
+    uint64_t DecayNs;
+    uint64_t LastIntervalNs;
+    bool Adaptive;
+} TSpeakerReserve;
+
+static TSpeakerReserve ResetSpeakerReserve(bool Adaptive)
+{
+    return (TSpeakerReserve){.LowFrames = VSPKEMERGENCYLOWFRAMES, .Adaptive = Adaptive};
+}
+
+static void ClearSpeakerHistory(TSpeakerReserve *Reserve)
+{
+    if (Reserve->LowFrames != VSPKEMERGENCYLOWFRAMES)
+        P23PerfTelemetrySetSpeakerReserve(Reserve->Adaptive, VSPKEMERGENCYLOWFRAMES);
+    *Reserve = ResetSpeakerReserve(Reserve->Adaptive);
+}
+
+// Observe accepted deliveries, not time in the software queue. A delayed batch
+// may reflect host scheduling as well as network jitter. No synthetic audio,
+// resampling or additional playout hold. Flush sooner when the reserve is low.
+static void ObserveSpeakerDelivery(TSpeakerReserve *Reserve, uint64_t LastNs, uint64_t NowNs)
+{
+    Reserve->LastIntervalNs = 0;
+    if (!LastNs || NowNs <= LastNs)
+        return;
+    uint64_t Gap = NowNs - LastNs;
+    Reserve->LastIntervalNs = Gap;
+    if (!Reserve->Adaptive)
+        return;
+    if (Gap >= VSPKSTALLDETECTUS * 1000ULL)
+    {
+        Reserve->LowFrames = VSPKEMERGENCYLOWFRAMES;
+        Reserve->DecayNs = 0;
+        return;
+    }
+
+    // Cover the gap plus one frame. Ignore gaps <= 3 frames (4 ms).
+    uint32_t Need = (uint32_t)((Gap * 750ULL + 999999999ULL) / 1000000000ULL) + 1U;
+    if (Need > VSPKMAXLOWFRAMES)
+        Need = VSPKMAXLOWFRAMES;
+    if (Need >= Reserve->LowFrames && Need > VSPKEMERGENCYLOWFRAMES)
+    {
+        Reserve->LowFrames = Need;
+        Reserve->DecayNs = NowNs + VSPKDECAYNS;
+    }
+    else if (Reserve->LowFrames > VSPKEMERGENCYLOWFRAMES && NowNs >= Reserve->DecayNs)
+    {
+        --Reserve->LowFrames;
+        Reserve->DecayNs = NowNs + VSPKDECAYNS;
+    }
+}
+
+// The legacy register clears its underflow latch on read. The speaker
+// worker owns it. Status uses a single atomic playout deadline so the
+// estimate drains between reads, including when the controller goes quiet.
+static atomic_ullong SpeakerDrainNs;
+static void PublishSpeakerDepth(unsigned int Words, uint64_t MeasuredNs)
+{
+    uint64_t EndNs = MeasuredNs ? MeasuredNs + Words * 1000000000ULL / 24000ULL : 0;
+    atomic_store(&SpeakerDrainNs, EndNs);
+}
+
+static uint32_t RemainingSpeakerSamples(uint64_t EndNs, uint64_t NowNs)
+{
+    if (!NowNs || EndNs <= NowNs || EndNs - NowNs > 1000000000ULL)
+        return 0;
+    return (uint32_t)(((EndNs - NowNs) * 48000ULL + 999999999ULL) / 1000000000ULL);
+}
+
+uint32_t P2SpeakerDepthSamples(void)
+{
+    uint64_t EndNs = atomic_load(&SpeakerDrainNs);
+    return RemainingSpeakerSamples(EndNs, GetMonotonicTimeNs());
+}
+
+static int SpeakerCPU(const char *Value, const cpu_set_t *Allowed)
+{
+    if (!Value || !*Value || !Allowed || strspn(Value, "0123456789") != strlen(Value))
+        return -1;
+    errno = 0;
+    long CPU = strtol(Value, NULL, 10);
+    if (errno || CPU < 0 || CPU >= CPU_SETSIZE || !CPU_ISSET(CPU, Allowed))
+        return -1;
+    return (int)CPU;
+}
+
+static void ConfigureSpeakerThread(void)
+{
+    const char *Value = getenv("SATURN_P2_SPEAKER_CPU");
+    cpu_set_t Allowed;
+    int CPU = -1;
+    // Resolve against the service mask before the shared RT profile binds
+    // all three workers. Keep that profile on invalid or failed overrides.
+    if (Value && sched_getaffinity(0, sizeof(Allowed), &Allowed) == 0)
+        CPU = SpeakerCPU(Value, &Allowed);
+    ApplyCriticalAudioThreadRuntime("Speaker audio");
+    if (!Value)
+        return;
+    if (CPU < 0)
+    {
+        fprintf(stderr, "Ignoring invalid or unavailable SATURN_P2_SPEAKER_CPU\n");
+        return;
+    }
+    cpu_set_t Set;
+    CPU_ZERO(&Set);
+    CPU_SET(CPU, &Set);
+    if (sched_setaffinity(0, sizeof(Set), &Set) != 0)
+        perror("Speaker CPU override");
+    else
+        printf("Speaker audio CPU override applied, CPU=%d\n", CPU);
+}
+
 static uint64_t NoteSpeakerUnderflow(bool ReportingEnabled, bool Underflowed, bool *UnderflowActive,
                                      unsigned int Current, uint32_t QueueFrames, uint64_t QueueAgeUs,
                                      bool PrefillIsActive, bool GapIsActive, uint64_t LoopGapNs,
-                                     uint64_t ReceiveDurationNs, uint64_t DMAWriteDurationNs)
+                                     uint64_t ReceiveDurationNs, uint64_t DMAWriteDurationNs,
+                                     const TSpeakerReserve *Reserve, uint64_t LastPacketNs)
 {
     uint8_t Mode = eSpeakerWriteModeUnknown;
     uint64_t EventMonotonicNs = 0;
@@ -113,7 +234,7 @@ static uint64_t NoteSpeakerUnderflow(bool ReportingEnabled, bool Underflowed, bo
 
         if (GapIsActive)
             Mode = eSpeakerWriteModeGapFill;
-        else if ((Current / VMEMWORDSPERFRAME) < VSPKEMERGENCYLOWFRAMES)
+        else if ((Current / VMEMWORDSPERFRAME) < Reserve->LowFrames)
             Mode = eSpeakerWriteModeEmergency;
         else if (PrefillIsActive)
             Mode = eSpeakerWriteModePrefill;
@@ -135,6 +256,9 @@ static uint64_t NoteSpeakerUnderflow(bool ReportingEnabled, bool Underflowed, bo
             EventMonotonicNs,
             EventThreadCPU
         );
+        P23PerfTelemetryRecordSpeakerIncident(EventMonotonicNs, Current,
+            Reserve->LastIntervalNs,
+            (LastPacketNs && EventMonotonicNs >= LastPacketNs) ? EventMonotonicNs - LastPacketNs : 0);
         *UnderflowActive = true;
     }
 
@@ -178,7 +302,7 @@ static uint32_t GetSpeakerTargetFrames(unsigned int Current, bool *PrefillActive
 
 static uint32_t GetSpeakerWriteFrames(unsigned int Current, bool *PrefillActive,
                                       uint32_t QueuedFrames, uint64_t QueueAgeUs,
-                                      bool *ImmediateRefill)
+                                      bool *ImmediateRefill, uint32_t LowFrames)
 {
     unsigned int CurrentFrames = Current / VMEMWORDSPERFRAME;
     uint32_t TargetFrames = GetSpeakerTargetFrames(Current, PrefillActive);
@@ -199,11 +323,18 @@ static uint32_t GetSpeakerWriteFrames(unsigned int Current, bool *PrefillActive,
 
         if ((QueuedFrames >= VSPKEMERGENCYQUEUEFRAMES) || (QueueAgeUs >= VSPKEMERGENCYMAXQUEUEAGEUS))
             FramesToWrite = RefillFrames;
-        else if ((Current == 0U) && *ImmediateRefill)
+        else if ((Current <= VSPKEARLYREFILLWORDS) && *ImmediateRefill)
         {
             *ImmediateRefill = false;
             FramesToWrite = 1U;
         }
+    }
+    else if (CurrentFrames < LowFrames)
+    {
+        // Enough hardware audio for a second packet. Avoid switching to
+        // one DMA per packet after a single delayed delivery.
+        if (QueuedFrames >= 2U || QueueAgeUs >= VSPKADAPTIVEAGEUS)
+            FramesToWrite = QueuedFrames;
     }
     else if (*PrefillActive)
     {
@@ -252,16 +383,18 @@ static uint32_t GetSpeakerGapSilenceFrames(unsigned int Current, uint32_t FreeFr
 // frame's original budget on a timeout, short batch, or interrupted wait.
 static uint64_t SpeakerReceiveDeadlineNs(uint64_t NowNs, uint32_t QueueCount,
                                          uint64_t OldestNs, unsigned int FIFOFrames,
-                                         uint32_t StartupGraceCount)
+                                         uint32_t StartupGraceCount, uint32_t LowFrames)
 {
     if(QueueCount == 0U)
         return NowNs + VSPKIDLEPOLLUS * 1000ULL;
     bool Emergency = FIFOFrames < VSPKEMERGENCYLOWFRAMES;
-    if((OldestNs == 0U) || (Emergency && QueueCount >= VSPKEMERGENCYQUEUEFRAMES))
+    bool Low = FIFOFrames < LowFrames;
+    if((OldestNs == 0U) || (Low && QueueCount >= VSPKEMERGENCYQUEUEFRAMES))
         return NowNs;
     // When one frame is waiting for a batch, let a second packet wake us
     // instead of spinning on FIFO reads until the age limit expires.
-    uint32_t AgeUs = Emergency ? VSPKEMERGENCYMAXQUEUEAGEUS : VSPKMAXQUEUEAGEUS;
+    uint32_t AgeUs = Emergency ? VSPKEMERGENCYMAXQUEUEAGEUS :
+                     (Low ? VSPKADAPTIVEAGEUS : VSPKMAXQUEUEAGEUS);
     uint32_t PollUs = (Emergency || StartupGraceCount) ? VSPKMAXRECVWAITUS / 2U : VSPKMAXRECVWAITUS;
     uint64_t AgeLimitNs = OldestNs + AgeUs * 1000ULL;
     uint64_t PollLimitNs = NowNs + PollUs * 1000ULL;
@@ -335,6 +468,7 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
     unsigned int LastObservedFIFOFrames = VSPKPREFILLHIGHFRAMES;
     uint64_t QueueAgeUs = 0;
     uint64_t LastPacketNs = 0;
+    uint64_t DepthTimeNs = 0;
     uint64_t NowNs = 0;
     bool GapMuteActive = false;
     TP2SequenceTracker SequenceTracker = {0};
@@ -358,7 +492,11 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
     ThreadData = (struct ThreadSocketData *)arg;
     atomic_store(&ThreadData->Active, true);
     printf("spinning up speaker audio thread with port %u, pid=%ld\n", (unsigned int)atomic_load(&ThreadData->Portid), syscall(SYS_gettid));
-    ApplyCriticalAudioThreadRuntime("Speaker audio");
+    const char *AdaptiveSetting = getenv("SATURN_P2_ADAPTIVE_SPEAKER");
+    bool Adaptive = !AdaptiveSetting || strcmp(AdaptiveSetting, "0") != 0;
+    TSpeakerReserve Reserve = ResetSpeakerReserve(Adaptive);
+    P23PerfTelemetrySetSpeakerReserve(Adaptive, Reserve.LowFrames);
+    ConfigureSpeakerThread();
     ThreadTid = (pid_t)syscall(SYS_gettid);
     if(pthread_getschedparam(pthread_self(), &SchedulingPolicy, &SchedulingParameters) != 0)
     {
@@ -455,6 +593,8 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
             QueueCount = 0;
             LastObservedFIFOFrames = 0;
             LastPacketNs = 0;
+            ClearSpeakerHistory(&Reserve);
+            PublishSpeakerDepth(0, 0);
             LastReceiveDurationNs = 0;
             LastDMAWriteDurationNs = 0;
             GapMuteActive = false;
@@ -471,6 +611,8 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
             StartupGraceCount = 0;
             LastObservedFIFOFrames = 0;
             LastPacketNs = 0;
+            ClearSpeakerHistory(&Reserve);
+            PublishSpeakerDepth(0, 0);
             GapMuteActive = false;
             P2SequenceReset(&SequenceTracker);
             memset(QueueArrivalNs, 0, sizeof(QueueArrivalNs));
@@ -490,7 +632,7 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
             {
                 ReceiveStartNs = GetMonotonicTimeNs();
                 uint64_t DeadlineNs = SpeakerReceiveDeadlineNs(ReceiveStartNs, QueueCount,
-                    QueueArrivalNs[QueueHead], LastObservedFIFOFrames, StartupGraceCount);
+                    QueueArrivalNs[QueueHead], LastObservedFIFOFrames, StartupGraceCount, Reserve.LowFrames);
                 if(DeadlineNs > ReceiveStartNs)
                 {
                     Received = ReceiveActiveSpeakerBatch(SocketFD, DatagramList, ReceiveGoal, DeadlineNs);
@@ -550,6 +692,8 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
                     PrefillActive = true;
                     LastObservedFIFOFrames = 0;
                     LastPacketNs = 0;
+                    ClearSpeakerHistory(&Reserve);
+                    PublishSpeakerDepth(0, 0);
                     GapMuteActive = false;
                     P2SequenceReset(&SequenceTracker);
                     StreamEpoch = PacketEpoch;
@@ -596,6 +740,16 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
                 QueueTail = (QueueHead + QueueCount) % VSPKSOFTQUEUEFRAMES;
                 memcpy(QueueBuffers[QueueTail], UDPInBuffers[MsgIndex] + 4, VDMATRANSFERSIZE);     // store speaker samples in the software reserve
                 QueueArrivalNs[QueueTail] = PacketArrivalNs;
+                uint32_t PreviousLow = Reserve.LowFrames;
+                ObserveSpeakerDelivery(&Reserve, LastPacketNs, PacketArrivalNs);
+                if (Reserve.LastIntervalNs > 4000000ULL)
+                    P23PerfTelemetryCounterAdd(eP23PerfCounterSpkrDeliveryOver4ms, 1U);
+                if (PreviousLow != Reserve.LowFrames)
+                {
+                    P23PerfTelemetrySetSpeakerReserve(Adaptive, Reserve.LowFrames);
+                    if (PreviousLow < Reserve.LowFrames)
+                        P23PerfTelemetryCounterAdd(eP23PerfCounterSpkrReserveRaises, 1U);
+                }
                 LastPacketNs = PacketArrivalNs;
                 QueueCount++;
                 GapMuteActive = false;
@@ -604,10 +758,13 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
         else if(SDRActiveNow && (LastPacketNs != 0) && (QueueCount == 0U))
         {
             NowNs = GetMonotonicTimeNs();
-            if(((NowNs - LastPacketNs) / 1000ULL) >= VSPKSTALLDETECTUS)
+            if(NowNs >= LastPacketNs && ((NowNs - LastPacketNs) / 1000ULL) >= VSPKSTALLDETECTUS)
             {
                 if(!GapMuteActive)
+                {
                     P23PerfTelemetryCounterAdd(eP23PerfCounterSpkrStallEvents, 1U);
+                    ClearSpeakerHistory(&Reserve);
+                }
                 PrefillActive = true;
                 GapMuteActive = true;
                 ImmediateRefill = true;
@@ -617,10 +774,16 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
 
         if(QueueCount == 0)
         {
-            if(!GapMuteActive)
+            // Check an elapsed reserve even before the 20 ms stall timeout.
+            // Determine whether the queue really was empty at observation.
+            // Never inject silence on this path until an actual stall.
+            if (!GapMuteActive && (!SDRActiveNow || !LastPacketNs ||
+                                  UnderflowActive || P2SpeakerDepthSamples() > 0))
                 continue;
 
+            DepthTimeNs = GetMonotonicTimeNs();
             Depth = ReadFIFOMonitorChannel(eSpkCodecDMA, &FIFOOverflow, &FIFOOverThreshold, &FIFOUnderflow, &Current);
+            PublishSpeakerDepth(Current, DepthTimeNs);
             LastObservedFIFOFrames = Current / VMEMWORDSPERFRAME;
             if((StartupCount == 0) && FIFOOverThreshold && UseDebug)
                 printf("Codec speaker FIFO Overthreshold, depth now = %d\n", Current);
@@ -629,9 +792,12 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
             NewUnderflowEventMonotonicNs = NoteSpeakerUnderflow(
                 (StartupCount == 0) && SDRActiveNow, FIFOUnderflow, &UnderflowActive,
                 Current, QueueCount, 0, PrefillActive, GapMuteActive, LoopGapNs,
-                LastReceiveDurationNs, LastDMAWriteDurationNs);
+                LastReceiveDurationNs, LastDMAWriteDurationNs, &Reserve, LastPacketNs);
             if(NewUnderflowEventMonotonicNs != 0U)
                 UnderflowEventMonotonicNs = NewUnderflowEventMonotonicNs;
+
+            if (!GapMuteActive)
+                continue;
 
             SilenceFramesToWrite = GetSpeakerGapSilenceFrames(Current, Depth / VMEMWORDSPERFRAME);
             if(UnderflowEventMonotonicNs != 0U)
@@ -664,6 +830,7 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
                                                          SilenceFramesToWrite);
             P23PerfTelemetryCounterAdd(eP23PerfCounterSpkrDMAWrites, 1U);
             P23PerfTelemetryCounterAdd(eP23PerfCounterSpkrDMAWriteBytes, WriteBytes);
+            PublishSpeakerDepth(Current + SilenceFramesToWrite * VMEMWORDSPERFRAME, DepthTimeNs);
             P23PerfTelemetryCounterAdd(eP23PerfCounterSpkrSilenceFrames, SilenceFramesToWrite);
             continue;
         }
@@ -672,7 +839,9 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
         if(QueueArrivalNs[QueueHead] != 0)
             QueueAgeUs = (GetMonotonicTimeNs() - QueueArrivalNs[QueueHead]) / 1000ULL;
 
+        DepthTimeNs = GetMonotonicTimeNs();
         Depth = ReadFIFOMonitorChannel(eSpkCodecDMA, &FIFOOverflow, &FIFOOverThreshold, &FIFOUnderflow, &Current);        // refresh actual FIFO occupancy before deciding to keep batching
+        PublishSpeakerDepth(Current, DepthTimeNs);
         LastObservedFIFOFrames = Current / VMEMWORDSPERFRAME;
         if((StartupCount == 0) && FIFOOverThreshold && UseDebug)
             printf("Codec speaker FIFO Overthreshold, depth now = %d\n", Current);
@@ -681,11 +850,13 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
         NewUnderflowEventMonotonicNs = NoteSpeakerUnderflow(
             (StartupCount == 0) && SDRActiveNow, FIFOUnderflow, &UnderflowActive,
             Current, QueueCount, QueueAgeUs, PrefillActive, GapMuteActive, LoopGapNs,
-            LastReceiveDurationNs, LastDMAWriteDurationNs);
+            LastReceiveDurationNs, LastDMAWriteDurationNs, &Reserve, LastPacketNs);
         if(NewUnderflowEventMonotonicNs != 0U)
             UnderflowEventMonotonicNs = NewUnderflowEventMonotonicNs;
 
-        FramesToWrite = GetSpeakerWriteFrames(Current, &PrefillActive, QueueCount, QueueAgeUs, &ImmediateRefill);
+        bool WasArmed = ImmediateRefill;
+        FramesToWrite = GetSpeakerWriteFrames(Current, &PrefillActive, QueueCount, QueueAgeUs, &ImmediateRefill, Reserve.LowFrames);
+        bool EarlyRefill = WasArmed && !ImmediateRefill && Current > 0;
         if(FramesToWrite == 0)
             continue;
 
@@ -694,7 +865,9 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
             usleep(500);
             if(!SpeakerOwnerCurrent(&StreamSource, StreamEpoch))
                 break;
+            DepthTimeNs = GetMonotonicTimeNs();
             Depth = ReadFIFOMonitorChannel(eSpkCodecDMA, &FIFOOverflow, &FIFOOverThreshold, &FIFOUnderflow, &Current);
+            PublishSpeakerDepth(Current, DepthTimeNs);
             LastObservedFIFOFrames = Current / VMEMWORDSPERFRAME;
             if((StartupCount == 0) && FIFOOverThreshold && UseDebug)
                 printf("Codec speaker FIFO Overthreshold, depth now = %d\n", Current);
@@ -703,7 +876,7 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
             NewUnderflowEventMonotonicNs = NoteSpeakerUnderflow(
                 (StartupCount == 0) && SDRActiveNow, FIFOUnderflow, &UnderflowActive,
                 Current, QueueCount, QueueAgeUs, PrefillActive, GapMuteActive, LoopGapNs,
-                LastReceiveDurationNs, LastDMAWriteDurationNs);
+                LastReceiveDurationNs, LastDMAWriteDurationNs, &Reserve, LastPacketNs);
             if(NewUnderflowEventMonotonicNs != 0U)
                 UnderflowEventMonotonicNs = NewUnderflowEventMonotonicNs;
         }
@@ -749,7 +922,10 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
                                                      FramesToWrite, FramesToWrite);
         P23PerfTelemetryCounterAdd(eP23PerfCounterSpkrDMAWrites, 1U);
         P23PerfTelemetryCounterAdd(eP23PerfCounterSpkrDMAWriteBytes, WriteBytes);
+        if (EarlyRefill)
+            P23PerfTelemetryCounterAdd(eP23PerfCounterSpkrEarlyRefills, 1U);
         Current += FramesToWrite * VMEMWORDSPERFRAME;
+        PublishSpeakerDepth(Current, DepthTimeNs);
         LastObservedFIFOFrames = Current / VMEMWORDSPERFRAME;
         if(Current >= (VSPKPREFILLHIGHFRAMES * VMEMWORDSPERFRAME))
             PrefillActive = false;
@@ -758,6 +934,7 @@ void *IncomingSpkrAudio(void *arg)                      // listener thread
 // close down thread
 //
 cleanup:
+    PublishSpeakerDepth(0, 0);
     if(DMAWritefile_fd >= 0)
         close(DMAWritefile_fd);
     free(SpkWriteBuffer);

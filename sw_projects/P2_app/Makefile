@@ -209,7 +209,7 @@ test-speaker-refill:
 	./tests/speaker_refill_test
 	rm -f tests/speaker_refill_test
 
-test: test-speaker-refill test-ddc-read-pacing test-controller-lease test-protocol2-stream-restart test-protocol2-control test-protocol2-command \
+test: test-speaker-refill test-protocol2-status-loop test-ddc-read-pacing test-controller-lease test-protocol2-stream-restart test-protocol2-control test-protocol2-command \
 	test-protocol2-high-priority test-fpga-fifo-v29 test-fpga-adc-v30 test-fpga-rx-counter-v31 test-hwaccess-checked test-speaker-pacing-diagnostics
 
 clean:
